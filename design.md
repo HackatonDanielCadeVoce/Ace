@@ -1,8 +1,8 @@
 # NEXO · Design
 
 > **Sistema Integrado de Resiliência Climática de Pelotas**
-> Guia de design das duas interfaces do projeto: o **Painel web da Defesa Civil** e o **App da população**.
-> Hackapel 2026 · equipe Ace · versão 0.1 (12/12/2026)
+> Guia de design das duas interfaces do projeto: o **sistema web da Defesa Civil** e o **app da população**.
+> Hackapel 2026 · equipe Ace · versão 0.2 (12/12/2026)
 
 Este documento é a referência para quem desenha e para quem implementa as telas. Ele define **como o NEXO se parece, fala e se comporta**. A lista de telas e a ordem em que vamos construí-las estão em [`docs/plano-de-telas.md`](docs/plano-de-telas.md).
 
@@ -14,17 +14,18 @@ Pergunta do desafio:
 
 > *Como podemos desenvolver soluções tecnológicas que fortaleçam a resiliência de Pelotas diante dos eventos climáticos, promovendo a prevenção, a mitigação de impactos e a transparência na aplicação dos recursos destinados à recuperação?*
 
-Ela se desdobra em três frentes, que organizam todo o produto:
+O NEXO é um **sistema web para a administração da Defesa Civil de Pelotas**, com uma parte pública (app ou site) para a população. Ele organiza o trabalho em **dois tipos de desastre**:
 
-| Fase | O que o NEXO faz | Quem usa |
+| Tipo | O que é | Como o NEXO ajuda |
 |---|---|---|
-| **Antes** | Predição de eventos, mapas de risco, alertas preventivos, cruzamento com vulnerabilidade social (CadÚnico, hospitais, áreas periféricas) | Defesa Civil · população |
-| **Durante** | Alertas emergenciais (WhatsApp, SMS, push), relatos da população, monitoramento, coordenação operacional | Defesa Civil · população · equipes |
-| **Depois** | Logística de doações e entregas, rastreabilidade de recursos públicos e doações privadas, mapeamento de danos, memória histórica | Defesa Civil · doadores · entregadores · população |
+| **Desastres naturais** | Enchentes, ciclones, tempestades, vendavais, granizo. Atingem muitas famílias, principalmente as vulneráveis; a perda mais comum é o destelhamento. | **Antes:** informação pública, predição com dados geográficos e meteorológicos, mapa com modos (abrigos, alagamento, ventos fortes). **Durante:** alertas e recebimento dos relatos do WhatsApp. **Depois:** coordenação das entregas de recursos (equipes, órgãos, fornecedores, banco de materiais) e mapeamento dos danos para os próximos eventos. |
+| **Desastres individuais** | Situações isoladas: moradia com risco de desabamento ou em local irregular, incêndio, árvore com risco de queda. | Protocolos com os vários órgãos envolvidos, prazos e andamento. A população pode **pedir laudo** que comprova que mora em área de risco ou irregular, para programas habitacionais. |
+
+O **relato de perdas já é feito pelo chatbot da Defesa Civil no WhatsApp**. O NEXO importa esses dados (localização, pessoas na família, vulnerabilidade, CPF, nome, contato e fotos), **cruza com o CadÚnico** e centraliza tudo para a administração e para a predição. O app não duplica esse formulário: ele leva a pessoa ao WhatsApp.
 
 Restrições que vieram da conversa com a equipe e que o design precisa respeitar:
 
-- **O WhatsApp é o principal canal** com a população; o **SMS é obrigação oficial**. O app não substitui esses canais: ele os complementa.
+- **O WhatsApp é o principal canal** com a população, inclusive para relatar perdas; o **SMS é obrigação oficial**. O app não substitui esses canais: ele os complementa.
 - **Pode faltar energia e internet** durante o evento. Toda tela crítica precisa funcionar com a última informação salva.
 - **A zona rural é mais difícil de alcançar**: comunicação, entrega e logística são mais lentas.
 - **O tom deve acalmar, não assustar.** Informar a previsão do clima também é uma forma de reduzir o pânico.
@@ -38,7 +39,7 @@ Restrições que vieram da conversa com a equipe e que o design precisa respeita
 2. **Nunca só a cor.** Todo estado (nível de alerta, status, fase) é comunicado por **cor + ícone + texto**. Isso vale para daltônicos, telas de baixa qualidade e impressão em preto e branco.
 3. **Funciona sem internet.** Toda informação mostra **de quando ela é** ("Atualizado às 14h32"). O que a pessoa envia sem conexão fica em fila e é enviado depois, com aviso visível.
 4. **Confiança institucional.** É um serviço público: visual sóbrio, fonte oficial sempre citada (Defesa Civil de Pelotas, INMET, etc.), sem jargão de marketing, sem gamificação.
-5. **Transparência por padrão.** Cada recurso e doação pode ser rastreado da origem ao destino. A interface mostra o caminho em vez de só o total.
+5. **Transparência por padrão.** Cada recurso, entrega e protocolo pode ser rastreado da origem ao destino. A interface mostra o caminho em vez de só o total.
 6. **Inclusão real.** Projetamos para pessoas idosas, com baixa visão, baixa escolaridade, sem dados móveis, na zona rural e para quem usa leitor de tela.
 
 ---
@@ -51,9 +52,9 @@ Restrições que vieram da conversa com a equipe e que o design precisa respeita
 | Equipes operacionais | Web (e celular) | Em campo ou na base | Fila de tarefas, mapa, status atualizado |
 | Gestão e controle | Web | Escritório, depois do evento | Relatórios, rastreabilidade, prestação de contas |
 | População em área de risco | Mobile | Celular simples, rede instável, estresse | "Estou em risco? O que eu faço? Para onde vou?" |
-| Famílias atingidas | Mobile | Depois do evento, casa danificada | Registrar danos, pedir ajuda, acompanhar pedido |
-| Doadores e voluntários | Mobile | Querem ajudar e não sabem como | O que está faltando, onde entregar, para onde foi |
-| Entregadores | Mobile | Na rua, com carga | Rota, contato do receptor, confirmar entrega |
+| Famílias atingidas | WhatsApp e mobile | Depois do evento, casa danificada | Relatar a perda pelo WhatsApp, acompanhar o atendimento |
+| Moradores em área de risco ou irregular | Mobile | Querem entrar em programa habitacional | Pedir laudo e acompanhar o protocolo |
+| Equipes de entrega | Web e celular | Na rua, com carga | Rota, contato do receptor, confirmar entrega |
 
 ---
 
@@ -225,8 +226,8 @@ Especificação mínima de cada componente. A implementação deve seguir estes 
 | Componente | Notas |
 |---|---|
 | **Campo de texto** | Rótulo acima, ajuda abaixo, erro em vermelho com ícone e texto. Altura de 48 px. |
-| **Seleção por cartões** | Para escolhas com poucas opções (tipo de dano, tipo de doação): cartões grandes com ícone e texto em vez de lista suspensa. |
-| **Contador (stepper)** | Número de pessoas na casa, quantidades de doação. Botões − e + de 48 px. |
+| **Seleção por cartões** | Para escolhas com poucas opções (situação da moradia, tipo de protocolo): cartões grandes com ícone e texto em vez de lista suspensa. |
+| **Contador (stepper)** | Número de pessoas na casa, quantidades de material na entrega. Botões − e + de 48 px. |
 | **Anexo de fotos** | Câmera ou galeria; compressão no aparelho; funciona offline (vai para a fila). |
 | **Localização** | "Usar minha localização" + digitar endereço ou CEP. Nunca obrigar o GPS. |
 | **Formulário em etapas** | Indicador "Etapa 2 de 4", botão Voltar sempre disponível, rascunho salvo a cada etapa. |
@@ -262,21 +263,19 @@ Revisão feita com a skill pública *impeccable*. Estes padrões deixam a interf
 Todo alerta, em qualquer canal (app, WhatsApp, SMS), segue a mesma ordem. Isso permite que o painel gere as três versões a partir de um único formulário.
 
 1. **Nível**: "Alerta severo"
-2. **O que está acontecendo**: "Cheia da Lagoa dos Patos"
-3. **Onde**: "Laranjal (Santo Antônio, Valverde e Pontal) e Colônia Z3"
-4. **O que fazer agora** (imperativo, no máximo 3 itens): "Desligue a energia da casa. Leve documentos e remédios. Vá para o abrigo mais próximo."
-5. **Até quando**: "Válido até domingo, 13/12, 18h"
+2. **O que está acontecendo**: "Ventos fortes e granizo"
+3. **Onde**: "Toda a cidade. Mais forte na zona sul, no Laranjal e na Colônia Z3"
+4. **O que fazer agora** (imperativo, no máximo 3 itens): "Guarde ou amarre objetos soltos do quintal. Fique longe de árvores, postes e fios. Se o telhado for danificado, relate pelo WhatsApp da Defesa Civil."
+5. **Até quando**: "Válido até hoje, 12/12, às 22h"
 6. **Fonte e horário**: "Defesa Civil de Pelotas · 12/12, 14h32"
 7. **Ajuda**: "Emergência: 199 (Defesa Civil) ou 193 (Bombeiros)"
 
 **Versão SMS** (até 160 caracteres, sem acentos opcionais se a operadora exigir):
-`DEFESA CIVIL PELOTAS: ALERTA SEVERO. Cheia da Lagoa no Laranjal e Z3. Saia de areas baixas. Abrigos: nexo.pelotas.rs.gov.br. Emergencia 199`
-
-> A URL acima é um exemplo de formato e ainda não existe.
+`DEFESA CIVIL PELOTAS: ALERTA SEVERO. Ventos de ate 90 km/h e granizo hoje ate 22h. Recolha objetos soltos e fique longe de arvores. Emergencia 199`
 
 ### Voz e tom
 
-- **Calmo, direto e concreto.** "Vá para o abrigo da Escola Edmar Fetter" em vez de "Procure um local seguro".
+- **Calmo, direto e concreto.** "Fique longe de árvores, postes e fios" em vez de "Tome cuidado".
 - **Sem alarmismo:** evitar "catástrofe", "tragédia", maiúsculas inteiras no app, exclamações em série.
 - **Sempre dizer o horário e a fonte.** Combate boatos.
 - **Tratar por "você".** Frases curtas. Sem siglas soltas (escrever "Defesa Civil", não "DC").
@@ -288,7 +287,7 @@ Todo alerta, em qualquer canal (app, WhatsApp, SMS), segue a mesma ordem. Isso p
 | Situação | Comportamento |
 |---|---|
 | Sem internet ao abrir | Mostra o último alerta, abrigos e contatos salvos, com o horário da última atualização. |
-| Enviar relato offline | Relato salvo no aparelho, entra na fila e é enviado sozinho quando voltar a conexão. A pessoa vê o status. |
+| Pedido de laudo sem conexão | Pedido salvo no aparelho, entra na fila e é enviado sozinho quando a conexão voltar. A pessoa vê o status. |
 | Rede fraca | Telas leves: mapa só carrega sob demanda; a lista de abrigos funciona sem mapa. Imagens comprimidas antes do envio. |
 | Sem dados móveis | Tela "Receba por SMS" explica o cadastro no **40199** (enviar o CEP por SMS, serviço gratuito da Defesa Civil). |
 | Bateria baixa | Tema escuro disponível; nenhuma atualização em segundo plano além dos alertas. |
