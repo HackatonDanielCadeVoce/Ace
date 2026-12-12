@@ -20,6 +20,16 @@ O service worker só é registrado na versão de produção: para testar instala
 
 **Demonstração com QR code:** publique a pasta `dist/` em qualquer hospedagem estática com HTTPS (GitHub Pages, Netlify, servidor da Prefeitura) e gere o QR code do endereço. As rotas usam `#` e os caminhos são relativos, então funciona em subpastas sem configurar o servidor. No Android, abra no Chrome e toque em "Adicionar à tela inicial" (ou "Instalar app").
 
+## APK para Android (teste)
+
+O app também é empacotado como APK com **Capacitor 8** (pasta `android/`). O GitHub Actions compila o APK a cada envio que mexe em `mobile/` (nas branches `mobile/app` e `main`) e publica numa Release.
+
+- **Baixar a versão mais recente:** https://github.com/HackatonDanielCadeVoce/ace/releases/latest/download/nexo-teste.apk
+- É uma versão de teste (debug). No Android, permita "instalar apps de fontes desconhecidas" para instalar.
+- Para compilar na sua máquina (precisa de JDK 21 e Android SDK): `npm run build && npx cap sync android && cd android && ./gradlew assembleDebug`. O APK sai em `android/app/build/outputs/apk/debug/app-debug.apk`.
+- Ícones e tela de abertura são gerados a partir de `assets/` com `npx @capacitor/assets generate --android`.
+- No APK, o compartilhamento do Android WebView não oferece a Web Share API: "Avisar a família" usa as alternativas (copiar o texto ou abrir o WhatsApp).
+
 ## Como testar sem internet
 
 1. `npm run build && npm run preview` e abra http://localhost:4173 no Chrome.

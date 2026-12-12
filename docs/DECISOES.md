@@ -221,6 +221,12 @@ Documentos relacionados: [`design.md`](../design.md) · [`docs/plano-de-telas.md
   - Se um dia precisar de recursos nativos, dá para empacotar com Capacitor sem reescrever as telas.
 - **Status:** Decidido e implementado em `mobile/`. Detalhes em `mobile/DECISAO-STACK.md`.
 
+### D30b · APK para testes
+- **Opções:** só PWA (QR code para o site) · APK com Capacitor · reescrever em nativo.
+- **Escolha:** **APK com Capacitor 8**, gerado pelo GitHub Actions e publicado numa Release com link fixo (`releases/latest/download/nexo-teste.apk`).
+- **Por quê:** o time quer um arquivo para baixar e instalar. O Capacitor reaproveita o mesmo app web, e o build roda no GitHub porque o ambiente de trabalho não tem acesso ao Android SDK. A versão 8 foi escolhida em vez da 9 por usar ferramentas mais testadas (JDK 21, Android Gradle Plugin 8.13, compileSdk 36).
+- **Status:** Decidido. APK de depuração, só para testes.
+
 ### D31 · Funcionar sem internet
 - **Escolha:**
   - Um service worker guarda o app, a fonte e os dados.

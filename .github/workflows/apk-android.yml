@@ -1,0 +1,80 @@
+# Compila o APK de teste do app da população (mobile/) e publica numa Release.
+# Link fixo para baixar a versão mais recente:
+#   https://github.com/HackatonDanielCadeVoce/ace/releases/latest/download/nexo-teste.apk
+#
+# É um APK de teste (debug), assinado com a chave de depuração do Android.
+# Para instalar, o celular precisa permitir "instalar apps de fontes desconhecidas".
+
+name: APK de teste (Android)
+
+on:
+  push:
+    branches: [mobile/app, main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/apk-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar o app web
+        run: npm run build
+
+      - name: Copiar o app para o projeto Android
+        run: npx cap sync android
+
+      - name: Compilar o APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../nexo-teste.apk
+
+      - name: Guardar o APK na execução
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexo-teste-apk
+          path: mobile/nexo-teste.apk
+
+      - name: Publicar na Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-teste-${{ github.run_number }}
+          name: "NEXO · APK de teste #${{ github.run_number }}"
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            APK de teste do app da população (branch `${{ github.ref_name }}`, commit ${{ github.sha }}).
+            Versão de depuração: no Android, permita "instalar apps de fontes desconhecidas" para instalar.
+            Dados de exemplo; não usar em emergência real.
+          files: mobile/nexo-teste.apk
