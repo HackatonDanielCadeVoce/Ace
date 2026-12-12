@@ -1741,3 +1741,11 @@ img {
     height: 32px;
   }
 }
+.ajustes-simulacao { padding-top: 16px; padding-bottom: 16px; }
+.ajustes-simulacao form, .ajustes-simulacao fieldset { display: grid; gap: 16px; }
+.ajustes-simulacao fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ajuste-simulacao { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 12px; border: 1px solid var(--borda); border-radius: 8px; background: white; }
+.ajuste-simulacao label { font-weight: 600; }
+.ajuste-simulacao output { font-weight: 700; color: var(--azul-700); white-space: nowrap; }
+.ajuste-simulacao input[type="range"] { grid-column: 1 / -1; width: 100%; min-height: 48px; margin: 0; padding: 0; accent-color: var(--azul-700); }
+.ajuste-simulacao-limites { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 14px; }

@@ -1,3 +1,5 @@
+import { AjustesSimulacao } from './AjustesSimulacao';
+import { cenarioPelotas as cenarioReferencia } from '../dados/cenarioMapa';
 import { CloudRainWind, House, Layers, LocateFixed, Wind } from 'lucide-preact';
 import type { FunctionComponent } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
@@ -31,6 +33,7 @@ export function Mapa({ rota }: { rota: Rota }) {
   const selecionado = rota.params.get('abrigo') ?? undefined;
   const modoUrl = rota.params.get('modo') as Modo | null;
   const modo = modoUrl && MODOS.some((m) => m.id === modoUrl) ? modoUrl : selecionado ? 'abrigos' : 'setores';
+  const [resultadoCenario, setResultadoCenario] = useState(cenarioReferencia);
   const [base, setBase] = useState<BaseMapa>('osm');
   const [lente, setLente] = useState<LenteMapa>('risco');
   const [selecao, setSelecao] = useState<{ id: string }>();
@@ -149,11 +152,14 @@ export function Mapa({ rota }: { rota: Rota }) {
           </div>
         </details>
 
-        {modo === 'alagamento' && ContextoCenario && <ContextoCenario />}
+        {modo === 'alagamento' && <AjustesSimulacao aoSimular={setResultadoCenario} />}
+
+        {modo === 'alagamento' && ContextoCenario && <ContextoCenario cenarioPelotas={resultadoCenario} />}
 
         <div class={`mapa${modo === 'alagamento' ? ' mapa--cenario' : ''}`}>
           {MapaLeaflet ? (
             <MapaLeaflet
+              cenarioPelotas={resultadoCenario}
               modo={modo}
               base={base}
               lente={lente}
@@ -235,6 +241,7 @@ export function Mapa({ rota }: { rota: Rota }) {
         {modo === 'alagamento' && (
           PainelCenario ? (
             <PainelCenario
+              cenarioPelotas={resultadoCenario}
               selecionada={setorSelecionado}
               mostrarArea={mostrarSetor}
               limparArea={limparSetor}

@@ -6,6 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // As rotas usam hash (#/mapa), então não é preciso configurar o servidor.
 export default defineConfig({
   base: './',
+  server: { proxy: { '/api/simulacao-inundacao': 'http://127.0.0.1:3000' } },
   plugins: [
     preact(),
     VitePWA({

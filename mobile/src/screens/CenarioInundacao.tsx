@@ -1,6 +1,6 @@
 import { Check, ChevronRight, Info, Layers, Route, Waves, X } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import { cenarioPelotas, coresDaAgua, textoDaVia, type CamadaCenario, type CamadasCenario } from '../dados/cenarioMapa';
+import { cenarioPelotas as cenarioReferencia, coresDaAgua, textoDaVia, type CamadaCenario, type CamadasCenario } from '../dados/cenarioMapa';
 import { setoresPelotas } from '../dados/mapaPelotas';
 
 const numero = new Intl.NumberFormat('pt-BR');
@@ -19,19 +19,19 @@ const nomesDasAreas = new Map(setoresPelotas.map((setor) => [setor.id, setor.sho
 const nomeDaArea = (id: string) => nomesDasAreas.get(id) ?? id;
 
 type Ordem = 'prioridade' | 'nome' | 'pessoas';
-type Area = (typeof cenarioPelotas.areas)[number];
+type Area = (typeof cenarioReferencia.areas)[number];
 
 function frequenciaDaArea(area: Area) {
   return `Inundada em ${Math.round(area.frequencia * 100)}% dos cenários`;
 }
 
-export function ContextoCenario() {
+export function ContextoCenario({ cenarioPelotas = cenarioReferencia }: { cenarioPelotas?: typeof cenarioReferencia }) {
   const { parametros } = cenarioPelotas;
   return (
     <div class="mapa-cenario-contexto">
       <Info size={20} aria-hidden="true" />
       <div>
-        <strong>Cenário de referência</strong>
+        <strong>Cenário em exibição</strong>
         <p>{parametros.horizon_hours} h · {parametros.rain_24h_mm} mm de chuva · Vento de {parametros.wind_sse_kmh} km/h</p>
       </div>
     </div>
@@ -39,12 +39,14 @@ export function ContextoCenario() {
 }
 
 export function CenarioInundacao({
+  cenarioPelotas = cenarioReferencia,
   selecionada,
   mostrarArea,
   limparArea,
   camadas,
   alternarCamada,
 }: {
+  cenarioPelotas?: typeof cenarioReferencia;
   selecionada: string;
   mostrarArea: (id: string) => void;
   limparArea: () => void;

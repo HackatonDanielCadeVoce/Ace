@@ -32,6 +32,14 @@ O app também é empacotado como APK com **Capacitor 8** (pasta `android/`). O G
 
 ## Como testar sem internet
 
+### Ajustar condições da simulação
+
+Em **Mapa → Simulação**, as quatro barras ajustam chuva em 24 horas, nível relativo da água, vento sul/sudeste e horizonte temporal. Toque em **Simular condições** para recalcular a mancha, os indicadores, os setores e os acessos. Os controles usam condições hipotéticas; o cenário anteriormente exibido permanece se houver falha na consulta.
+
+Para recalcular no desenvolvimento, mantenha o servidor Next.js da raiz em execução (`npm run dev`, porta 3000) e o Vite do celular na porta 5173. O Vite encaminha `/api/simulacao-inundacao` ao backend da raiz, que executa `scripts/simular_inundacao.py` com Python e as dependências de `scripts/requirements-pelotas.txt`. `NEXO_PYTHON` permite indicar o executável Python no servidor. Em hospedagem, configure o mesmo endpoint no proxy da aplicação. Sem acesso ao backend, o cenário de referência embarcado continua disponível; novos cálculos exigem conexão.
+
+### Teste offline
+
 1. `npm run build && npm run preview` e abra http://localhost:4173 no Chrome.
 2. Navegue pelo Início e abra o Mapa uma vez (o service worker guarda o app, o código do mapa e a fonte).
 3. No DevTools, aba **Network**, marque **Offline** (ou ligue o modo avião no celular) e recarregue.

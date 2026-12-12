@@ -4,7 +4,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { cenarioPelotas, corDaAgua, corDaVia, padraoDaFrequencia, textoDaVia, type CamadasCenario } from '../dados/cenarioMapa';
+import { cenarioPelotas as cenarioReferencia, corDaAgua, corDaVia, padraoDaFrequencia, textoDaVia, type CamadasCenario } from '../dados/cenarioMapa';
 import { FUNDO_OFFLINE } from '../dados/exemplo';
 import { corDoSetor, limitePelotas, poligonosPelotas, type LenteMapa, type SetorPelotas } from '../dados/mapaPelotas';
 import type { Posicao } from '../lib/localizacao';
@@ -35,6 +35,7 @@ const BASES = {
 } satisfies Record<BaseMapa, { url: string; atribuicao: string; zoom: number }>;
 
 interface Props {
+  cenarioPelotas?: typeof cenarioReferencia;
   modo: Modo;
   base: BaseMapa;
   lente: LenteMapa;
@@ -52,7 +53,7 @@ const ICONE_CASA =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 
 export function MapaLeaflet({
-  modo, base, lente, selecao, aoSelecionarSetor, camadasCenario, abrigos, mapa, posicao, selecionado, aoSelecionar,
+  cenarioPelotas = cenarioReferencia, modo, base, lente, selecao, aoSelecionarSetor, camadasCenario, abrigos, mapa, posicao, selecionado, aoSelecionar,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<L.Map | null>(null);
@@ -151,7 +152,7 @@ export function MapaLeaflet({
       camada.remove();
       setoresRef.current = null;
     };
-  }, [modo, mostraSetores, aoSelecionarSetor]);
+  }, [modo, mostraSetores, aoSelecionarSetor, cenarioPelotas]);
 
   useEffect(() => {
     setoresRef.current?.setStyle((feature) => {
@@ -167,7 +168,7 @@ export function MapaLeaflet({
         fillOpacity: ativo ? 0.8 : area ? 0.45 : 0.65,
       };
     });
-  }, [modo, lente, selecao, mostraSetores]);
+  }, [modo, lente, selecao, mostraSetores, cenarioPelotas]);
 
   useEffect(() => {
     const m = mapaRef.current;
@@ -188,7 +189,7 @@ export function MapaLeaflet({
     });
     setores.eachLayer((layer) => layer.closeTooltip());
     alvo?.openTooltip();
-  }, [modo, selecao]);
+  }, [modo, selecao, cenarioPelotas]);
 
   useEffect(() => {
     const m = mapaRef.current;
@@ -236,7 +237,7 @@ export function MapaLeaflet({
       camada.remove();
       renderer?.remove();
     };
-  }, [modo, agua, acessos]);
+  }, [modo, agua, acessos, cenarioPelotas]);
 
   // Fundo simplificado quando os tiles não carregam.
   useEffect(() => {
