@@ -10,7 +10,7 @@ Celular Android simples e rede fraca; funcionar sem internet (último alerta, ab
 
 | Critério | **Vite + Preact + TS (PWA)** | React Native / Expo | Flutter |
 |---|---|---|---|
-| Tamanho | ~15–25 kB gzip de JS inicial; Leaflet (~45 kB) só carrega na tela do mapa | APK de 20–40 MB | APK de 15–25 MB (web: ~2 MB de runtime) |
+| Tamanho | ~28 kB gzip de JS inicial (medido no build); Leaflet (~45 kB) só carrega na tela do mapa | APK de 20–40 MB | APK de 15–25 MB (web: ~2 MB de runtime) |
 | Instalação | Abre pelo QR code e "Adicionar à tela inicial"; nenhuma loja | Precisa de APK/Play Store ou Expo Go | Precisa de APK/Play Store |
 | Offline | Service worker (Workbox) guarda o app e os dados; IndexedDB/localStorage para a fila | Bom, com libs extras | Bom, com libs extras |
 | Tempo de desenvolvimento | Baixo: as telas de referência já são HTML/CSS; copiamos estilos e rótulos | Médio: reescrever estilos em StyleSheet, build nativo | Médio/alto: reescrever tudo em widgets, Dart |
