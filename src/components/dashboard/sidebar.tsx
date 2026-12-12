@@ -6,12 +6,13 @@ export type DashboardNavigationItem =
   | "dashboard"
   | "map"
   | "alerts"
-  | "reports";
+  | "reports"
+  | "deliveries";
 
 const sections: {
   label: string;
   items: {
-    id: DashboardNavigationItem | "deliveries" | "damage" | "protocols";
+    id: DashboardNavigationItem | "damage" | "protocols";
     label: string;
     icon: DashboardIconName;
     count?: string;
@@ -34,7 +35,12 @@ const sections: {
         count: "12",
         href: "/relatos-whatsapp",
       },
-      { id: "deliveries", label: "Entregas de recursos", icon: "truck" },
+      {
+        id: "deliveries",
+        label: "Entregas de recursos",
+        icon: "truck",
+        href: "/entregas-recursos",
+      },
       { id: "damage", label: "Mapeamento de danos", icon: "layers" },
     ],
   },

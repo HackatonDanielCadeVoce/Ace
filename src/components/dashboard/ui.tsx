@@ -128,7 +128,13 @@ export function FormField({
 }
 
 interface StatusBadgeProps extends HTMLAttributes<HTMLSpanElement> {
-  variant: "success" | "warning" | "danger" | "info" | "attention";
+  variant:
+    | "success"
+    | "warning"
+    | "danger"
+    | "info"
+    | "attention"
+    | "neutral";
 }
 
 export function StatusBadge({
@@ -162,12 +168,18 @@ export function DisabledLink({ children, className = "", ...props }: DisabledLin
 }
 
 interface ProgressBarProps {
+  className?: string;
   label: string;
   max: number;
   value: number;
 }
 
-export function ProgressBar({ label, max, value }: ProgressBarProps) {
+export function ProgressBar({
+  className = "",
+  label,
+  max,
+  value,
+}: ProgressBarProps) {
   const boundedMax = Math.max(max, 0);
   const boundedValue = Math.min(Math.max(value, 0), boundedMax);
   const progress =
@@ -179,7 +191,7 @@ export function ProgressBar({ label, max, value }: ProgressBarProps) {
       aria-valuemax={boundedMax}
       aria-valuemin={0}
       aria-valuenow={boundedValue}
-      className="recovery-progress-track"
+      className={`recovery-progress-track ${className}`.trim()}
       role="progressbar"
     >
       <span style={{ width: `${progress}%` }} />

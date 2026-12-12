@@ -29,6 +29,8 @@ A criação de alertas W03 está disponível em `/alertas/novo`. O formulário e
 
 A tela de relatos do WhatsApp W04 está disponível em `/relatos-whatsapp`. Filtros, seleção de relato e exportação CSV funcionam sobre exemplos fictícios locais; WhatsApp, CadÚnico, dados completos, entregas e protocolos ainda não estão integrados.
 
+A tela de entregas de recursos W05 está disponível em `/entregas-recursos`. As abas mostram dados ilustrativos de entregas, equipes, órgãos, fornecedores e estoque; criar entregas e cadastrar fornecedores ainda dependem de integração.
+
 Os elementos compartilhados do painel — cartões, cabeçalhos, botões, status, barras de progresso e campos — ficam em `src/components/dashboard/ui.tsx`.
 
 ## Banco de dados
