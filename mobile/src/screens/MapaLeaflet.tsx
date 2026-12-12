@@ -4,7 +4,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { cenarioPelotas, corDaAgua, corDaFrequencia, corDaVia, textoDaVia } from '../dados/cenarioMapa';
+import { cenarioPelotas, corDaAgua, corDaVia, padraoDaFrequencia, textoDaVia, type CamadasCenario } from '../dados/cenarioMapa';
 import { FUNDO_OFFLINE } from '../dados/exemplo';
 import { corDoSetor, limitePelotas, poligonosPelotas, type LenteMapa, type SetorPelotas } from '../dados/mapaPelotas';
 import type { Posicao } from '../lib/localizacao';
@@ -38,8 +38,9 @@ interface Props {
   modo: Modo;
   base: BaseMapa;
   lente: LenteMapa;
-  setorSelecionado: string;
+  selecao?: { id: string };
   aoSelecionarSetor: (id: string) => void;
+  camadasCenario: CamadasCenario;
   abrigos: Abrigo[];
   mapa: DadosMapa;
   posicao: Posicao;
@@ -51,7 +52,7 @@ const ICONE_CASA =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 
 export function MapaLeaflet({
-  modo, base, lente, setorSelecionado, aoSelecionarSetor, abrigos, mapa, posicao, selecionado, aoSelecionar,
+  modo, base, lente, selecao, aoSelecionarSetor, camadasCenario, abrigos, mapa, posicao, selecionado, aoSelecionar,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<L.Map | null>(null);
@@ -60,6 +61,8 @@ export function MapaLeaflet({
   const voceRef = useRef<L.Marker | null>(null);
   const fundoRef = useRef<L.LayerGroup | null>(null);
   const [semFundo, setSemFundo] = useState(!navigator.onLine);
+  const mostraSetores = modo === 'setores' || (modo === 'alagamento' && camadasCenario.areas);
+  const { agua, acessos } = camadasCenario;
 
   // Cria o mapa uma vez.
   useEffect(() => {
@@ -129,7 +132,7 @@ export function MapaLeaflet({
 
   useEffect(() => {
     const m = mapaRef.current;
-    if (!m || (modo !== 'setores' && modo !== 'alagamento')) return;
+    if (!m || !mostraSetores) return;
 
     const camada = L.geoJSON(poligonosPelotas, {
       style: { className: 'setor-sgb' },
@@ -139,7 +142,7 @@ export function MapaLeaflet({
         rotulo.textContent = modo === 'alagamento' && area
           ? `${properties.short_name} · inundada em ${Math.round(area.frequencia * 100)}% das simulações`
           : `${properties.short_name} · risco ${properties.risk_level.toLowerCase()}`;
-        layer.bindTooltip(rotulo);
+        layer.bindTooltip(rotulo, { className: 'mapa-tooltip' });
         layer.on('click', () => aoSelecionarSetor(properties.id));
       },
     }).addTo(m);
@@ -148,22 +151,23 @@ export function MapaLeaflet({
       camada.remove();
       setoresRef.current = null;
     };
-  }, [modo, aoSelecionarSetor]);
+  }, [modo, mostraSetores, aoSelecionarSetor]);
 
   useEffect(() => {
     setoresRef.current?.setStyle((feature) => {
       if (!feature) return {};
       const setor = feature.properties;
-      const ativo = setor.id === setorSelecionado;
+      const ativo = setor.id === selecao?.id;
       const area = modo === 'alagamento' ? cenarioPelotas.areas.find((item) => item.id === setor.id) : undefined;
+      const hachuraRisco = setor.risk_level === 'Muito alto' ? 'url(#mapa-hachura-cruzada)' : 'url(#mapa-hachura-laranja)';
       return {
-        color: ativo ? '#0a2e5c' : '#7f1d1d',
+        color: ativo ? '#0a2e5c' : '#8a3b00',
         weight: ativo ? 4 : 2,
-        fillColor: area ? corDaFrequencia(area.frequencia) : corDoSetor(setor, lente),
-        fillOpacity: ativo ? 0.65 : area ? 0.24 : 0.45,
+        fillColor: area ? padraoDaFrequencia(area.frequencia) : lente === 'risco' ? hachuraRisco : corDoSetor(setor, lente),
+        fillOpacity: ativo ? 0.8 : area ? 0.45 : 0.65,
       };
     });
-  }, [modo, lente, setorSelecionado]);
+  }, [modo, lente, selecao, mostraSetores]);
 
   useEffect(() => {
     const m = mapaRef.current;
@@ -171,7 +175,7 @@ export function MapaLeaflet({
     if (!m || !setores) return;
 
     const alvo = setores.getLayers().find((layer): layer is L.Polygon<SetorPelotas> =>
-      layer instanceof L.Polygon && layer.feature?.properties.id === setorSelecionado,
+      layer instanceof L.Polygon && layer.feature?.properties.id === selecao?.id,
     );
     const limites = alvo?.getBounds() ?? setores.getBounds();
     if (!alvo && modo === 'alagamento') {
@@ -182,44 +186,57 @@ export function MapaLeaflet({
       maxZoom: alvo ? 15 : 13,
       animate: false,
     });
+    setores.eachLayer((layer) => layer.closeTooltip());
     alvo?.openTooltip();
-  }, [modo, setorSelecionado]);
+  }, [modo, selecao]);
 
   useEffect(() => {
     const m = mapaRef.current;
-    if (!m || modo !== 'alagamento') return;
-
-    const pane = m.getPane('mancha-cenario') ?? m.createPane('mancha-cenario');
-    pane.style.zIndex = '399';
-    const renderer = L.canvas({ pane: 'mancha-cenario' });
+    if (!m || modo !== 'alagamento' || (!agua && !acessos)) return;
     const camada = L.layerGroup().addTo(m);
-    const { dlat, dlon, cells } = cenarioPelotas.mancha;
-    for (const [lat, lon, profundidade, origem] of cells) {
-      L.rectangle([
-        [lat - Math.abs(dlat) / 2, lon - Math.abs(dlon) / 2],
-        [lat + Math.abs(dlat) / 2, lon + Math.abs(dlon) / 2],
-      ], {
-        renderer,
-        interactive: false,
-        stroke: false,
-        fillColor: corDaAgua(profundidade, origem),
-        fillOpacity: 0.8,
-      }).addTo(camada);
+    let renderer: L.Canvas | undefined;
+
+    if (agua) {
+      const pane = m.getPane('mancha-cenario') ?? m.createPane('mancha-cenario');
+      pane.style.zIndex = '399';
+      renderer = L.canvas({ pane: 'mancha-cenario' });
+      const { dlat, dlon, cells } = cenarioPelotas.mancha;
+      const meiaAltura = Math.abs(dlat) / 2;
+      const meiaLargura = Math.abs(dlon) / 2;
+      for (const [lat, lon, profundidade, origem] of cells) {
+        L.rectangle([
+          [lat - meiaAltura, lon - meiaLargura],
+          [lat + meiaAltura, lon + meiaLargura],
+        ], {
+          renderer,
+          interactive: false,
+          stroke: false,
+          fillColor: corDaAgua(profundidade, origem),
+          fillOpacity: 0.8,
+        }).addTo(camada);
+      }
     }
-    for (const via of cenarioPelotas.vias.filter((item) => item.situacao !== 'open')) {
-      const rotulo = document.createElement('span');
-      rotulo.textContent = `${via.nome} · ${textoDaVia(via.situacao)} neste cenário`;
-      const pontos = via.coords.map(([lat, lon]): L.LatLngTuple => [lat, lon]);
-      L.polyline(pontos, { color: corDaVia(via.situacao), weight: 3, dashArray: '6 5', className: 'via-cenario' })
-        .bindTooltip(rotulo)
-        .addTo(camada);
+    if (acessos) {
+      for (const via of cenarioPelotas.vias.filter((item) => item.situacao !== 'open')) {
+        const rotulo = document.createElement('span');
+        rotulo.textContent = `${via.nome} · ${textoDaVia(via.situacao)} neste cenário`;
+        const pontos = via.coords.map(([lat, lon]): L.LatLngTuple => [lat, lon]);
+        L.polyline(pontos, {
+          color: corDaVia(via.situacao),
+          weight: 3,
+          dashArray: via.situacao === 'blocked' ? '8 4' : '2 4',
+          className: 'via-cenario',
+        })
+          .bindTooltip(rotulo, { className: 'mapa-tooltip' })
+          .addTo(camada);
+      }
     }
 
     return () => {
       camada.remove();
-      renderer.remove();
+      renderer?.remove();
     };
-  }, [modo]);
+  }, [modo, agua, acessos]);
 
   // Fundo simplificado quando os tiles não carregam.
   useEffect(() => {
@@ -345,7 +362,7 @@ export function MapaLeaflet({
   return (
     <>
       <div id="mapa-pelotas" ref={ref} class={`mapa__leaflet${base === 'osm-escuro' ? ' mapa__leaflet--escuro' : ''}`} />
-      {semFundo && <p class="mapa__aviso">O fundo do mapa está indisponível. As áreas e os pontos continuam visíveis.</p>}
+      {semFundo && <p class="mapa__aviso" role="status">O fundo do mapa está indisponível. As áreas e os pontos continuam visíveis.</p>}
     </>
   );
 }

@@ -1,16 +1,18 @@
 import { CloudRainWind, House, Layers, LocateFixed, Wind } from 'lucide-preact';
 import type { FunctionComponent } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 import { gravar, useSalvo } from '../armazenamento';
 import { avisar } from '../components/Avisos';
 import { CabecalhoSimples, NavInferior } from '../components/Estrutura';
 import { POSICAO_PADRAO } from '../config';
 import { useAbrigos, useMapa } from '../dados';
+import type { CamadaCenario, CamadasCenario } from '../dados/cenarioMapa';
 import type { LenteMapa } from '../dados/mapaPelotas';
 import { distancia, hora, kmEntre } from '../lib/formato';
 import { obterLocalizacao, type Posicao } from '../lib/localizacao';
 import { href, navegar, type Rota } from '../rotas';
 import type { BaseMapa, Modo } from './MapaLeaflet';
+import { PadroesMapa } from './PadroesMapa';
 
 type PropsMapa = Parameters<typeof import('./MapaLeaflet').MapaLeaflet>[0];
 
@@ -31,10 +33,14 @@ export function Mapa({ rota }: { rota: Rota }) {
   const modo = modoUrl && MODOS.some((m) => m.id === modoUrl) ? modoUrl : selecionado ? 'abrigos' : 'setores';
   const [base, setBase] = useState<BaseMapa>('osm');
   const [lente, setLente] = useState<LenteMapa>('risco');
-  const [setorSelecionado, setSetorSelecionado] = useState('');
+  const [selecao, setSelecao] = useState<{ id: string }>();
+  const setorSelecionado = selecao?.id ?? '';
+  const [camadasCenario, setCamadasCenario] = useState<CamadasCenario>({ agua: true, areas: true, acessos: true });
   const [referencia, setReferencia] = useState<typeof import('../dados/mapaPelotas')>();
   const [erroReferencia, setErroReferencia] = useState(false);
-  const [PainelCenario, setPainelCenario] = useState<typeof import('./CenarioInundacao').CenarioInundacao>();
+  const [cenario, setCenario] = useState<typeof import('./CenarioInundacao')>();
+  const PainelCenario = cenario?.CenarioInundacao;
+  const ContextoCenario = cenario?.ContextoCenario;
   const [erroCenario, setErroCenario] = useState(false);
   const [MapaLeaflet, setMapaLeaflet] = useState<FunctionComponent<PropsMapa> | null>(null);
   const [erroMapa, setErroMapa] = useState(false);
@@ -47,14 +53,29 @@ export function Mapa({ rota }: { rota: Rota }) {
 
   useEffect(() => {
     if (modo === 'alagamento') {
-      import('./CenarioInundacao').then((m) => setPainelCenario(() => m.CenarioInundacao)).catch(() => setErroCenario(true));
+      import('./CenarioInundacao').then(setCenario).catch(() => setErroCenario(true));
     }
   }, [modo]);
 
   const trocarModo = (m: Modo) => navegar(m === 'setores' ? '/mapa' : `/mapa?modo=${m}`, true);
+  const selecionarArea = useCallback((id: string) => setSelecao({ id }), []);
+
+  function alternarCamada(id: CamadaCenario) {
+    setCamadasCenario((atual) => ({ ...atual, [id]: !atual[id] }));
+  }
 
   function mostrarSetor(id: string) {
-    setSetorSelecionado(id);
+    if (modo === 'alagamento' && !camadasCenario.areas) {
+      setCamadasCenario((atual) => ({ ...atual, areas: true }));
+    }
+    selecionarArea(id);
+    const mapa = document.getElementById('mapa-pelotas');
+    mapa?.focus({ preventScroll: true });
+    mapa?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function limparSetor() {
+    setSelecao(undefined);
     const mapa = document.getElementById('mapa-pelotas');
     mapa?.focus({ preventScroll: true });
     mapa?.scrollIntoView({ block: 'nearest' });
@@ -86,19 +107,18 @@ export function Mapa({ rota }: { rota: Rota }) {
     .map((a) => ({ a, km: kmEntre(posicao, a), livres: Math.max(0, a.capacidade - a.ocupadas) }))
     .sort((x, y) => x.km - y.km);
   const areaAtiva = referencia?.setoresPelotas.find((setor) => setor.id === setorSelecionado);
-  const metaMapa = modo === 'alagamento'
-    ? 'Cenário de teste'
-    : modo === 'setores' ? 'Pelotas' : `Atualizado às ${hora(mapa.dados.atualizadoEm)}`;
+  const metaMapa = modo === 'alagamento' || modo === 'setores' ? 'Pelotas' : `Atualizado às ${hora(mapa.dados.atualizadoEm)}`;
 
   return (
     <div class="tela">
       <CabecalhoSimples titulo="Mapa" meta={metaMapa} />
+      <PadroesMapa />
 
       <main id="conteudo">
         <div class="camadas" role="group" aria-label="Camadas do mapa">
           {MODOS.map(({ id, rotulo, Icone }) => (
             <button key={id} type="button" class="camada" aria-pressed={modo === id} onClick={() => trocarModo(id)}>
-              <Icone size={20} aria-hidden="true" />
+              <Icone size={24} aria-hidden="true" />
               {rotulo}
             </button>
           ))}
@@ -129,14 +149,17 @@ export function Mapa({ rota }: { rota: Rota }) {
           </div>
         </details>
 
+        {modo === 'alagamento' && ContextoCenario && <ContextoCenario />}
+
         <div class={`mapa${modo === 'alagamento' ? ' mapa--cenario' : ''}`}>
           {MapaLeaflet ? (
             <MapaLeaflet
               modo={modo}
               base={base}
               lente={lente}
-              setorSelecionado={setorSelecionado}
-              aoSelecionarSetor={setSetorSelecionado}
+              selecao={selecao}
+              aoSelecionarSetor={selecionarArea}
+              camadasCenario={camadasCenario}
               abrigos={abrigos.dados}
               mapa={mapa.dados}
               posicao={posicao}
@@ -160,9 +183,13 @@ export function Mapa({ rota }: { rota: Rota }) {
               {lente === 'populacao' && 'Pessoas na área'}
             </h2>
             <ul class="legenda" aria-label="Legenda das áreas de risco">
-              {referencia?.legendasPelotas[lente].map(({ cor, texto }) => (
+              {referencia?.legendasPelotas[lente].map(({ cor, texto, hachura }) => (
                 <li key={texto}>
-                  <span class="amostra amostra--setor" style={{ background: cor }} aria-hidden="true" />
+                  <span
+                    class={`amostra ${hachura ?? 'amostra--setor'}`}
+                    style={hachura ? undefined : { background: cor }}
+                    aria-hidden="true"
+                  />
                   {texto}
                 </li>
               ))}
@@ -207,7 +234,13 @@ export function Mapa({ rota }: { rota: Rota }) {
 
         {modo === 'alagamento' && (
           PainelCenario ? (
-            <PainelCenario selecionada={setorSelecionado} mostrarArea={mostrarSetor} />
+            <PainelCenario
+              selecionada={setorSelecionado}
+              mostrarArea={mostrarSetor}
+              limparArea={limparSetor}
+              camadas={camadasCenario}
+              alternarCamada={alternarCamada}
+            />
           ) : (
             <p class="conteudo conteudo--mapa" role="status">
               {erroCenario ? 'Os resultados da simulação estão indisponíveis.' : 'Carregando os resultados da simulação…'}
