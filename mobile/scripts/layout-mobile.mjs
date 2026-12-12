@@ -12,7 +12,7 @@ const PERFIS = [
   { nome: '844 × 390 com recorte lateral', viewport: { width: 844, height: 390 }, areas: [0, 44, 21, 44] },
 ];
 const ROTAS = [
-  '/', '/alerta', '/mapa', '/mapa?modo=alagamento', '/mapa?modo=ventos', '/relatar',
+  '/', '/alerta', '/mapa', '/mapa?modo=abrigos', '/mapa?modo=alagamento', '/mapa?modo=ventos', '/relatar',
   '/laudo/1', '/laudo/2', '/laudo/enviado', '/pedidos', '/entrar',
 ];
 
@@ -61,6 +61,7 @@ try {
       viewport: perfil.viewport,
       locale: 'pt-BR',
       timezoneId: 'America/Sao_Paulo',
+      serviceWorkers: 'block',
     });
     await contexto.addInitScript((areas) => {
       document.addEventListener('DOMContentLoaded', () => {
@@ -73,7 +74,7 @@ try {
     await contexto.route('https://tile.openstreetmap.org/**', (rota) => rota.abort());
     const pagina = await contexto.newPage();
     const erros = [];
-    pagina.on('pageerror', (erro) => erros.push(erro.message));
+    pagina.on('pageerror', (erro) => erros.push(erro.stack ?? erro.message));
 
     for (const rota of ROTAS) {
       await pagina.goto(`${BASE}/#${rota}`);
@@ -83,6 +84,29 @@ try {
       if (rota.startsWith('/mapa')) await pagina.locator('.leaflet-container').waitFor();
       await verificarTela(pagina, perfil, rota);
     }
+
+    await pagina.goto(`${BASE}/#/mapa`);
+    const setores = pagina.getByRole('list', { name: 'Áreas de risco de inundação' }).getByRole('button');
+    await setores.first().waitFor();
+    await pagina.locator('.setor-sgb').first().waitFor();
+    assert.equal(await setores.count(), 11, `${perfil.nome}: onze setores do SGB na lista`);
+    assert.equal(await pagina.locator('.setor-sgb').count(), 11, `${perfil.nome}: onze polígonos no mapa`);
+    assert.equal(await pagina.locator('.marcador-voce').count(), 0, `${perfil.nome}: sem localização de exemplo`);
+    await pagina.locator('.limite-pelotas').waitFor();
+    await pagina.getByRole('heading', { name: 'Risco de inundação' }).waitFor();
+    await pagina.getByText('Opções do mapa', { exact: true }).tap();
+    await pagina.getByLabel('O que ver no mapa').selectOption('recorrencia');
+    await pagina.getByRole('list', { name: 'Legenda das áreas de risco' }).getByText('Mais frequente', { exact: true }).waitFor();
+    await pagina.getByLabel('O que ver no mapa').selectOption('populacao');
+    await setores.filter({ hasText: 'pessoas estimadas' }).first().waitFor();
+    await pagina.getByRole('button', { name: /Colônia de Pescadores Z3/ }).tap();
+    await pagina.getByRole('button', { name: /Colônia de Pescadores Z3/, pressed: true }).waitFor();
+    await contexto.setOffline(true);
+    await pagina.getByLabel('Tipo de mapa').selectOption('osm-escuro');
+    await pagina.locator('.mapa__leaflet--escuro').waitFor();
+    await pagina.getByText('O fundo do mapa está indisponível. As áreas e os pontos continuam visíveis.').waitFor();
+    assert.equal(await pagina.locator('.setor-sgb').count(), 11, `${perfil.nome}: setores visíveis sem tiles`);
+    await contexto.setOffline(false);
 
     await pagina.goto(`${BASE}/#/`);
     await pagina.locator('.previsao').waitFor();
