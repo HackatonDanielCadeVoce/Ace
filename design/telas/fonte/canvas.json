@@ -152,6 +152,22 @@
       "w": 1440,
       "x": 4560,
       "y": 4900
+    },
+    "A10-Entrar.dc.html": {
+      "x": 4230,
+      "y": 1900,
+      "w": 390,
+      "h": 844,
+      "title": "A10 · Entrar com gov.br (opcional)",
+      "is_interactive": true
+    },
+    "A11-CadUnico.dc.html": {
+      "x": 4700,
+      "y": 1900,
+      "w": 390,
+      "h": 844,
+      "title": "A11 · Vincular Cadastro Único",
+      "is_interactive": true
     }
   },
   "createdOnFiles": {
@@ -174,14 +190,14 @@
       "fill": "orange",
       "text": "Protótipo com dados de exemplo. Nomes de bairros, áreas de risco e abrigos vêm das enchentes de 2024 em Pelotas; validar com a Defesa Civil. O número do WhatsApp da Defesa Civil está como [NÚMERO].",
       "w": 320,
-      "x": 4310,
+      "x": 5170,
       "y": 1900
     },
     "nFluxo": {
       "fill": "blue",
-      "text": "Fluxo do app no modo Apresentar: Início → Alerta → Mapa (troca de camadas) → Relatar pelo WhatsApp → Laudo em 3 etapas → Pedido enviado → Meus pedidos.",
+      "text": "Fluxo do app no modo Apresentar: Início → Alerta → Mapa (troca de camadas) → Relatar pelo WhatsApp → Laudo em 3 etapas → Pedido enviado → Meus pedidos. Entrar com gov.br (A10) e Cadastro Único (A11) são opcionais e saem do Início ou do pedido de laudo.",
       "w": 320,
-      "x": 4310,
+      "x": 5170,
       "y": 2220
     },
     "tFund": {
@@ -194,7 +210,7 @@
     },
     "tMobile": {
       "kind": "title1",
-      "maxW": 4150,
+      "maxW": 5090,
       "text": "App da população · fluxo completo",
       "w": 240,
       "x": 0,
@@ -220,6 +236,8 @@
     "A07-Laudo-revisar.dc.html",
     "A08-Laudo-enviado.dc.html",
     "A09-Meus-pedidos.dc.html",
+    "A10-Entrar.dc.html",
+    "A11-CadUnico.dc.html",
     "W01-Painel.dc.html",
     "W02-Mapa-previsao.dc.html",
     "W03-Novo-alerta.dc.html",

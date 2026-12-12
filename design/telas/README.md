@@ -8,11 +8,11 @@ Imagens das telas no tamanho real (1×).
 
 | Prefixo | Interface | Tamanho |
 |---|---|---|
-| `A01`–`A09` | App da população | 390 px de largura (A02 mostra a tela inteira rolada) |
+| `A01`–`A11` | App da população | 390 px de largura (A02 mostra a tela inteira rolada) |
 | `W01`–`W08` | Sistema da Defesa Civil (web) | 1440 px de largura |
 | `Fundamentos` | Paleta, níveis de alerta, tipografia, componentes | 1440 × 1360 px |
 
-Fluxo do app: A01 Início → A02 Alerta → A03 Mapa → A04 Relatar pelo WhatsApp → A05–A07 Pedir laudo → A08 Pedido enviado → A09 Meus pedidos.
+Fluxo do app: A01 Início → A02 Alerta → A03 Mapa → A04 Relatar pelo WhatsApp → A05–A07 Pedir laudo → A08 Pedido enviado → A09 Meus pedidos. Opcional: A10 Entrar com gov.br → A11 Vincular Cadastro Único.
 
 ## `fonte/`
 

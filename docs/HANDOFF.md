@@ -24,7 +24,7 @@ Sistema web da **Defesa Civil de Pelotas** com uma parte pública para a popula�
 ## 3. Telas prontas
 
 **App da população** (fluxo completo, navegável no modo Apresentar do canvas):
-A01 Início · A02 Alerta (versão calma, com foto e capacidade do abrigo) · A03 Mapa (troca de camadas, "Você está aqui") · A04 Relatar pelo WhatsApp · A05–A07 Pedir laudo em 3 etapas · A08 Pedido enviado · A09 Meus pedidos.
+A01 Início · A02 Alerta (versão calma, com foto e capacidade do abrigo) · A03 Mapa (troca de camadas, "Você está aqui") · A04 Relatar pelo WhatsApp · A05–A07 Pedir laudo em 3 etapas · A08 Pedido enviado · A09 Meus pedidos · A10 Entrar com gov.br (opcional) · A11 Vincular Cadastro Único.
 
 **Sistema da Defesa Civil (web):**
 W01 Painel · W02 Mapa e previsão (5 modos) · W03 Novo alerta · W04 Relatos do WhatsApp (com CadÚnico) · W05 Entregas de recursos · W06 Mapeamento de danos · W07 Protocolos e laudos · W08 Protocolo de laudo.

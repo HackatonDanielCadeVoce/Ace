@@ -53,8 +53,10 @@ Dados recebidos de cada relato: localização, quantidade de pessoas na família
 | A07 | **Pedir laudo · 3 de 3** | Revisão com "Alterar" em cada item, declaração e autorização do CadÚnico. |
 | A08 | **Pedido enviado** | Número do protocolo e o que acontece depois (análise, vistoria, laudo). |
 | A09 | **Meus pedidos** | Linha do tempo do pedido atual e pedidos anteriores. |
+| A10 | **Entrar com gov.br (opcional)** | Explica que entrar é opcional (alertas, mapa e abrigos funcionam sem cadastro) e o que se ganha: dados preenchidos, pedidos em qualquer celular, prioridade via Cadastro Único. |
+| A11 | **Vincular Cadastro Único** | Pede autorização para consultar o Cadastro Único (pessoas da família, endereço, renda e programas sociais, data de atualização), explica o uso dos dados e indica o CRAS para quem não tem cadastro. |
 
-Fluxo: `A01 → A02 → A03`, `A01 → A04 → WhatsApp`, `A01 → A05 → A06 → A07 → A08 → A09`.
+Fluxo: `A01 → A02 → A03`, `A01 → A04 → WhatsApp`, `A01 → A05 → A06 → A07 → A08 → A09`, e o login opcional `A01 ou A05 → A10 → A11 → A01`. Com o login, a etapa A06 já vem preenchida.
 
 ### 2.2 Sistema da Defesa Civil (web)
 
@@ -93,7 +95,8 @@ Fluxo do pitch:
 
 - **Mapa:** usar uma API de mapa (por exemplo, Leaflet ou MapLibre com OpenStreetMap). O desenho atual é ilustrativo. Cada modo é uma camada; toda camada precisa de uma lista equivalente para acessibilidade.
 - **Integração com o WhatsApp:** importar periodicamente os relatos do chatbot da Defesa Civil e mostrar a hora da última sincronização.
-- **CadÚnico:** consulta por CPF; mostrar só o resultado necessário (inscrita ou não, programa social, data do cadastro).
+- **Login gov.br:** opcional, pela integração oficial de login do gov.br; o app nunca recebe a senha.
+- **CadÚnico:** consulta por CPF, só com autorização registrada (A11); mostrar só o resultado necessário (inscrita ou não, programa social, data do cadastro) e permitir cancelar a autorização.
 - **LGPD:** CPF e contato mascarados por padrão, "ver dados completos" registra quem acessou.
 - **Dados de exemplo:** números, nomes e datas nas telas são fictícios. Bairros, áreas de risco e abrigos vêm das enchentes de 2024 em Pelotas e devem ser validados com a Defesa Civil.
 
