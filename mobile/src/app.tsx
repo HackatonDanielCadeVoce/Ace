@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { avisar, Avisos } from './components/Avisos';
 import { atualizarDados } from './dados';
 import { sincronizarFila } from './pedidos';
@@ -44,20 +44,33 @@ export function App() {
     return () => window.removeEventListener('online', sincronizar);
   }, []);
 
-  // Ao trocar de tela: título da aba, rolagem para o topo e foco no título (leitor de tela).
+  // Mantém os avisos abaixo do cabeçalho, inclusive com a faixa de conexão aberta.
+  useLayoutEffect(() => {
+    const app = document.getElementById('app');
+    const cabecalho = app?.querySelector<HTMLElement>('.cab');
+    if (!app || !cabecalho) return;
+
+    const atualizarAltura = () => app.style.setProperty('--altura-cab', `${cabecalho.offsetHeight}px`);
+    atualizarAltura();
+    const observador = new ResizeObserver(atualizarAltura);
+    observador.observe(cabecalho);
+    return () => observador.disconnect();
+  }, [rota.caminho]);
+
+  // Ao trocar de tela: título da aba e foco no título (leitor de tela).
   useEffect(() => {
     document.title = `${TITULOS[rota.caminho] ?? 'NEXO'} · NEXO Defesa Civil de Pelotas`;
     if (primeira.current) {
       primeira.current = false;
       return;
     }
-    window.scrollTo(0, 0);
-    requestAnimationFrame(() => {
+    const foco = requestAnimationFrame(() => {
       const alvo =
         document.querySelector<HTMLElement>('[data-foco-principal]') ??
         document.querySelector<HTMLElement>('[data-foco]');
       alvo?.focus({ preventScroll: true });
     });
+    return () => cancelAnimationFrame(foco);
   }, [rota.caminho]);
 
   return (
@@ -65,7 +78,7 @@ export function App() {
       <a class="pular" href="#conteudo" onClick={pularParaConteudo}>
         Pular para o conteúdo
       </a>
-      <Tela caminho={rota.caminho} rota={rota} />
+      <Tela key={rota.caminho} caminho={rota.caminho} rota={rota} />
       <Avisos />
     </>
   );

@@ -81,7 +81,7 @@ export function Mapa({ rota }: { rota: Rota }) {
         </defs>
       </svg>
 
-      <main id="conteudo" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <main id="conteudo">
         <div class="camadas" role="group" aria-label="Camadas do mapa">
           {MODOS.map(({ id, rotulo, Icone }) => (
             <button key={id} type="button" class="camada" aria-pressed={modo === id} onClick={() => trocarModo(id)}>

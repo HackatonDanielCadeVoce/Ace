@@ -23,7 +23,7 @@ export function Alerta() {
     return (
       <div class="tela">
         <CabecalhoAlerta />
-        <main class="conteudo">
+        <main id="conteudo" class="conteudo">
           <h1 class="titulo-tela" tabIndex={-1} data-foco>
             Nenhum alerta agora
           </h1>
@@ -40,81 +40,83 @@ export function Alerta() {
 
   return (
     <div class="tela">
-      <CabecalhoAlerta>
-        <FaixaNivel nivel={alerta.nivel} texto={`${ROTULO_NIVEL[alerta.nivel]} · ${alerta.fonte}`} />
-      </CabecalhoAlerta>
-      <main id="conteudo" class="conteudo" style={{ paddingTop: '18px' }}>
-        <section aria-labelledby="t-alerta" class="secao" style={{ gap: '8px' }}>
-          <h1 id="t-alerta" class="titulo-tela" tabIndex={-1} data-foco>
-            <span class="sr-only">{ROTULO_NIVEL[alerta.nivel]}: </span>
-            {alerta.titulo}
-          </h1>
-          <p style={{ fontSize: '17px', lineHeight: 1.45 }}>
-            <strong>{alerta.quando}</strong>, {alerta.onde}
-          </p>
-          <p class="texto-2" style={{ fontSize: '16px', lineHeight: 1.45 }}>
-            {alerta.impacto}
-          </p>
-        </section>
+      <div class="tela__rolagem">
+        <CabecalhoAlerta>
+          <FaixaNivel nivel={alerta.nivel} texto={`${ROTULO_NIVEL[alerta.nivel]} · ${alerta.fonte}`} />
+        </CabecalhoAlerta>
+        <main id="conteudo" class="conteudo" style={{ paddingTop: '18px' }}>
+          <section aria-labelledby="t-alerta" class="secao" style={{ gap: '8px' }}>
+            <h1 id="t-alerta" class="titulo-tela" tabIndex={-1} data-foco>
+              <span class="sr-only">{ROTULO_NIVEL[alerta.nivel]}: </span>
+              {alerta.titulo}
+            </h1>
+            <p style={{ fontSize: '17px', lineHeight: 1.45 }}>
+              <strong>{alerta.quando}</strong>, {alerta.onde}
+            </p>
+            <p class="texto-2" style={{ fontSize: '16px', lineHeight: 1.45 }}>
+              {alerta.impacto}
+            </p>
+          </section>
 
-        <section aria-labelledby="t-fazer" class="secao">
-          <h2 id="t-fazer" class="titulo-secao">
-            O que fazer agora
-          </h2>
-          <ol class="passos">
-            {alerta.acoes.map((a, i) => (
-              <li key={a}>
-                <span class="passos__num" aria-hidden="true">
-                  {i + 1}
-                </span>
-                {a}
-              </li>
-            ))}
-          </ol>
-        </section>
+          <section aria-labelledby="t-fazer" class="secao">
+            <h2 id="t-fazer" class="titulo-secao">
+              O que fazer agora
+            </h2>
+            <ol class="passos">
+              {alerta.acoes.map((a, i) => (
+                <li key={a}>
+                  <span class="passos__num" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  {a}
+                </li>
+              ))}
+            </ol>
+          </section>
 
-        <section
-          aria-label="Quem está acompanhando"
-          class="aviso-info"
-          style={{ padding: '14px 16px', gap: '12px', fontSize: '16px' }}
-        >
-          <ShieldCheck size={24} aria-hidden="true" />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <strong>A Defesa Civil está de plantão e acompanha o vento em tempo real.</strong>
-            <span>A previsão pode mudar. Próxima atualização às {alerta.proximaAtualizacao}.</span>
+          <section
+            aria-label="Quem está acompanhando"
+            class="aviso-info"
+            style={{ padding: '14px 16px', gap: '12px', fontSize: '16px' }}
+          >
+            <ShieldCheck size={24} aria-hidden="true" />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <strong>A Defesa Civil está de plantão e acompanha o vento em tempo real.</strong>
+              <span>A previsão pode mudar. Próxima atualização às {alerta.proximaAtualizacao}.</span>
+              <span class="legenda-texto">
+                Atualizado às {hora(alerta.atualizadoEm)} · válido até {hora(alerta.validoAte)}
+              </span>
+            </div>
+          </section>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px' }}>
+            <button type="button" class="btn btn--sec btn--medio" onClick={() => avisarFamilia(alerta)}>
+              <Share2 size={20} aria-hidden="true" />
+              Avisar a família
+            </button>
+            <button
+              type="button"
+              class="btn btn--sec btn--medio"
+              aria-expanded={mostrarOficial}
+              aria-controls="aviso-oficial"
+              onClick={() => setMostrarOficial((v) => !v)}
+            >
+              <FileText size={20} aria-hidden="true" />
+              Aviso oficial
+            </button>
+          </div>
+
+          <div id="aviso-oficial" class="oficial" hidden={!mostrarOficial}>
+            <strong>Texto oficial, igual ao SMS 40199</strong>
+            <blockquote>{alerta.textoOficial}</blockquote>
             <span class="legenda-texto">
-              Atualizado às {hora(alerta.atualizadoEm)} · válido até {hora(alerta.validoAte)}
+              {alerta.fonte} · emitido em {diaHora(alerta.emitidoEm)}
             </span>
           </div>
-        </section>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px' }}>
-          <button type="button" class="btn btn--sec btn--medio" onClick={() => avisarFamilia(alerta)}>
-            <Share2 size={20} aria-hidden="true" />
-            Avisar a família
-          </button>
-          <button
-            type="button"
-            class="btn btn--sec btn--medio"
-            aria-expanded={mostrarOficial}
-            aria-controls="aviso-oficial"
-            onClick={() => setMostrarOficial((v) => !v)}
-          >
-            <FileText size={20} aria-hidden="true" />
-            Aviso oficial
-          </button>
-        </div>
-
-        <div id="aviso-oficial" class="oficial" hidden={!mostrarOficial}>
-          <strong>Texto oficial, igual ao SMS 40199</strong>
-          <blockquote>{alerta.textoOficial}</blockquote>
-          <span class="legenda-texto">
-            {alerta.fonte} · emitido em {diaHora(alerta.emitidoEm)}
-          </span>
-        </div>
-
-        {abrigo && <CartaoAbrigo abrigo={abrigo.abrigo} km={abrigo.km} />}
-      </main>
+          {abrigo && <CartaoAbrigo abrigo={abrigo.abrigo} km={abrigo.km} />}
+        </main>
+      </div>
 
       <nav aria-labelledby="t-ajuda" class="barra-acoes" style={{ gap: '8px' }}>
         <span id="t-ajuda" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--texto-2)' }}>
@@ -128,7 +130,7 @@ export function Alerta() {
 
 function CabecalhoAlerta({ children }: { children?: ComponentChildren }) {
   return (
-    <header class="cab" style={{ position: 'static' }}>
+    <header class="cab">
       <div class="cab__linha" style={{ minHeight: '56px', padding: '0 12px 0 4px' }}>
         <a class="cab__voltar cab__voltar--texto" href={href('/')}>
           <ChevronLeft size={24} aria-hidden="true" />

@@ -477,7 +477,7 @@ export function LaudoEnviado({ rota }: { rota: Rota }) {
     return (
       <div class="tela">
         <CabecalhoSimples titulo="Pedir laudo" />
-        <main class="conteudo">
+        <main id="conteudo" class="conteudo">
           <p>Não encontramos este pedido no celular.</p>
           <a class="btn" href={href('/pedidos')}>
             Ver meus pedidos

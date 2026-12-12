@@ -37,6 +37,9 @@ export function MapaLeaflet({ modo, abrigos, mapa, posicao, selecionado, aoSelec
     if (!ref.current) return;
     const m = L.map(ref.current, {
       zoomControl: false,
+      scrollWheelZoom: false,
+      // Em telas de toque, um dedo rola a página e dois dedos movem o mapa.
+      dragging: !window.matchMedia('(pointer: coarse)').matches,
       attributionControl: false,
       center: [-31.765, -52.29],
       zoom: 11,
