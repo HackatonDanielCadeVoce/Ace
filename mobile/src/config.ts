@@ -12,6 +12,12 @@
  */
 export const WHATSAPP_DEFESA_CIVIL = '';
 
+/** Contato da Central de Libras informado para o app. */
+export const CENTRAL_LIBRAS = {
+  telefone: '(51) 98016-9060',
+  whatsapp: 'https://wa.me/5551980169060',
+} as const;
+
 /** Telefones de emergência (abrem o discador com tel:). */
 export const TELEFONES = {
   defesaCivil: '199',

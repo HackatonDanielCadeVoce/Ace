@@ -6,6 +6,8 @@ Hackapel 2026 · equipe Ace. Decisão de stack em [`DECISAO-STACK.md`](DECISAO-S
 
 ## Como rodar
 
+O app carrega o widget oficial **VLibras** em todas as telas, uma única vez por documento, conforme a [integração oficial](https://vlibras.gov.br/doc/widget/installation/webpageintegration.html). O botão permanece disponível durante a navegação. O carregamento e a tradução dependem de internet; o restante do app continua funcionando offline. Se o carregamento falhar, há nova tentativa quando a conexão voltar.
+
 Requer Node.js 20 ou mais novo.
 
 ```bash

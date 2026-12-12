@@ -2,7 +2,9 @@ import { ChevronRight, Clock, CloudOff, FileText, Info, Map as IconeMapa, Messag
 import { useEffect, useState } from 'preact/hooks';
 import { gravar, ler } from '../armazenamento';
 import { CabecalhoInicio, NavInferior } from '../components/Estrutura';
+import { IconeLibras } from '../components/IconeLibras';
 import { FaixaNivel, ROTULO_NIVEL } from '../components/Nivel';
+import { CENTRAL_LIBRAS } from '../config';
 import { useAlertas, usePrevisao } from '../dados';
 import { hora } from '../lib/formato';
 import { emAndamento, pendentes, usePedidos } from '../pedidos';
@@ -116,6 +118,13 @@ export function Inicio() {
               titulo="Pedir laudo da moradia"
               sub="Para programas habitacionais"
             />
+            <ItemAcao
+              caminho={CENTRAL_LIBRAS.whatsapp}
+              externo
+              Icone={IconeLibras}
+              titulo="Falar com a Central de Libras"
+              sub={`WhatsApp · ${CENTRAL_LIBRAS.telefone} · abre em outra janela`}
+            />
             <ItemAcao caminho="/pedidos" Icone={Clock} titulo="Acompanhar meus pedidos" sub={textoPedidos} />
             {usuario ? (
               <ItemAcao
@@ -142,18 +151,20 @@ export function Inicio() {
 
 function ItemAcao({
   caminho,
+  externo = false,
   Icone,
   titulo,
   sub,
 }: {
   caminho: string;
+  externo?: boolean;
   Icone: typeof IconeMapa;
   titulo: string;
   sub: string;
 }) {
   return (
     <li>
-      <a href={href(caminho)}>
+      <a href={externo ? caminho : href(caminho)} target={externo ? '_blank' : undefined} rel={externo ? 'noopener noreferrer' : undefined}>
         <Icone size={24} aria-hidden="true" class="lista-acoes__icone" />
         <span class="lista-acoes__texto">
           <span class="lista-acoes__titulo">{titulo}</span>
