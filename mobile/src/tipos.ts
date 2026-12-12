@@ -72,6 +72,9 @@ export interface AreaAlagamento {
 export interface FaixaVento {
   titulo: string;
   descricao: string;
+  /** Texto curto escrito sobre o mapa e onde colocá-lo (trecho da faixa com poucos nomes). */
+  rotulo: string;
+  posicaoRotulo: [number, number];
   contorno: [number, number][];
 }
 

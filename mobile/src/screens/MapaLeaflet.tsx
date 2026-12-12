@@ -180,7 +180,7 @@ export function MapaLeaflet({ modo, abrigos, mapa, posicao, selecionado, aoSelec
     }
 
     if (modo === 'ventos') {
-      const p = L.polygon(mapa.ventos.contorno, {
+      L.polygon(mapa.ventos.contorno, {
         color: '#8A6A00',
         weight: 2.5,
         dashArray: '8 6',
@@ -188,13 +188,12 @@ export function MapaLeaflet({ modo, abrigos, mapa, posicao, selecionado, aoSelec
         fillOpacity: 0.28,
         interactive: false,
       }).addTo(g);
-      // Rótulo num trecho da faixa com poucos nomes de bairro.
-      L.marker([-31.738, -52.262], {
+      L.marker(mapa.ventos.posicaoRotulo, {
         icon: L.divIcon({ className: '', html: '', iconSize: [0, 0] }),
         interactive: false,
         keyboard: false,
       })
-        .bindTooltip('Rajadas de até 90 km/h', { permanent: true, direction: 'center', className: 'rotulo-mapa' })
+        .bindTooltip(mapa.ventos.rotulo, { permanent: true, direction: 'center', className: 'rotulo-mapa' })
         .addTo(g);
       limites.extend([
         [-31.79, -52.36],

@@ -153,6 +153,8 @@ export const MAPA_EXEMPLO: DadosMapa = {
       [-31.68, -52.15],
       [-31.76, -52.15],
     ],
+    rotulo: 'Rajadas de até 90 km/h',
+    posicaoRotulo: [-31.738, -52.262],
   },
 };
 

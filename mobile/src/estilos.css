@@ -1372,7 +1372,8 @@ img {
 .avisos {
   position: fixed;
   left: 50%;
-  bottom: calc(88px + env(safe-area-inset-bottom));
+  /* No topo, abaixo do cabeçalho: não cobre os botões fixos do rodapé. */
+  top: calc(72px + env(safe-area-inset-top));
   transform: translateX(-50%);
   width: min(560px, calc(100% - 32px));
   z-index: 1000;
@@ -1413,7 +1414,7 @@ img {
 @keyframes entrar {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(-8px);
   }
   to {
     opacity: 1;
