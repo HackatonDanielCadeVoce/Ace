@@ -21,6 +21,8 @@ A aplicação fica em `http://localhost:3000`. O endpoint `GET /api/health/db` e
 
 O PWA publica o manifesto em `/manifest.webmanifest`, registra `public/sw.js` e mantém a página inicial em cache para oferecer um shell básico offline. Alertas, mapas, protocolos, autenticação e fluxos operacionais ainda precisam de suas APIs e telas.
 
+O VLibras Widget é carregado globalmente após a página ficar interativa, em todas as rotas. A tradução em Libras depende de conexão com a internet para carregar o serviço oficial.
+
 O painel inicial (`/`) segue o mockup W01 e usa valores explicitamente fictícios em `src/data/dashboard-demo.ts`; não são dados lidos do PostgreSQL. A tela de mapa e previsão W02 está disponível em `/mapa-previsao` e usa dados ilustrativos em `src/data/map-demo.ts`, sem conexão com dados operacionais. A página comunitária inicial segue disponível em `/comunidade`. As ações ainda não implementadas aparecem desabilitadas.
 
 A criação de alertas W03 está disponível em `/alertas/novo`. O formulário e as prévias são demonstrativos: não salvam rascunhos, não consultam alcance geográfico e não enviam nem publicam alertas. O SMS é gerado localmente e sinaliza mensagens acima de 160 caracteres.
