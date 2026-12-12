@@ -11,6 +11,8 @@
 | Regras de design (cores, tipografia, componentes, acessibilidade, tom) | [`design.md`](../design.md) |
 | Lista de telas, fluxos do pitch, perguntas para a Defesa Civil | [`docs/plano-de-telas.md`](plano-de-telas.md) |
 | Técnicas para acalmar a população, com fontes | [`docs/comunicacao-calma.md`](comunicacao-calma.md) |
+| Registro de todas as decisões e opções consideradas | [`docs/DECISOES.md`](DECISOES.md) |
+| App da população (PWA) | [`mobile/`](../mobile/) |
 | Este documento | `docs/HANDOFF.md` |
 
 ## 2. O que o NEXO é (resumo)
