@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { ResourceRow } from "@/data/deliveries-demo";
 
+import { DashboardDataTable } from "../data-table";
 import {
   DashboardCard,
   DashboardSectionHeading,
@@ -33,33 +34,21 @@ export function ResourceTable({
         id={labelledBy}
         title={title}
       />
-      <div className="resource-table-scroll">
-        <table>
-          <thead>
-            <tr>
-              {headers.map((header) => (
-                <th key={header} scope="col">
-                  {header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                {row.cells.map((cell, index) => (
-                  <td key={`${row.id}-${headers[index]}`}>{cell}</td>
-                ))}
-                <td>
-                  <StatusBadge variant={row.status.variant}>
-                    {row.status.label}
-                  </StatusBadge>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DashboardDataTable
+        ariaLabel={title}
+        className="resource-table-scroll"
+        headers={headers}
+        minimumWidth={820}
+        rows={rows.map((row) => ({
+          id: row.id,
+          cells: [
+            ...row.cells,
+            <StatusBadge key={`${row.id}-status`} variant={row.status.variant}>
+              {row.status.label}
+            </StatusBadge>,
+          ],
+        }))}
+      />
     </DashboardCard>
   );
 }

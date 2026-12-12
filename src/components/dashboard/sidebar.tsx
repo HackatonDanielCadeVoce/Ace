@@ -8,12 +8,13 @@ export type DashboardNavigationItem =
   | "alerts"
   | "reports"
   | "deliveries"
-  | "damage";
+  | "damage"
+  | "protocols";
 
 const sections: {
   label: string;
   items: {
-    id: DashboardNavigationItem | "protocols";
+    id: DashboardNavigationItem;
     label: string;
     icon: DashboardIconName;
     count?: string;
@@ -52,7 +53,15 @@ const sections: {
   },
   {
     label: "Desastres individuais",
-    items: [{ id: "protocols", label: "Protocolos e laudos", icon: "file", count: "38" }],
+    items: [
+      {
+        id: "protocols",
+        label: "Protocolos e laudos",
+        icon: "file",
+        count: "38",
+        href: "/protocolos-laudos",
+      },
+    ],
   },
 ];
 

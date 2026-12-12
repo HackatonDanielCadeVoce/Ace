@@ -33,7 +33,9 @@ A tela de entregas de recursos W05 está disponível em `/entregas-recursos`. As
 
 A tela de mapeamento de danos W06 está disponível em `/mapeamento-danos`. Ela reutiliza o mapa ilustrativo de W02 e mostra indicadores e áreas afetadas demonstrativos; salvar o evento no histórico depende de integração.
 
-Os elementos compartilhados do painel — cartões, cabeçalhos, botões, status, barras de progresso e campos — ficam em `src/components/dashboard/ui.tsx`.
+A tela de protocolos e laudos W07 está disponível em `/protocolos-laudos`. Filtros e ordenação funcionam sobre exemplos fictícios; os totais são demonstrativos e criar protocolos depende da integração com a API.
+
+Os elementos compartilhados do painel — cartões, cabeçalhos, botões, status, barras de progresso e campos — ficam em `src/components/dashboard/ui.tsx`; tabelas e filtros reutilizáveis ficam em `src/components/dashboard/`.
 
 ## Banco de dados
 
