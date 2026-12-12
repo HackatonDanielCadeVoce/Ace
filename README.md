@@ -23,7 +23,9 @@ O PWA publica o manifesto em `/manifest.webmanifest`, registra `public/sw.js` e 
 
 O painel inicial (`/`) segue o mockup W01 e usa valores explicitamente fictícios em `src/data/dashboard-demo.ts`; não são dados lidos do PostgreSQL. A tela de mapa e previsão W02 está disponível em `/mapa-previsao` e usa dados ilustrativos em `src/data/map-demo.ts`, sem conexão com dados operacionais. A página comunitária inicial segue disponível em `/comunidade`. As ações ainda não implementadas aparecem desabilitadas.
 
-Os elementos compartilhados do painel — cartões, cabeçalhos, botões, status e barras de progresso — ficam em `src/components/dashboard/ui.tsx`.
+A criação de alertas W03 está disponível em `/alertas/novo`. O formulário e as prévias são demonstrativos: não salvam rascunhos, não consultam alcance geográfico e não enviam nem publicam alertas. O SMS é gerado localmente e sinaliza mensagens acima de 160 caracteres.
+
+Os elementos compartilhados do painel — cartões, cabeçalhos, botões, status, barras de progresso e campos — ficam em `src/components/dashboard/ui.tsx`.
 
 ## Banco de dados
 

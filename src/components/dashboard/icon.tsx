@@ -1,6 +1,9 @@
 export type DashboardIconName =
   | "dashboard"
   | "alert-severe"
+  | "alert-info"
+  | "alert-attention"
+  | "alert-extreme"
   | "map"
   | "cloud-rain"
   | "megaphone"
@@ -32,6 +35,24 @@ const iconPaths: Record<DashboardIconName, React.ReactNode> = {
     <>
       <path d="m12 3 9 9-9 9-9-9z" />
       <path d="M12 8v5M12 16h.01" />
+    </>
+  ),
+  "alert-info": (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4M12 8h.01" />
+    </>
+  ),
+  "alert-attention": (
+    <>
+      <path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z" />
+      <path d="M12 9v4M12 17h.01" />
+    </>
+  ),
+  "alert-extreme": (
+    <>
+      <path d="M15.3 2h-6.6a2 2 0 0 0-1.4.6L2.6 7.3A2 2 0 0 0 2 8.7v6.6a2 2 0 0 0 .6 1.4l4.7 4.7a2 2 0 0 0 1.4.6h6.6a2 2 0 0 0 1.4-.6l4.7-4.7a2 2 0 0 0 .6-1.4V8.7a2 2 0 0 0-.6-1.4l-4.7-4.7a2 2 0 0 0-1.4-.6Z" />
+      <path d="M12 8v4M12 16h.01" />
     </>
   ),
   map: (

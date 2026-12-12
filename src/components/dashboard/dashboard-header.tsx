@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { DashboardIcon } from "./icon";
-import { DashboardButton } from "./ui";
+import { DashboardLink } from "./ui";
 
 interface DashboardHeaderProps {
   action?: ReactNode;
@@ -21,14 +21,10 @@ export function DashboardHeader({
         <p>{description}</p>
       </div>
       {action ?? (
-        <DashboardButton
-          aria-label="Novo alerta, tela ainda em preparação"
-          disabled
-          title="A criação de alertas estará disponível em uma próxima etapa"
-        >
+        <DashboardLink href="/alertas/novo">
           <DashboardIcon name="megaphone" size={19} />
           Novo alerta
-        </DashboardButton>
+        </DashboardLink>
       )}
     </header>
   );

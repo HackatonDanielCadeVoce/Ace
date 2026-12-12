@@ -1,8 +1,10 @@
 import type {
   ButtonHTMLAttributes,
+  ComponentProps,
   HTMLAttributes,
   ReactNode,
 } from "react";
+import Link from "next/link";
 
 type DashboardCardProps = HTMLAttributes<HTMLElement> & {
   as?: "article" | "section";
@@ -54,7 +56,13 @@ export function DashboardSectionHeading({
 
 interface DashboardButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "alert-update" | "map-layer" | "subtle";
+  variant?:
+    | "primary"
+    | "secondary"
+    | "alert-update"
+    | "map-layer"
+    | "subtle"
+    | "dashed";
 }
 
 export function DashboardButton({
@@ -71,6 +79,51 @@ export function DashboardButton({
     >
       {children}
     </button>
+  );
+}
+
+type DashboardLinkProps = Omit<ComponentProps<typeof Link>, "className"> & {
+  className?: string;
+  variant?: "primary" | "secondary";
+};
+
+export function DashboardLink({
+  children,
+  className = "",
+  variant = "primary",
+  ...props
+}: DashboardLinkProps) {
+  return (
+    <Link
+      className={`dashboard-button dashboard-button-${variant} ${className}`.trim()}
+      {...props}
+    >
+      {children}
+    </Link>
+  );
+}
+
+interface FormFieldProps {
+  children: ReactNode;
+  className?: string;
+  hint?: ReactNode;
+  id: string;
+  label: string;
+}
+
+export function FormField({
+  children,
+  className = "",
+  hint,
+  id,
+  label,
+}: FormFieldProps) {
+  return (
+    <div className={`form-field ${className}`.trim()}>
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {hint && <p className="form-field-hint" id={`${id}-hint`}>{hint}</p>}
+    </div>
   );
 }
 

@@ -2,8 +2,8 @@ import type { regionalPredictionsDemo } from "@/data/map-demo";
 
 import { DashboardIcon } from "../icon";
 import {
-  DashboardButton,
   DashboardCard,
+  DashboardLink,
   DashboardSectionHeading,
   StatusBadge,
 } from "../ui";
@@ -38,14 +38,13 @@ export function RegionalPredictions({ regions }: RegionalPredictionsProps) {
         Modelo preditivo demonstrativo. Os resultados reais dependem da
         integração com dados meteorológicos, geográficos e históricos validados.
       </p>
-      <DashboardButton
+      <DashboardLink
         className="prediction-cta"
-        disabled
-        title="A criação de alertas será implementada em uma próxima etapa"
+        href="/alertas/novo"
       >
         <DashboardIcon name="megaphone" size={19} />
         Criar alerta a partir da predição
-      </DashboardButton>
+      </DashboardLink>
     </DashboardCard>
   );
 }
