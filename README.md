@@ -35,6 +35,8 @@ A tela de mapeamento de danos W06 está disponível em `/mapeamento-danos`. Ela 
 
 A tela de protocolos e laudos W07 está disponível em `/protocolos-laudos`. Filtros e ordenação funcionam sobre exemplos fictícios; os totais são demonstrativos e criar protocolos depende da integração com a API.
 
+A tela de detalhes de protocolo W08 está disponível em `/protocolos-laudos/PRT-2026-0412`. Os dados pessoais e o andamento são fictícios; registrar vistoria, emitir laudo e encaminhar protocolos ainda dependem de integração.
+
 Os elementos compartilhados do painel — cartões, cabeçalhos, botões, status, barras de progresso e campos — ficam em `src/components/dashboard/ui.tsx`; tabelas e filtros reutilizáveis ficam em `src/components/dashboard/`.
 
 ## Banco de dados

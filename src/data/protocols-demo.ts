@@ -42,7 +42,7 @@ export const demoProtocols: DemoProtocol[] = [
     statusVariant: "info",
     deadline: "2026-12-15",
     deadlineLabel: "15/12",
-    receivedAt: "2026-12-12T14:30:00",
+    receivedAt: "2026-12-12T14:40:00",
   },
   {
     id: "PRT-2026-0410",

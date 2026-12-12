@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import {
@@ -77,15 +78,25 @@ export function ProtocolsDashboard() {
     id: protocol.id,
     selected: selectedId === protocol.id,
     cells: [
-      <button
-        aria-pressed={selectedId === protocol.id}
-        className="protocol-reference-button"
-        key={`${protocol.id}-reference`}
-        onClick={() => setSelectedId(protocol.id)}
-        type="button"
-      >
-        {protocol.id}
-      </button>,
+      protocol.id === "PRT-2026-0412" ? (
+        <Link
+          className="protocol-reference-button"
+          href={`/protocolos-laudos/${protocol.id}`}
+          key={`${protocol.id}-reference`}
+        >
+          {protocol.id}
+        </Link>
+      ) : (
+        <button
+          aria-pressed={selectedId === protocol.id}
+          className="protocol-reference-button"
+          key={`${protocol.id}-reference`}
+          onClick={() => setSelectedId(protocol.id)}
+          type="button"
+        >
+          {protocol.id}
+        </button>
+      ),
       <span className="protocol-type-cell" key={`${protocol.id}-type`}>
         <DashboardIcon name={protocol.icon} size={20} />
         <span>
