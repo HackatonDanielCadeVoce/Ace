@@ -9,5 +9,6 @@ Modelagem conceitual e lógica para preparação, atendimento e recuperação de
 3. [Regras de integridade e acesso](docs/modelagem/regras.md): comportamento, histórico e integrações.
 4. [Cenários de validação](docs/modelagem/validacao.md): exemplos e resultados esperados para revisar o modelo e orientar testes futuros.
 5. [Implementação do banco](database/README.md): migrações PostgreSQL/PostGIS, catálogos iniciais, execução local e testes.
+6. [App da população](mobile/README.md): PWA (Vite + Preact) com as telas A01 a A11, funcionamento sem internet e dados simulados.
 
 O banco está implementado na pasta `database/`, usando PostgreSQL com PostGIS. APIs e aplicação ainda não foram implementadas. As definições de integração dependem dos contratos efetivamente disponíveis para o chatbot e o CadÚnico.
