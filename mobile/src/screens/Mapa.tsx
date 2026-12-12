@@ -1,23 +1,25 @@
 import { CloudRainWind, House, Layers, LocateFixed, Wind } from 'lucide-preact';
 import type { FunctionComponent } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 import { gravar, useSalvo } from '../armazenamento';
 import { avisar } from '../components/Avisos';
 import { CabecalhoSimples, NavInferior } from '../components/Estrutura';
 import { POSICAO_PADRAO } from '../config';
 import { useAbrigos, useMapa } from '../dados';
+import type { CamadaCenario, CamadasCenario } from '../dados/cenarioMapa';
 import type { LenteMapa } from '../dados/mapaPelotas';
 import { distancia, hora, kmEntre } from '../lib/formato';
 import { obterLocalizacao, type Posicao } from '../lib/localizacao';
 import { href, navegar, type Rota } from '../rotas';
 import type { BaseMapa, Modo } from './MapaLeaflet';
+import { PadroesMapa } from './PadroesMapa';
 
 type PropsMapa = Parameters<typeof import('./MapaLeaflet').MapaLeaflet>[0];
 
 const MODOS: { id: Modo; rotulo: string; Icone: typeof House }[] = [
   { id: 'setores', rotulo: 'Áreas de risco', Icone: Layers },
   { id: 'abrigos', rotulo: 'Abrigos', Icone: House },
-  { id: 'alagamento', rotulo: 'Alagamento', Icone: CloudRainWind },
+  { id: 'alagamento', rotulo: 'Simulação', Icone: CloudRainWind },
   { id: 'ventos', rotulo: 'Ventos fortes', Icone: Wind },
 ];
 
@@ -31,9 +33,15 @@ export function Mapa({ rota }: { rota: Rota }) {
   const modo = modoUrl && MODOS.some((m) => m.id === modoUrl) ? modoUrl : selecionado ? 'abrigos' : 'setores';
   const [base, setBase] = useState<BaseMapa>('osm');
   const [lente, setLente] = useState<LenteMapa>('risco');
-  const [setorSelecionado, setSetorSelecionado] = useState('');
+  const [selecao, setSelecao] = useState<{ id: string }>();
+  const setorSelecionado = selecao?.id ?? '';
+  const [camadasCenario, setCamadasCenario] = useState<CamadasCenario>({ agua: true, areas: true, acessos: true });
   const [referencia, setReferencia] = useState<typeof import('../dados/mapaPelotas')>();
   const [erroReferencia, setErroReferencia] = useState(false);
+  const [cenario, setCenario] = useState<typeof import('./CenarioInundacao')>();
+  const PainelCenario = cenario?.CenarioInundacao;
+  const ContextoCenario = cenario?.ContextoCenario;
+  const [erroCenario, setErroCenario] = useState(false);
   const [MapaLeaflet, setMapaLeaflet] = useState<FunctionComponent<PropsMapa> | null>(null);
   const [erroMapa, setErroMapa] = useState(false);
   const [buscando, setBuscando] = useState(false);
@@ -43,10 +51,31 @@ export function Mapa({ rota }: { rota: Rota }) {
     import('../dados/mapaPelotas').then(setReferencia).catch(() => setErroReferencia(true));
   }, []);
 
+  useEffect(() => {
+    if (modo === 'alagamento') {
+      import('./CenarioInundacao').then(setCenario).catch(() => setErroCenario(true));
+    }
+  }, [modo]);
+
   const trocarModo = (m: Modo) => navegar(m === 'setores' ? '/mapa' : `/mapa?modo=${m}`, true);
+  const selecionarArea = useCallback((id: string) => setSelecao({ id }), []);
+
+  function alternarCamada(id: CamadaCenario) {
+    setCamadasCenario((atual) => ({ ...atual, [id]: !atual[id] }));
+  }
 
   function mostrarSetor(id: string) {
-    setSetorSelecionado(id);
+    if (modo === 'alagamento' && !camadasCenario.areas) {
+      setCamadasCenario((atual) => ({ ...atual, areas: true }));
+    }
+    selecionarArea(id);
+    const mapa = document.getElementById('mapa-pelotas');
+    mapa?.focus({ preventScroll: true });
+    mapa?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function limparSetor() {
+    setSelecao(undefined);
     const mapa = document.getElementById('mapa-pelotas');
     mapa?.focus({ preventScroll: true });
     mapa?.scrollIntoView({ block: 'nearest' });
@@ -78,33 +107,18 @@ export function Mapa({ rota }: { rota: Rota }) {
     .map((a) => ({ a, km: kmEntre(posicao, a), livres: Math.max(0, a.capacidade - a.ocupadas) }))
     .sort((x, y) => x.km - y.km);
   const areaAtiva = referencia?.setoresPelotas.find((setor) => setor.id === setorSelecionado);
+  const metaMapa = modo === 'alagamento' || modo === 'setores' ? 'Pelotas' : `Atualizado às ${hora(mapa.dados.atualizadoEm)}`;
 
   return (
     <div class="tela">
-      <CabecalhoSimples
-        titulo="Mapa"
-        meta={modo === 'setores' ? 'Pelotas' : `Atualizado às ${hora(mapa.dados.atualizadoEm)}`}
-      />
-
-      {/* Padrões de hachura usados pelas áreas de risco (cor + textura, nunca só cor). */}
-      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
-        <defs>
-          <pattern id="hach-alto" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="10" height="10" fill="#F3C7A6" />
-            <line x1="0" y1="0" x2="0" y2="10" stroke="#B34700" stroke-width="4" />
-          </pattern>
-          <pattern id="hach-medio" width="10" height="10" patternUnits="userSpaceOnUse">
-            <rect width="10" height="10" fill="#FBE7AE" />
-            <circle cx="5" cy="5" r="1.8" fill="#8A6A00" />
-          </pattern>
-        </defs>
-      </svg>
+      <CabecalhoSimples titulo="Mapa" meta={metaMapa} />
+      <PadroesMapa />
 
       <main id="conteudo">
         <div class="camadas" role="group" aria-label="Camadas do mapa">
           {MODOS.map(({ id, rotulo, Icone }) => (
             <button key={id} type="button" class="camada" aria-pressed={modo === id} onClick={() => trocarModo(id)}>
-              <Icone size={20} aria-hidden="true" />
+              <Icone size={24} aria-hidden="true" />
               {rotulo}
             </button>
           ))}
@@ -135,14 +149,17 @@ export function Mapa({ rota }: { rota: Rota }) {
           </div>
         </details>
 
-        <div class="mapa">
+        {modo === 'alagamento' && ContextoCenario && <ContextoCenario />}
+
+        <div class={`mapa${modo === 'alagamento' ? ' mapa--cenario' : ''}`}>
           {MapaLeaflet ? (
             <MapaLeaflet
               modo={modo}
               base={base}
               lente={lente}
-              setorSelecionado={setorSelecionado}
-              aoSelecionarSetor={setSetorSelecionado}
+              selecao={selecao}
+              aoSelecionarSetor={selecionarArea}
+              camadasCenario={camadasCenario}
               abrigos={abrigos.dados}
               mapa={mapa.dados}
               posicao={posicao}
@@ -166,9 +183,13 @@ export function Mapa({ rota }: { rota: Rota }) {
               {lente === 'populacao' && 'Pessoas na área'}
             </h2>
             <ul class="legenda" aria-label="Legenda das áreas de risco">
-              {referencia?.legendasPelotas[lente].map(({ cor, texto }) => (
+              {referencia?.legendasPelotas[lente].map(({ cor, texto, hachura }) => (
                 <li key={texto}>
-                  <span class="amostra amostra--setor" style={{ background: cor }} aria-hidden="true" />
+                  <span
+                    class={`amostra ${hachura ?? 'amostra--setor'}`}
+                    style={hachura ? undefined : { background: cor }}
+                    aria-hidden="true"
+                  />
                   {texto}
                 </li>
               ))}
@@ -211,36 +232,39 @@ export function Mapa({ rota }: { rota: Rota }) {
           </div>
         )}
 
-        <div class="conteudo conteudo--mapa" hidden={modo === 'setores'}>
+        {modo === 'alagamento' && (
+          PainelCenario ? (
+            <PainelCenario
+              selecionada={setorSelecionado}
+              mostrarArea={mostrarSetor}
+              limparArea={limparSetor}
+              camadas={camadasCenario}
+              alternarCamada={alternarCamada}
+            />
+          ) : (
+            <p class="conteudo conteudo--mapa" role="status">
+              {erroCenario ? 'Os resultados da simulação estão indisponíveis.' : 'Carregando os resultados da simulação…'}
+            </p>
+          )
+        )}
+
+        <div class="conteudo conteudo--mapa" hidden={modo === 'setores' || modo === 'alagamento'}>
           <ul class="legenda" aria-label="Legenda do mapa">
             <li>
               <span class="amostra amostra--voce" aria-hidden="true" />
               Você
             </li>
-            <li>
-              <span class="amostra amostra--abrigo" aria-hidden="true" />
-              Abrigo
-            </li>
-            <li>
-              <span class="amostra amostra--alto" aria-hidden="true" />
-              Risco alto
-            </li>
-            <li>
-              <span class="amostra amostra--medio" aria-hidden="true" />
-              Risco médio
-            </li>
-            <li>
-              <span class="amostra amostra--vento" aria-hidden="true" />
-              Vento forte
-            </li>
+            {modo === 'abrigos' ? (
+              <li><span class="amostra amostra--abrigo" aria-hidden="true" />Abrigo</li>
+            ) : (
+              <li><span class="amostra amostra--vento" aria-hidden="true" />Vento forte</li>
+            )}
           </ul>
 
           <p class="sr-only" role="status">
             {modo === 'abrigos'
               ? `Mostrando ${lista.length} abrigos abertos no mapa e na lista.`
-              : modo === 'alagamento'
-                ? `Mostrando ${mapa.dados.alagamento.length} áreas com risco de alagamento.`
-                : 'Mostrando a faixa de ventos fortes.'}
+              : 'Mostrando a faixa de ventos fortes.'}
           </p>
           <div>
             {modo === 'abrigos' && (
@@ -292,32 +316,6 @@ export function Mapa({ rota }: { rota: Rota }) {
                   <LocateFixed size={20} aria-hidden="true" />
                   {buscando ? 'Buscando localização…' : 'Usar minha localização'}
                 </button>
-              </>
-            )}
-
-            {modo === 'alagamento' && (
-              <>
-                <h2 class="sr-only">Áreas com risco de alagamento</h2>
-                <ul class="lista-mapa" aria-label="Áreas de risco de alagamento">
-                  {mapa.dados.alagamento.map((area) => (
-                    <li
-                      key={area.id}
-                      style={{
-                        padding: '12px 0',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '12px',
-                      }}
-                    >
-                      <span style={{ fontSize: '16px', fontWeight: 600 }}>{area.nome}</span>
-                      <span class={`chip chip--${area.risco}`} style={{ alignSelf: 'center' }}>
-                        <span class={`amostra amostra--${area.risco}`} aria-hidden="true" />
-                        Risco {area.risco === 'alto' ? 'alto' : 'médio'}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               </>
             )}
 

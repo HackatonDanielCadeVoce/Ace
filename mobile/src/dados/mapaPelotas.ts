@@ -13,10 +13,10 @@ const laranja = '#f97316';
 const amarelo = '#f59e0b';
 const azul = '#0284c7';
 
-export const legendasPelotas = {
+export const legendasPelotas: Record<LenteMapa, { cor: string; texto: string; hachura?: string }[]> = {
   risco: [
-    { cor: vermelho, texto: 'Risco muito alto' },
-    { cor: amarelo, texto: 'Risco alto' },
+    { cor: vermelho, texto: 'Risco muito alto', hachura: 'amostra--hachura amostra--hachura-cruzada' },
+    { cor: amarelo, texto: 'Risco alto', hachura: 'amostra--hachura' },
   ],
   recorrencia: [
     { cor: vermelho, texto: 'Mais frequente' },
@@ -29,7 +29,7 @@ export const legendasPelotas = {
     { cor: laranja, texto: '3.500 a 6.999' },
     { cor: '#eab308', texto: 'Até 3.499' },
   ],
-} satisfies Record<LenteMapa, { cor: string; texto: string }[]>;
+};
 
 export function corDoSetor(setor: SetorPelotas, lente: LenteMapa): string {
   if (lente === 'recorrencia') {

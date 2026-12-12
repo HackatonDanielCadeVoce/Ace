@@ -82,6 +82,33 @@ try {
       await pagina.locator('.tela').waitFor();
       await pagina.evaluate(() => document.fonts.ready);
       if (rota.startsWith('/mapa')) await pagina.locator('.leaflet-container').waitFor();
+      if (rota === '/mapa?modo=alagamento') {
+        await pagina.getByRole('heading', { name: 'Simulação de inundação' }).waitFor();
+        await pagina.locator('.mapa-cenario-resumo dt').filter({ hasText: 'Pessoas possivelmente atingidas' }).waitFor();
+        await pagina.locator('.leaflet-mancha-cenario-pane canvas').waitFor();
+        const areas = pagina.getByRole('list', { name: 'Áreas na simulação de inundação' });
+        assert.equal(await areas.getByRole('button').count(), 11);
+        assert.ok(await pagina.locator('.via-cenario').count() > 0, `${perfil.nome}: vias afetadas no cenário`);
+
+        const agua = pagina.getByRole('button', { name: 'Água', exact: true });
+        await agua.tap();
+        await pagina.locator('.leaflet-mancha-cenario-pane canvas').waitFor({ state: 'detached' });
+        await agua.tap();
+        await pagina.locator('.leaflet-mancha-cenario-pane canvas').waitFor();
+
+        await pagina.getByRole('button', { name: 'Acessos', exact: true }).tap();
+        await pagina.locator('.via-cenario').first().waitFor({ state: 'detached' });
+        await pagina.getByRole('button', { name: 'Áreas', exact: true }).tap();
+        await pagina.locator('.setor-sgb').first().waitFor({ state: 'detached' });
+        await pagina.getByLabel('Ordenar áreas').selectOption('nome');
+        assert.match(await areas.getByRole('button').first().textContent(), /Bairro Porto/);
+        await areas.getByRole('button', { name: /Colônia de Pescadores Z3/ }).tap();
+        await pagina.getByRole('region', { name: 'Área selecionada' }).getByText('Colônia de Pescadores Z3').waitFor();
+        await pagina.locator('.setor-sgb[stroke-width="4"]').waitFor();
+        assert.equal(await pagina.locator('.setor-sgb').count(), 11, `${perfil.nome}: seleção reexibe as áreas`);
+        await pagina.getByRole('button', { name: 'Limpar seleção' }).tap();
+        await pagina.getByRole('region', { name: 'Área selecionada' }).waitFor({ state: 'hidden' });
+      }
       await verificarTela(pagina, perfil, rota);
     }
 
