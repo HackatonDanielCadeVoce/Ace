@@ -1,4 +1,5 @@
 import type { dashboardDemo } from "@/data/dashboard-demo";
+import Link from "next/link";
 
 import { DashboardIcon } from "./icon";
 import {
@@ -41,7 +42,11 @@ export function NaturalDisastersPanel({
       id="desastres-naturais"
     >
       <DashboardSectionHeading
-        action={<DisabledLink>Mapa e previsão</DisabledLink>}
+        action={
+          <Link className="dashboard-disabled-link" href="/mapa-previsao">
+            Mapa e previsão
+          </Link>
+        }
         id="natural-disasters-title"
         title="Desastres naturais"
       />

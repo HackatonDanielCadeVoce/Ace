@@ -2,36 +2,43 @@ import Link from "next/link";
 
 import { DashboardIcon, type DashboardIconName } from "./icon";
 
+export type DashboardNavigationItem = "dashboard" | "map";
+
 const sections: {
   label: string;
   items: {
+    id: DashboardNavigationItem | "alerts" | "reports" | "deliveries" | "damage" | "protocols";
     label: string;
     icon: DashboardIconName;
     count?: string;
-    active?: boolean;
+    href?: string;
   }[];
 }[] = [
   {
     label: "Visão geral",
-    items: [{ label: "Painel", icon: "dashboard", active: true }],
+    items: [{ id: "dashboard", label: "Painel", icon: "dashboard", href: "/" }],
   },
   {
     label: "Desastres naturais",
     items: [
-      { label: "Mapa e previsão", icon: "map" },
-      { label: "Alertas", icon: "megaphone" },
-      { label: "Relatos do WhatsApp", icon: "message", count: "12" },
-      { label: "Entregas de recursos", icon: "truck" },
-      { label: "Mapeamento de danos", icon: "layers" },
+      { id: "map", label: "Mapa e previsão", icon: "map", href: "/mapa-previsao" },
+      { id: "alerts", label: "Alertas", icon: "megaphone" },
+      { id: "reports", label: "Relatos do WhatsApp", icon: "message", count: "12" },
+      { id: "deliveries", label: "Entregas de recursos", icon: "truck" },
+      { id: "damage", label: "Mapeamento de danos", icon: "layers" },
     ],
   },
   {
     label: "Desastres individuais",
-    items: [{ label: "Protocolos e laudos", icon: "file", count: "38" }],
+    items: [{ id: "protocols", label: "Protocolos e laudos", icon: "file", count: "38" }],
   },
 ];
 
-export function DashboardSidebar() {
+export function DashboardSidebar({
+  activeItem = "dashboard",
+}: {
+  activeItem?: DashboardNavigationItem;
+}) {
   return (
     <aside aria-label="Navegação do sistema" className="dashboard-sidebar">
       <Link aria-label="NEXO — painel" className="dashboard-brand" href="/">
@@ -46,11 +53,13 @@ export function DashboardSidebar() {
             <ul>
               {section.items.map((item) => (
                 <li key={item.label}>
-                  {item.active ? (
+                  {item.href ? (
                     <Link
-                      aria-current="page"
-                      className="dashboard-nav-item dashboard-nav-item-active"
-                      href="/"
+                      aria-current={item.id === activeItem ? "page" : undefined}
+                      className={`dashboard-nav-item ${
+                        item.id === activeItem ? "dashboard-nav-item-active" : ""
+                      }`.trim()}
+                      href={item.href}
                     >
                       <DashboardIcon name={item.icon} size={20} />
                       <span>{item.label}</span>

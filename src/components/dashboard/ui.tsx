@@ -54,7 +54,7 @@ export function DashboardSectionHeading({
 
 interface DashboardButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "alert-update";
+  variant?: "primary" | "alert-update" | "map-layer" | "subtle";
 }
 
 export function DashboardButton({

@@ -2,6 +2,7 @@ export type DashboardIconName =
   | "dashboard"
   | "alert-severe"
   | "map"
+  | "cloud-rain"
   | "megaphone"
   | "message"
   | "truck"
@@ -37,6 +38,12 @@ const iconPaths: Record<DashboardIconName, React.ReactNode> = {
     <>
       <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z" />
       <path d="M9 3v15M15 6v15" />
+    </>
+  ),
+  "cloud-rain": (
+    <>
+      <path d="M20 16.2A4.5 4.5 0 0 0 18.5 7H17A6 6 0 1 0 5 13.3" />
+      <path d="M8 16v2M12 15v4M16 16v2" />
     </>
   ),
   megaphone: (
