@@ -4,6 +4,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { cenarioPelotas, corDaAgua, corDaFrequencia, corDaVia, textoDaVia } from '../dados/cenarioMapa';
 import { FUNDO_OFFLINE } from '../dados/exemplo';
 import { corDoSetor, limitePelotas, poligonosPelotas, type LenteMapa, type SetorPelotas } from '../dados/mapaPelotas';
 import type { Posicao } from '../lib/localizacao';
@@ -128,13 +129,16 @@ export function MapaLeaflet({
 
   useEffect(() => {
     const m = mapaRef.current;
-    if (!m || modo !== 'setores') return;
+    if (!m || (modo !== 'setores' && modo !== 'alagamento')) return;
 
     const camada = L.geoJSON(poligonosPelotas, {
       style: { className: 'setor-sgb' },
       onEachFeature: ({ properties }, layer) => {
         const rotulo = document.createElement('span');
-        rotulo.textContent = `${properties.short_name} · risco ${properties.risk_level.toLowerCase()}`;
+        const area = cenarioPelotas.areas.find((item) => item.id === properties.id);
+        rotulo.textContent = modo === 'alagamento' && area
+          ? `${properties.short_name} · inundada em ${Math.round(area.frequencia * 100)}% das simulações`
+          : `${properties.short_name} · risco ${properties.risk_level.toLowerCase()}`;
         layer.bindTooltip(rotulo);
         layer.on('click', () => aoSelecionarSetor(properties.id));
       },
@@ -151,11 +155,12 @@ export function MapaLeaflet({
       if (!feature) return {};
       const setor = feature.properties;
       const ativo = setor.id === setorSelecionado;
+      const area = modo === 'alagamento' ? cenarioPelotas.areas.find((item) => item.id === setor.id) : undefined;
       return {
         color: ativo ? '#0a2e5c' : '#7f1d1d',
         weight: ativo ? 4 : 2,
-        fillColor: corDoSetor(setor, lente),
-        fillOpacity: ativo ? 0.72 : 0.45,
+        fillColor: area ? corDaFrequencia(area.frequencia) : corDoSetor(setor, lente),
+        fillOpacity: ativo ? 0.65 : area ? 0.24 : 0.45,
       };
     });
   }, [modo, lente, setorSelecionado]);
@@ -168,13 +173,53 @@ export function MapaLeaflet({
     const alvo = setores.getLayers().find((layer): layer is L.Polygon<SetorPelotas> =>
       layer instanceof L.Polygon && layer.feature?.properties.id === setorSelecionado,
     );
-    m.fitBounds(alvo?.getBounds() ?? setores.getBounds(), {
+    const limites = alvo?.getBounds() ?? setores.getBounds();
+    if (!alvo && modo === 'alagamento') {
+      for (const [lat, lon] of cenarioPelotas.mancha.cells) limites.extend([lat, lon]);
+    }
+    m.fitBounds(limites, {
       padding: [24, 24],
       maxZoom: alvo ? 15 : 13,
       animate: false,
     });
     alvo?.openTooltip();
   }, [modo, setorSelecionado]);
+
+  useEffect(() => {
+    const m = mapaRef.current;
+    if (!m || modo !== 'alagamento') return;
+
+    const pane = m.getPane('mancha-cenario') ?? m.createPane('mancha-cenario');
+    pane.style.zIndex = '399';
+    const renderer = L.canvas({ pane: 'mancha-cenario' });
+    const camada = L.layerGroup().addTo(m);
+    const { dlat, dlon, cells } = cenarioPelotas.mancha;
+    for (const [lat, lon, profundidade, origem] of cells) {
+      L.rectangle([
+        [lat - Math.abs(dlat) / 2, lon - Math.abs(dlon) / 2],
+        [lat + Math.abs(dlat) / 2, lon + Math.abs(dlon) / 2],
+      ], {
+        renderer,
+        interactive: false,
+        stroke: false,
+        fillColor: corDaAgua(profundidade, origem),
+        fillOpacity: 0.8,
+      }).addTo(camada);
+    }
+    for (const via of cenarioPelotas.vias.filter((item) => item.situacao !== 'open')) {
+      const rotulo = document.createElement('span');
+      rotulo.textContent = `${via.nome} · ${textoDaVia(via.situacao)} neste cenário`;
+      const pontos = via.coords.map(([lat, lon]): L.LatLngTuple => [lat, lon]);
+      L.polyline(pontos, { color: corDaVia(via.situacao), weight: 3, dashArray: '6 5', className: 'via-cenario' })
+        .bindTooltip(rotulo)
+        .addTo(camada);
+    }
+
+    return () => {
+      camada.remove();
+      renderer.remove();
+    };
+  }, [modo]);
 
   // Fundo simplificado quando os tiles não carregam.
   useEffect(() => {
@@ -216,7 +261,7 @@ export function MapaLeaflet({
     if (!m) return;
     voceRef.current?.remove();
     voceRef.current = null;
-    if (modo === 'setores' && !posicao.real) return;
+    if ((modo === 'setores' || modo === 'alagamento') && !posicao.real) return;
     voceRef.current = L.marker([posicao.lat, posicao.lng], {
       icon: L.divIcon({
         className: '',
@@ -243,7 +288,7 @@ export function MapaLeaflet({
     const g = camadaRef.current;
     if (!m || !g) return;
     g.clearLayers();
-    if (modo === 'setores') return;
+    if (modo === 'setores' || modo === 'alagamento') return;
     const limites = L.latLngBounds([[posicao.lat, posicao.lng]]);
 
     if (modo === 'abrigos') {
@@ -264,21 +309,6 @@ export function MapaLeaflet({
           .on('click', () => aoSelecionar(a.id))
           .addTo(g);
         limites.extend([a.lat, a.lng]);
-      }
-    }
-
-    if (modo === 'alagamento') {
-      for (const area of mapa.alagamento) {
-        const alto = area.risco === 'alto';
-        const p = L.polygon(area.contorno, {
-          color: alto ? '#B34700' : '#8A6A00',
-          weight: alto ? 3 : 2.5,
-          fillColor: alto ? '#F3C7A6' : '#FBE7AE',
-          className: alto ? 'area-alto' : 'area-medio',
-        })
-          .bindTooltip(`${area.nome} · risco ${alto ? 'alto' : 'médio'}`)
-          .addTo(g);
-        limites.extend(p.getBounds());
       }
     }
 

@@ -1101,6 +1101,9 @@ img {
   background: #eef1f4;
   border-bottom: 1px solid var(--borda);
 }
+.mapa--cenario {
+  height: clamp(240px, 36dvh, 320px);
+}
 .mapa__leaflet {
   position: absolute;
   inset: 0;
@@ -1184,17 +1187,51 @@ img {
 .mapa-area-ativa:empty {
   display: none;
 }
-.amostra--alto {
-  width: 16px;
-  height: 12px;
-  border: 2px solid #b34700;
-  background: repeating-linear-gradient(45deg, #b34700 0 3px, #f3c7a6 3px 7px);
+.mapa-cenario-resumo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
-.amostra--medio {
-  width: 16px;
-  height: 12px;
-  border: 2px solid #8a6a00;
-  background: radial-gradient(#8a6a00 1.5px, #fbe7ae 2px) 0 0 / 6px 6px;
+.mapa-cenario-resumo > div {
+  padding: 10px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+}
+.mapa-cenario-resumo dt,
+.mapa-cenario-resumo dd span {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+.mapa-cenario-resumo dd {
+  font-size: 23px;
+  font-weight: 700;
+  color: var(--azul-900);
+  line-height: 1.2;
+}
+.mapa-cenario-resumo dd span {
+  display: block;
+  margin-top: 3px;
+}
+.mapa-cenario-detalhes {
+  padding: 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+.mapa-cenario-detalhes summary {
+  min-height: 48px;
+  padding-block: 10px;
+  cursor: pointer;
+  color: var(--azul-700);
+  font-weight: 600;
+}
+.mapa-cenario-detalhes > :not(summary) {
+  margin-bottom: 10px;
 }
 .amostra--vento {
   width: 16px;
@@ -1315,14 +1352,6 @@ img {
 .leaflet-tooltip.rotulo-mapa--bairro {
   font-weight: 600;
   color: var(--texto-2);
-}
-.area-alto {
-  fill: url(#hach-alto);
-  fill-opacity: 0.85;
-}
-.area-medio {
-  fill: url(#hach-medio);
-  fill-opacity: 0.85;
 }
 .mapa .leaflet-control-zoom a {
   width: 44px;

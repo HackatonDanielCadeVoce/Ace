@@ -45,13 +45,15 @@ O app também é empacotado como APK com **Capacitor 8** (pasta `android/`). O G
 |---|---|
 | A01 Início | Cartão do alerta (faixa com cor + ícone + texto do nível), previsão, lista de ações, botão 199 no topo, navegação inferior. Alerta novo é anunciado uma vez ao leitor de tela. |
 | A02 Detalhe do alerta | Fonte, risco, local e horário, "O que fazer agora", "A Defesa Civil está de plantão", **Avisar a família** (Web Share API; sem ela copia o texto; sem cópia abre o WhatsApp), **Aviso oficial** (mesmo texto do SMS 40199), abrigo mais próximo com espaço para foto, capacidade e vagas livres, "Como chegar", botões fixos 199 e 193 (`tel:`). |
-| A03 Mapa | Leaflet + OpenStreetMap, carregado só quando a tela abre. Botões de camada (Abrigos, Alagamento com hachura, Ventos fortes) trocam o mapa **e** a lista equivalente. "Você está aqui", "Usar minha localização", distâncias, rota no app de mapas. |
+| A03 Mapa | Leaflet com áreas de risco, abrigos, simulação de inundação e ventos fortes. A simulação mostra a mancha de água, estimativas por área e vias afetadas no cenário. |
 | A04 Relatar | Explica o relato pelo WhatsApp e abre `https://wa.me/` com o número de `WHATSAPP_DEFESA_CIVIL`. |
 | A05–A07 Pedir laudo | 3 etapas com validação acessível (CPF com dígito verificador, CEP, celular com DDD), erros em texto perto do campo, foco no primeiro erro, rascunho salvo a cada alteração, "Usar minha localização", até 3 fotos comprimidas no aparelho, revisão com "Alterar" e declaração obrigatória. |
 | A08 Pedido enviado | Protocolo gerado no aparelho (`PRT-2026-0412`, `0413`…). Sem internet: "Pedido salvo no celular" com protocolo provisório. |
 | A09 Meus pedidos | Linha do tempo (recebido, em análise, vistoria, laudo) lida dos pedidos salvos, estado da fila, "Enviar agora", pedidos anteriores. |
 | A10 Entrar com gov.br | Login **simulado** com usuário de exemplo; mostra a conta e permite sair. |
 | A11 Cadastro Único | Consentimento explícito (desmarcado por padrão), salvo no aparelho, com opção de cancelar. |
+
+Em **Mapa → Simulação**, o app usa o cenário padrão do motor NEXO exportado para `src/dados/cenario-pelotas.json`. O arquivo fica disponível offline. O comando `python -m scripts.exportar_cenario_mobile`, executado na raiz com as dependências de `scripts/requirements-pelotas.txt`, gera uma nova cópia dos resultados.
 
 ## Onde está cada coisa
 

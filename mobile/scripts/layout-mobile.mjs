@@ -82,6 +82,13 @@ try {
       await pagina.locator('.tela').waitFor();
       await pagina.evaluate(() => document.fonts.ready);
       if (rota.startsWith('/mapa')) await pagina.locator('.leaflet-container').waitFor();
+      if (rota === '/mapa?modo=alagamento') {
+        await pagina.getByRole('heading', { name: 'Simulação de inundação' }).waitFor();
+        await pagina.getByText('Pessoas possivelmente atingidas', { exact: true }).waitFor();
+        await pagina.locator('.leaflet-mancha-cenario-pane canvas').waitFor();
+        assert.equal(await pagina.getByRole('list', { name: 'Áreas na simulação de inundação' }).getByRole('button').count(), 11);
+        assert.ok(await pagina.locator('.via-cenario').count() > 0, `${perfil.nome}: vias afetadas no cenário`);
+      }
       await verificarTela(pagina, perfil, rota);
     }
 
