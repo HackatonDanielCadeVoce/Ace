@@ -31,6 +31,8 @@ A tela de relatos do WhatsApp W04 está disponível em `/relatos-whatsapp`. Filt
 
 A tela de entregas de recursos W05 está disponível em `/entregas-recursos`. As abas mostram dados ilustrativos de entregas, equipes, órgãos, fornecedores e estoque; criar entregas e cadastrar fornecedores ainda dependem de integração.
 
+A tela de mapeamento de danos W06 está disponível em `/mapeamento-danos`. Ela reutiliza o mapa ilustrativo de W02 e mostra indicadores e áreas afetadas demonstrativos; salvar o evento no histórico depende de integração.
+
 Os elementos compartilhados do painel — cartões, cabeçalhos, botões, status, barras de progresso e campos — ficam em `src/components/dashboard/ui.tsx`.
 
 ## Banco de dados

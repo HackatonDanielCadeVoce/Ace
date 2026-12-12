@@ -1025,6 +1025,101 @@
   padding: 8px 14px;
 }
 
+.damage-page {
+  display: grid;
+  gap: 20px;
+}
+
+.damage-event-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.damage-event-field {
+  flex: 0 1 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+}
+
+.damage-event-field > label {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.damage-event-field .form-control {
+  width: auto;
+  min-width: 230px;
+}
+
+.damage-analysis-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.damage-map-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.damage-map-card .dashboard-card-heading,
+.affected-areas-card .dashboard-card-heading {
+  margin-bottom: 0;
+}
+
+.affected-areas-table-scroll {
+  overflow-x: auto;
+}
+
+.affected-areas-table-scroll table {
+  width: 100%;
+  min-width: 390px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.affected-areas-table-scroll th,
+.affected-areas-table-scroll td {
+  padding: 11px 9px;
+  border-bottom: 1px solid var(--borda);
+  font-size: 14px;
+}
+
+.affected-areas-table-scroll thead th {
+  color: var(--texto-2);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.affected-areas-table-scroll tbody th {
+  font-weight: 400;
+}
+
+.affected-areas-table-scroll tbody tr:last-child th,
+.affected-areas-table-scroll tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.damage-attendance {
+  display: grid;
+  min-width: 82px;
+  gap: 3px;
+  color: var(--texto-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recovery-progress-track.damage-attendance-progress > span {
+  background: #1b6b3a;
+}
+
 .deliveries-page {
   display: grid;
   gap: 20px;
@@ -1901,6 +1996,10 @@
     grid-template-columns: 1fr;
   }
 
+  .damage-analysis-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .alert-composer-grid {
     grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
   }
@@ -2022,6 +2121,21 @@
 
   .alert-page-header h1 {
     font-size: 27px;
+  }
+
+  .damage-event-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .damage-event-field {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .damage-event-field .form-control,
+  .damage-event-toolbar > .dashboard-button {
+    width: 100%;
   }
 
   .material-stock-summary {

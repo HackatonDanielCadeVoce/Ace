@@ -7,12 +7,13 @@ export type DashboardNavigationItem =
   | "map"
   | "alerts"
   | "reports"
-  | "deliveries";
+  | "deliveries"
+  | "damage";
 
 const sections: {
   label: string;
   items: {
-    id: DashboardNavigationItem | "damage" | "protocols";
+    id: DashboardNavigationItem | "protocols";
     label: string;
     icon: DashboardIconName;
     count?: string;
@@ -41,7 +42,12 @@ const sections: {
         icon: "truck",
         href: "/entregas-recursos",
       },
-      { id: "damage", label: "Mapeamento de danos", icon: "layers" },
+      {
+        id: "damage",
+        label: "Mapeamento de danos",
+        icon: "layers",
+        href: "/mapeamento-danos",
+      },
     ],
   },
   {

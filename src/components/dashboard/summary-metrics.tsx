@@ -1,6 +1,9 @@
-import type { dashboardDemo } from "@/data/dashboard-demo";
-
-type SummaryMetric = (typeof dashboardDemo.metrics)[number];
+export interface SummaryMetric {
+  label: string;
+  value: string | number;
+  detail: string;
+  tone: "danger" | "default";
+}
 
 interface SummaryMetricsProps {
   metrics: readonly SummaryMetric[];
