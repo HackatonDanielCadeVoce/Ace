@@ -204,7 +204,7 @@ Especificação mínima de cada componente. A implementação deve seguir estes 
 
 | Componente | Notas |
 |---|---|
-| **Faixa de alerta** (topo do app e do painel) | Cor do nível, ícone de forma própria, rótulo do nível, título curto, horário e área. Toque abre o detalhe. `role="alert"` quando surge. |
+| **Faixa de alerta** (topo do app e do painel) | Só a faixa do nível leva a cor forte (ícone de forma própria + nível escrito + fonte). Título, horário e área ficam embaixo, em fundo neutro. Toque abre o detalhe. `role="alert"` quando surge. |
 | **Cartão de alerta** | Estrutura fixa da seção 7. |
 | **Indicador de conexão** | "Sem internet · mostrando dados de 14h32". Fixo abaixo do cabeçalho enquanto estiver offline. |
 | **Fila de envio** | "2 relatos aguardando conexão". Mostra cada item com status: na fila, enviando, enviado. |
@@ -272,6 +272,17 @@ Todo alerta, em qualquer canal (app, WhatsApp, SMS), segue a mesma ordem. Isso p
 
 **Versão SMS** (até 160 caracteres, sem acentos opcionais se a operadora exigir):
 `DEFESA CIVIL PELOTAS: ALERTA SEVERO. Ventos de ate 90 km/h e granizo hoje ate 22h. Recolha objetos soltos e fique longe de arvores. Emergencia 199`
+
+### Acalmar sem esconder o risco
+
+As regras abaixo vêm de pesquisa sobre alertas e estão detalhadas, com fontes, em [`docs/comunicacao-calma.md`](docs/comunicacao-calma.md):
+
+- Avisar não causa pânico: falar com clareza.
+- Todo risco vem com uma ação possível ("O que fazer agora", logo abaixo do título).
+- Dizer quem está cuidando ("A Defesa Civil está de plantão") e quando sai a próxima atualização.
+- Cor forte só na faixa do nível; o resto da tela em fundo neutro.
+- Facilitar a confirmação: mesmo texto do SMS oficial, botão "Aviso oficial" e "Avisar a família".
+- Botões de 199 e 193 grandes e fixos, na cor institucional.
 
 ### Voz e tom
 
