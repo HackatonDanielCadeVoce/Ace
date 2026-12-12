@@ -159,7 +159,7 @@ Usadas em etiquetas e na navegação, nunca em fundos grandes, para não competi
 | `corpo` | 16 px / 400 | 17 px / 400 | 1,5 | Texto |
 | `corpo-forte` | 16 px / 600 | 17 px / 600 | 1,5 | Ênfase, botões |
 | `legenda` | 14 px / 400 | 15 px / 400 | 1,4 | Metadados, horário |
-| `micro` | 13 px / 600 | 13 px / 600 | 1,3 | Etiquetas em caixa alta, com espaçamento de 0,04em |
+| `micro` | 13 px / 600 | 13 px / 600 | 1,3 | Contadores e selos curtos (nunca em caixa alta) |
 
 Números em tabelas e indicadores usam `font-variant-numeric: tabular-nums`.
 
@@ -237,6 +237,23 @@ Especificação mínima de cada componente. A implementação deve seguir estes 
 |---|---|
 | **Mobile** | Barra inferior com 4 itens, sempre com ícone + texto: **Início · Mapa · Ajudar · Perfil**. A faixa de alerta fica acima de tudo. |
 | **Web** | Barra lateral azul-900 agrupada por fase (Visão geral · Antes · Durante · Depois · Administração). Cabeçalho com busca, status do sistema e usuário. |
+
+---
+
+### Padrões a evitar (cara de "feito por IA")
+
+Revisão feita com a skill pública *impeccable*. Estes padrões deixam a interface genérica e menos confiável:
+
+| Evite | Use no lugar |
+|---|---|
+| Rótulo pequeno em caixa alta acima do título ("SUA SITUAÇÃO") | O próprio título dizendo o fato: "Sua casa fica numa área de risco" |
+| Grade de cartões iguais com ícone + texto como atalhos | Lista de ações com linha, descrição curta e seta |
+| Cartões de "número grande + rótulo" soltos (KPI) | Uma faixa única de situação, com divisórias, ou o número dentro da frase |
+| Selos em caixa alta ("URGENTE", "EM ROTA") | Texto normal com ícone: "Urgente", "Em rota" |
+| Fonte monoespaçada para parecer técnico | Mesma fonte da interface; mono só para código |
+| Gradientes, brilho, vidro, sombra colorida | Fundo liso, borda de 1 px |
+| Barra colorida só de um lado do cartão | Borda completa, fundo tingido ou ícone |
+| Emoji como ícone | Ícones Lucide com traço de 2 px |
 
 ---
 
