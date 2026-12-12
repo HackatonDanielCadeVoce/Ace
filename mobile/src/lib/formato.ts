@@ -56,8 +56,7 @@ export function erroCep(v: string): string | null {
 export function erroTelefone(v: string): string | null {
   const d = soDigitos(v);
   if (!d) return 'Digite um telefone com WhatsApp para receber os avisos.';
-  if (d.length !== 11 || d[2] !== '9')
-    return 'Digite o DDD e o número do celular, por exemplo (53) 98123-4567.';
+  if (d.length !== 11 || d[2] !== '9') return 'Digite o DDD e o número do celular, por exemplo (53) 98123-4567.';
   return null;
 }
 
@@ -85,9 +84,7 @@ export function hora(iso: string): string {
 
 /** "12/12" */
 export function dia(iso: string): string {
-  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: FUSO }).format(
-    new Date(iso),
-  );
+  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: FUSO }).format(new Date(iso));
 }
 
 /** "12/12, 14h40" */

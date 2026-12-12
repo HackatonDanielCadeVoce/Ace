@@ -1026,7 +1026,7 @@ img {
 .mapa {
   position: relative;
   flex-shrink: 0;
-  height: 260px;
+  height: 256px;
   background: #eef1f4;
   border-bottom: 1px solid var(--borda);
 }
@@ -1191,6 +1191,8 @@ img {
   box-shadow: 0 0 0 3px var(--azul-900);
 }
 .leaflet-tooltip.rotulo-mapa {
+  text-align: center;
+  line-height: 1.2;
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -1199,7 +1201,10 @@ img {
   font-size: 14px;
   font-weight: 700;
   color: var(--azul-900);
-  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
+  text-shadow:
+    0 0 3px #fff,
+    0 0 3px #fff,
+    0 0 3px #fff;
 }
 .leaflet-tooltip.rotulo-mapa::before {
   display: none;

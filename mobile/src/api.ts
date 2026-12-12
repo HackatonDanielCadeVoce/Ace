@@ -8,12 +8,7 @@
  * Fontes previstas no banco (database/migrations/004_abrigos_publicacao.sql):
  *   publico.alertas, publico.alertas_areas, publico.areas e publico.abrigos.
  */
-import {
-  ABRIGOS_EXEMPLO,
-  ALERTA_EXEMPLO,
-  MAPA_EXEMPLO,
-  PREVISAO_EXEMPLO,
-} from './dados/exemplo';
+import { ABRIGOS_EXEMPLO, ALERTA_EXEMPLO, MAPA_EXEMPLO, PREVISAO_EXEMPLO } from './dados/exemplo';
 import type { Abrigo, Alerta, DadosMapa, EtapaPedido, NivelAlerta, Pedido, Previsao } from './tipos';
 
 const API_URL: string = import.meta.env.VITE_API_URL ?? '';

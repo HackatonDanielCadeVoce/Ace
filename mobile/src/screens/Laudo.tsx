@@ -1,18 +1,10 @@
-import { Camera, Check, ChevronRight, CircleAlert, CloudOff, LocateFixed, MapPin, User, X } from 'lucide-preact';
+import { Camera, Check, ChevronRight, CircleAlert, CloudOff, MapPin, User, X } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { gravar } from '../armazenamento';
 import { avisar } from '../components/Avisos';
 import { Campo } from '../components/Campo';
 import { CabecalhoSimples, CabecalhoVoltar } from '../components/Estrutura';
-import {
-  erroCep,
-  erroCpf,
-  erroNome,
-  erroTelefone,
-  mascaraCep,
-  mascaraCpf,
-  mascaraTelefone,
-} from '../lib/formato';
+import { erroCep, erroCpf, erroNome, erroTelefone, mascaraCep, mascaraCpf, mascaraTelefone } from '../lib/formato';
 import { comprimirFoto } from '../lib/fotos';
 import { obterLocalizacao } from '../lib/localizacao';
 import { criarPedido, lerRascunho, salvarRascunho, TEXTO_SITUACAO, usePedidos, useRascunho } from '../pedidos';
@@ -52,14 +44,14 @@ function Rodape({
   ocupado?: boolean;
 }) {
   return (
-    <div class="barra-acoes barra-acoes--dupla">
+    <footer class="barra-acoes barra-acoes--dupla">
       <a class="btn btn--sec" href={href(voltar)}>
         {rotuloVoltar}
       </a>
       <button type="button" class="btn" onClick={aoContinuar} disabled={ocupado} aria-disabled={ocupado}>
         {rotuloContinuar}
       </button>
-    </div>
+    </footer>
   );
 }
 
@@ -76,7 +68,9 @@ export function LaudoSituacao() {
   const erros = {
     situacao: r.situacao ? null : 'Escolha a situação da sua moradia.',
     cep: temLocal && !r.endereco.cep ? null : erroCep(r.endereco.cep),
-    logradouro: r.endereco.logradouro.trim() ? null : 'Digite a rua e o número da casa. Se não tiver número, escreva "sem número".',
+    logradouro: r.endereco.logradouro.trim()
+      ? null
+      : 'Digite a rua e o número da casa. Se não tiver número, escreva "sem número".',
   };
   const mostrar = (k: keyof typeof erros) => (tentou ? erros[k] : null);
 
@@ -121,7 +115,11 @@ export function LaudoSituacao() {
             Você entrou com gov.br
           </span>
         ) : (
-          <a class="aviso-info" href={href('/entrar?volta=/laudo/1')} style={{ textDecoration: 'none', alignItems: 'center', gap: '12px' }}>
+          <a
+            class="aviso-info"
+            href={href('/entrar?volta=/laudo/1')}
+            style={{ textDecoration: 'none', alignItems: 'center', gap: '12px' }}
+          >
             <User size={22} aria-hidden="true" />
             <span style={{ flex: 1, lineHeight: 1.4 }}>
               <strong>Entre com gov.br</strong> e seus dados já vêm preenchidos.
@@ -169,6 +167,13 @@ export function LaudoSituacao() {
             placeholder="00000-000"
             aoMudar={(v) => alterar((x) => ({ ...x, endereco: { ...x.endereco, cep: mascaraCep(v) } }))}
           />
+          <button type="button" class="btn btn--sec btn--medio btn--auto" onClick={usarLocalizacao} disabled={buscando}>
+            <MapPin size={20} aria-hidden="true" />
+            {temLocal ? 'Atualizar minha localização' : 'Usar minha localização'}
+          </button>
+          <p class="legenda-texto" role="status">
+            {statusLocal || (temLocal ? 'Localização do celular registrada para a vistoria.' : '')}
+          </p>
           <Campo
             id="logradouro"
             rotulo="Rua e número"
@@ -184,13 +189,6 @@ export function LaudoSituacao() {
             autoComplete="address-level3"
             aoMudar={(v) => alterar((x) => ({ ...x, endereco: { ...x.endereco, bairro: v } }))}
           />
-          <button type="button" class="btn btn--sec btn--medio btn--auto" onClick={usarLocalizacao} disabled={buscando}>
-            {temLocal ? <MapPin size={20} aria-hidden="true" /> : <LocateFixed size={20} aria-hidden="true" />}
-            {temLocal ? 'Atualizar minha localização' : 'Usar minha localização'}
-          </button>
-          <p class="legenda-texto" role="status">
-            {statusLocal || (temLocal ? 'Localização do celular registrada para a vistoria.' : '')}
-          </p>
         </div>
       </main>
       <Rodape voltar="/" rotuloVoltar="Cancelar" aoContinuar={continuar} />
@@ -310,7 +308,12 @@ export function LaudoDados() {
             {r.fotos.map((f, i) => (
               <li key={i} class="foto">
                 <img src={f} alt={`Foto ${i + 1} da moradia`} />
-                <button type="button" class="foto__remover" aria-label={`Remover foto ${i + 1}`} onClick={() => removerFoto(i)}>
+                <button
+                  type="button"
+                  class="foto__remover"
+                  aria-label={`Remover foto ${i + 1}`}
+                  onClick={() => removerFoto(i)}
+                >
                   <X size={20} aria-hidden="true" />
                 </button>
               </li>
@@ -447,7 +450,9 @@ export function LaudoRevisar() {
         {!navigator.onLine && (
           <p class="aviso-info aviso-info--neutro">
             <CloudOff size={20} aria-hidden="true" />
-            <span>Você está sem internet. O pedido fica salvo no celular e é enviado sozinho quando a conexão voltar.</span>
+            <span>
+              Você está sem internet. O pedido fica salvo no celular e é enviado sozinho quando a conexão voltar.
+            </span>
           </p>
         )}
       </main>
@@ -526,14 +531,14 @@ export function LaudoEnviado({ rota }: { rota: Rota }) {
           </ol>
         </section>
       </main>
-      <div class="barra-acoes">
+      <footer class="barra-acoes">
         <a class="btn" href={href('/pedidos')}>
           Acompanhar meu pedido
         </a>
         <a class="btn btn--sec" href={href('/')}>
           Voltar ao início
         </a>
-      </div>
+      </footer>
     </div>
   );
 }

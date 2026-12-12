@@ -34,7 +34,10 @@ export function App() {
     const sincronizar = async () => {
       await atualizarDados();
       const n = await sincronizarFila();
-      if (n > 0) avisar(n === 1 ? 'A internet voltou. Seu pedido foi enviado.' : `A internet voltou. ${n} pedidos foram enviados.`);
+      if (n > 0)
+        avisar(
+          n === 1 ? 'A internet voltou. Seu pedido foi enviado.' : `A internet voltou. ${n} pedidos foram enviados.`,
+        );
     };
     sincronizar();
     window.addEventListener('online', sincronizar);
@@ -51,7 +54,8 @@ export function App() {
     window.scrollTo(0, 0);
     requestAnimationFrame(() => {
       const alvo =
-        document.querySelector<HTMLElement>('[data-foco-principal]') ?? document.querySelector<HTMLElement>('[data-foco]');
+        document.querySelector<HTMLElement>('[data-foco-principal]') ??
+        document.querySelector<HTMLElement>('[data-foco]');
       alvo?.focus({ preventScroll: true });
     });
   }, [rota.caminho]);

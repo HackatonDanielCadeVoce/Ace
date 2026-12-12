@@ -41,7 +41,13 @@ export function MeusPedidos() {
                 <li
                   key={p.id}
                   class="cartao"
-                  style={{ padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}
+                  style={{
+                    padding: '14px 16px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '12px',
+                  }}
                 >
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                     <span style={{ fontSize: '16px', fontWeight: 700, lineHeight: 1.3 }}>{p.titulo}</span>
@@ -105,7 +111,11 @@ function CartaoPedido({ pedido: p }: { pedido: Pedido }) {
   }
 
   return (
-    <section aria-labelledby={tituloId} class="cartao" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <section
+      aria-labelledby={tituloId}
+      class="cartao"
+      style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}
+    >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
           <h2 id={tituloId} style={{ fontSize: '18px', fontWeight: 700 }}>
@@ -129,8 +139,8 @@ function CartaoPedido({ pedido: p }: { pedido: Pedido }) {
       {naFila && (
         <div class="aviso-info aviso-info--neutro" style={{ flexDirection: 'column', gap: '8px' }}>
           <p>
-            <strong>Aguardando conexão.</strong> Salvo no celular em {diaHora(p.criadoEm)}. Será enviado sozinho quando a
-            internet voltar.
+            <strong>Aguardando conexão.</strong> Salvo no celular em {diaHora(p.criadoEm)}. Será enviado sozinho quando
+            a internet voltar.
           </p>
           <button
             type="button"
@@ -166,11 +176,15 @@ function CartaoPedido({ pedido: p }: { pedido: Pedido }) {
                 >
                   {feito && <Check size={16} stroke-width={3} />}
                 </span>
-                {!ultimo && <span class={`linha-tempo__traco${feito ? ' linha-tempo__traco--feito' : ''}`} aria-hidden="true" />}
+                {!ultimo && (
+                  <span class={`linha-tempo__traco${feito ? ' linha-tempo__traco--feito' : ''}`} aria-hidden="true" />
+                )}
               </span>
               <span class="linha-tempo__texto">
                 <span class="sr-only">{feito ? 'Concluído: ' : atual ? 'Etapa atual: ' : 'Próxima etapa: '}</span>
-                <span class={`linha-tempo__titulo${feito || atual ? '' : ' linha-tempo__titulo--futuro'}`}>{e.titulo}</span>
+                <span class={`linha-tempo__titulo${feito || atual ? '' : ' linha-tempo__titulo--futuro'}`}>
+                  {e.titulo}
+                </span>
                 {desc && <span class="linha-tempo__desc">{desc}</span>}
               </span>
             </li>

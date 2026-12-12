@@ -52,7 +52,7 @@ export function Entrar({ rota }: { rota: Rota }) {
             Cadastro Único
           </a>
         </main>
-        <div class="barra-acoes">
+        <footer class="barra-acoes">
           <button
             type="button"
             class="btn btn--sec"
@@ -64,7 +64,7 @@ export function Entrar({ rota }: { rota: Rota }) {
           >
             Sair da conta
           </button>
-        </div>
+        </footer>
       </div>
     );
   }
@@ -102,14 +102,14 @@ export function Entrar({ rota }: { rota: Rota }) {
           <span>Você entra no site gov.br com seu CPF e senha. O NEXO não vê sua senha.</span>
         </p>
       </main>
-      <div class="barra-acoes">
+      <footer class="barra-acoes">
         <button type="button" class="btn" onClick={entrar} disabled={entrando}>
           {entrando ? 'Entrando…' : 'Entrar com gov.br'}
         </button>
         <a class="btn btn--sec" href={href(volta)}>
           Continuar sem entrar
         </a>
-      </div>
+      </footer>
     </div>
   );
 }
@@ -160,14 +160,17 @@ export function CadUnico({ rota }: { rota: Rota }) {
             O que será consultado
           </h3>
           <ul class="lista-check lista-check--azul">
-            {['Pessoas da família', 'Endereço cadastrado', 'Renda e programas sociais', 'Data da última atualização do cadastro'].map(
-              (t) => (
-                <li key={t}>
-                  <FileText size={20} aria-hidden="true" />
-                  {t}
-                </li>
-              ),
-            )}
+            {[
+              'Pessoas da família',
+              'Endereço cadastrado',
+              'Renda e programas sociais',
+              'Data da última atualização do cadastro',
+            ].map((t) => (
+              <li key={t}>
+                <FileText size={20} aria-hidden="true" />
+                {t}
+              </li>
+            ))}
           </ul>
         </section>
         <p class="aviso-info">
@@ -228,7 +231,7 @@ export function CadUnico({ rota }: { rota: Rota }) {
           .
         </p>
       </main>
-      <div class="barra-acoes barra-acoes--dupla" style={{ gridTemplateColumns: '1fr 1fr' }}>
+      <footer class="barra-acoes barra-acoes--dupla" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <a class="btn btn--sec" href={href(volta)}>
           {consentimento ? 'Voltar' : 'Agora não'}
         </a>
@@ -241,7 +244,7 @@ export function CadUnico({ rota }: { rota: Rota }) {
             Autorizar
           </button>
         )}
-      </div>
+      </footer>
     </div>
   );
 }

@@ -32,9 +32,7 @@ export function Mapa({ rota }: { rota: Rota }) {
   const [buscando, setBuscando] = useState(false);
 
   useEffect(() => {
-    import('./MapaLeaflet')
-      .then((m) => setMapaLeaflet(() => m.MapaLeaflet))
-      .catch(() => setErroMapa(true));
+    import('./MapaLeaflet').then((m) => setMapaLeaflet(() => m.MapaLeaflet)).catch(() => setErroMapa(true));
   }, []);
 
   const trocarModo = (m: Modo) => navegar(m === 'abrigos' ? '/mapa' : `/mapa?modo=${m}`, true);
@@ -83,138 +81,164 @@ export function Mapa({ rota }: { rota: Rota }) {
         </defs>
       </svg>
 
-      <div class="camadas" role="group" aria-label="Camadas do mapa">
-        {MODOS.map(({ id, rotulo, Icone }) => (
-          <button key={id} type="button" class="camada" aria-pressed={modo === id} onClick={() => trocarModo(id)}>
-            <Icone size={20} aria-hidden="true" />
-            {rotulo}
-          </button>
-        ))}
-      </div>
+      <main id="conteudo" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <div class="camadas" role="group" aria-label="Camadas do mapa">
+          {MODOS.map(({ id, rotulo, Icone }) => (
+            <button key={id} type="button" class="camada" aria-pressed={modo === id} onClick={() => trocarModo(id)}>
+              <Icone size={20} aria-hidden="true" />
+              {rotulo}
+            </button>
+          ))}
+        </div>
 
-      <div class="mapa">
-        {MapaLeaflet ? (
-          <MapaLeaflet
-            modo={modo}
-            abrigos={abrigos.dados}
-            mapa={mapa.dados}
-            posicao={posicao}
-            selecionado={selecionado}
-            aoSelecionar={selecionar}
-          />
-        ) : (
-          <p class="mapa__carregando">
-            {erroMapa ? 'O mapa não pôde ser carregado. A lista abaixo tem as mesmas informações.' : 'Carregando o mapa…'}
+        <div class="mapa">
+          {MapaLeaflet ? (
+            <MapaLeaflet
+              modo={modo}
+              abrigos={abrigos.dados}
+              mapa={mapa.dados}
+              posicao={posicao}
+              selecionado={selecionado}
+              aoSelecionar={selecionar}
+            />
+          ) : (
+            <p class="mapa__carregando">
+              {erroMapa
+                ? 'O mapa não pôde ser carregado. A lista abaixo tem as mesmas informações.'
+                : 'Carregando o mapa…'}
+            </p>
+          )}
+        </div>
+
+        <div class="conteudo" style={{ padding: '12px var(--margem)', gap: '8px' }}>
+          <ul class="legenda" aria-label="Legenda do mapa">
+            <li>
+              <span class="amostra amostra--voce" aria-hidden="true" />
+              Você
+            </li>
+            <li>
+              <span class="amostra amostra--abrigo" aria-hidden="true" />
+              Abrigo
+            </li>
+            <li>
+              <span class="amostra amostra--alto" aria-hidden="true" />
+              Risco alto
+            </li>
+            <li>
+              <span class="amostra amostra--medio" aria-hidden="true" />
+              Risco médio
+            </li>
+            <li>
+              <span class="amostra amostra--vento" aria-hidden="true" />
+              Vento forte
+            </li>
+          </ul>
+
+          <p class="sr-only" role="status">
+            {modo === 'abrigos'
+              ? `Mostrando ${lista.length} abrigos abertos no mapa e na lista.`
+              : modo === 'alagamento'
+                ? `Mostrando ${mapa.dados.alagamento.length} áreas com risco de alagamento.`
+                : 'Mostrando a faixa de ventos fortes.'}
           </p>
-        )}
-      </div>
+          <div>
+            {modo === 'abrigos' && (
+              <>
+                <h2 class="sr-only">Abrigos abertos, do mais perto ao mais longe</h2>
+                <ul class="lista-mapa" aria-label="Abrigos abertos">
+                  {lista.map(({ a, km, livres }) => (
+                    <li key={a.id}>
+                      <a
+                        id={`abrigo-${a.id}`}
+                        href={href(`/mapa?abrigo=${a.id}`)}
+                        class={`lista-mapa__item${a.id === selecionado ? ' lista-mapa__item--selecionado' : ''}`}
+                        aria-current={a.id === selecionado ? 'true' : undefined}
+                        style={{ color: 'var(--tinta)', textDecoration: 'none' }}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          selecionar(a.id);
+                        }}
+                      >
+                        <House size={24} aria-hidden="true" style={{ color: 'var(--azul-700)', flexShrink: 0 }} />
+                        <span class="lista-mapa__nome">
+                          <strong>{a.nome}</strong>
+                          <span>{a.bairro}</span>
+                        </span>
+                        <span class="lista-mapa__dados">
+                          <span class="lista-mapa__dist">{distancia(km)}</span>
+                          <span class={`vagas${livres / a.capacidade < 0.1 ? ' vagas--poucas' : ''}`}>
+                            {livres === 0 ? 'Lotado' : `${livres} vagas livres`}
+                          </span>
+                        </span>
+                      </a>
+                      {a.id === selecionado && (
+                        <DetalheAbrigo lat={a.lat} lng={a.lng} endereco={`${a.endereco} · ${a.bairro}`} />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p class="legenda-texto" style={{ marginTop: '4px' }}>
+                  {posicao.real
+                    ? 'Distâncias em linha reta a partir da sua localização.'
+                    : 'Distâncias em linha reta a partir de um ponto de exemplo no Laranjal.'}
+                </p>
+                <button
+                  type="button"
+                  class="btn btn--sec btn--medio btn--auto"
+                  onClick={usarLocalizacao}
+                  disabled={buscando}
+                >
+                  <LocateFixed size={20} aria-hidden="true" />
+                  {buscando ? 'Buscando localização…' : 'Usar minha localização'}
+                </button>
+              </>
+            )}
 
-      <main id="conteudo" class="conteudo" style={{ padding: '12px var(--margem)', gap: '8px' }}>
-        <ul class="legenda" aria-label="Legenda do mapa">
-          <li>
-            <span class="amostra amostra--voce" aria-hidden="true" />
-            Você
-          </li>
-          <li>
-            <span class="amostra amostra--abrigo" aria-hidden="true" />
-            Abrigo
-          </li>
-          <li>
-            <span class="amostra amostra--alto" aria-hidden="true" />
-            Risco alto
-          </li>
-          <li>
-            <span class="amostra amostra--medio" aria-hidden="true" />
-            Risco médio
-          </li>
-          <li>
-            <span class="amostra amostra--vento" aria-hidden="true" />
-            Vento forte
-          </li>
-        </ul>
-
-        <p class="sr-only" role="status">
-          {modo === 'abrigos'
-            ? `Mostrando ${lista.length} abrigos abertos no mapa e na lista.`
-            : modo === 'alagamento'
-              ? `Mostrando ${mapa.dados.alagamento.length} áreas com risco de alagamento.`
-              : 'Mostrando a faixa de ventos fortes.'}
-        </p>
-        <div>
-          {modo === 'abrigos' && (
-            <>
-              <h2 class="sr-only">Abrigos abertos, do mais perto ao mais longe</h2>
-              <ul class="lista-mapa" aria-label="Abrigos abertos">
-                {lista.map(({ a, km, livres }) => (
-                  <li key={a.id}>
-                    <a
-                      id={`abrigo-${a.id}`}
-                      href={href(`/mapa?abrigo=${a.id}`)}
-                      class={`lista-mapa__item${a.id === selecionado ? ' lista-mapa__item--selecionado' : ''}`}
-                      aria-current={a.id === selecionado ? 'true' : undefined}
-                      style={{ color: 'var(--tinta)', textDecoration: 'none' }}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        selecionar(a.id);
+            {modo === 'alagamento' && (
+              <>
+                <h2 class="sr-only">Áreas com risco de alagamento</h2>
+                <ul class="lista-mapa" aria-label="Áreas de risco de alagamento">
+                  {mapa.dados.alagamento.map((area) => (
+                    <li
+                      key={area.id}
+                      style={{
+                        padding: '12px 0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
                       }}
                     >
-                      <House size={24} aria-hidden="true" style={{ color: 'var(--azul-700)', flexShrink: 0 }} />
-                      <span class="lista-mapa__nome">
-                        <strong>{a.nome}</strong>
-                        <span>{a.bairro}</span>
+                      <span style={{ fontSize: '16px', fontWeight: 600 }}>{area.nome}</span>
+                      <span class={`chip chip--${area.risco}`} style={{ alignSelf: 'center' }}>
+                        <span class={`amostra amostra--${area.risco}`} aria-hidden="true" />
+                        Risco {area.risco === 'alto' ? 'alto' : 'médio'}
                       </span>
-                      <span class="lista-mapa__dados">
-                        <span class="lista-mapa__dist">{distancia(km)}</span>
-                        <span class={`vagas${livres / a.capacidade < 0.1 ? ' vagas--poucas' : ''}`}>
-                          {livres === 0 ? 'Lotado' : `${livres} vagas livres`}
-                        </span>
-                      </span>
-                    </a>
-                    {a.id === selecionado && <DetalheAbrigo lat={a.lat} lng={a.lng} endereco={`${a.endereco} · ${a.bairro}`} />}
-                  </li>
-                ))}
-              </ul>
-              <p class="legenda-texto" style={{ marginTop: '4px' }}>
-                {posicao.real
-                  ? 'Distâncias em linha reta a partir da sua localização.'
-                  : 'Distâncias em linha reta a partir de um ponto de exemplo no Laranjal.'}
-              </p>
-              <button type="button" class="btn btn--sec btn--medio btn--auto" onClick={usarLocalizacao} disabled={buscando}>
-                <LocateFixed size={20} aria-hidden="true" />
-                {buscando ? 'Buscando localização…' : 'Usar minha localização'}
-              </button>
-            </>
-          )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
 
-          {modo === 'alagamento' && (
-            <>
-              <h2 class="sr-only">Áreas com risco de alagamento</h2>
-              <ul class="lista-mapa" aria-label="Áreas de risco de alagamento">
-                {mapa.dados.alagamento.map((area) => (
-                  <li
-                    key={area.id}
-                    style={{ padding: '12px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}
-                  >
-                    <span style={{ fontSize: '16px', fontWeight: 600 }}>{area.nome}</span>
-                    <span class={`chip chip--${area.risco}`} style={{ alignSelf: 'center' }}>
-                      <span class={`amostra amostra--${area.risco}`} aria-hidden="true" />
-                      Risco {area.risco === 'alto' ? 'alto' : 'médio'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-
-          {modo === 'ventos' && (
-            <div class="secao" style={{ gap: '8px', paddingTop: '4px' }}>
-              <h2 style={{ fontSize: '17px', fontWeight: 700 }}>{mapa.dados.ventos.titulo}</h2>
-              <p style={{ fontSize: '16px', lineHeight: 1.45 }}>{mapa.dados.ventos.descricao}</p>
-              <a href={href('/alerta')} style={{ fontSize: '16px', fontWeight: 700, minHeight: '44px', display: 'inline-flex', alignItems: 'center' }}>
-                O que fazer durante o vendaval
-              </a>
-            </div>
-          )}
+            {modo === 'ventos' && (
+              <div class="secao" style={{ gap: '8px', paddingTop: '4px' }}>
+                <h2 style={{ fontSize: '17px', fontWeight: 700 }}>{mapa.dados.ventos.titulo}</h2>
+                <p style={{ fontSize: '16px', lineHeight: 1.45 }}>{mapa.dados.ventos.descricao}</p>
+                <a
+                  href={href('/alerta')}
+                  style={{
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    minHeight: '44px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                  }}
+                >
+                  O que fazer durante o vendaval
+                </a>
+              </div>
+            )}
+          </div>
         </div>
       </main>
       <NavInferior atual="mapa" />

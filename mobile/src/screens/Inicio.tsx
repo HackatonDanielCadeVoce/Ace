@@ -89,9 +89,7 @@ export function Inicio() {
           <a class="aviso-info aviso-info--neutro cartao" href={href('/pedidos')} style={{ textDecoration: 'none' }}>
             <CloudOff size={20} aria-hidden="true" style={{ color: 'var(--pendente)' }} />
             <span style={{ flex: 1 }}>
-              <strong>
-                {naFila === 1 ? '1 pedido aguardando conexão' : `${naFila} pedidos aguardando conexão`}
-              </strong>
+              <strong>{naFila === 1 ? '1 pedido aguardando conexão' : `${naFila} pedidos aguardando conexão`}</strong>
               <br />
               Ele será enviado sozinho quando a internet voltar.
             </span>
@@ -100,14 +98,39 @@ export function Inicio() {
 
         <nav aria-label="O que você pode fazer">
           <ul class="cartao lista-acoes">
-            <ItemAcao caminho="/mapa" Icone={IconeMapa} titulo="Mapa de riscos e abrigos" sub="Abrigos, alagamento e ventos fortes" />
-            <ItemAcao caminho="/relatar" Icone={MessageCircle} titulo="Relatar perda ou dano" sub="Pelo WhatsApp da Defesa Civil" />
-            <ItemAcao caminho="/laudo/1" Icone={FileText} titulo="Pedir laudo da moradia" sub="Para programas habitacionais" />
+            <ItemAcao
+              caminho="/mapa"
+              Icone={IconeMapa}
+              titulo="Mapa de riscos e abrigos"
+              sub="Abrigos, alagamento e ventos fortes"
+            />
+            <ItemAcao
+              caminho="/relatar"
+              Icone={MessageCircle}
+              titulo="Relatar perda ou dano"
+              sub="Pelo WhatsApp da Defesa Civil"
+            />
+            <ItemAcao
+              caminho="/laudo/1"
+              Icone={FileText}
+              titulo="Pedir laudo da moradia"
+              sub="Para programas habitacionais"
+            />
             <ItemAcao caminho="/pedidos" Icone={Clock} titulo="Acompanhar meus pedidos" sub={textoPedidos} />
             {usuario ? (
-              <ItemAcao caminho="/entrar" Icone={User} titulo={`Olá, ${usuario.primeiroNome}`} sub="Você entrou com gov.br" />
+              <ItemAcao
+                caminho="/entrar"
+                Icone={User}
+                titulo={`Olá, ${usuario.primeiroNome}`}
+                sub="Você entrou com gov.br"
+              />
             ) : (
-              <ItemAcao caminho="/entrar" Icone={User} titulo="Entrar com gov.br" sub="Opcional · agiliza seus pedidos" />
+              <ItemAcao
+                caminho="/entrar"
+                Icone={User}
+                titulo="Entrar com gov.br"
+                sub="Opcional · agiliza seus pedidos"
+              />
             )}
           </ul>
         </nav>

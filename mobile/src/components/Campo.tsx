@@ -14,7 +14,18 @@ type Props = {
 };
 
 /** Campo de texto: rótulo visível acima, ajuda e erro em texto ligados por aria-describedby. */
-export function Campo({ id, rotulo, ajuda, erro, valor, aoMudar, type = 'text', inputMode, autoComplete, placeholder }: Props) {
+export function Campo({
+  id,
+  rotulo,
+  ajuda,
+  erro,
+  valor,
+  aoMudar,
+  type = 'text',
+  inputMode,
+  autoComplete,
+  placeholder,
+}: Props) {
   const idAjuda = ajuda ? `${id}-ajuda` : '';
   const idErro = erro ? `${id}-erro` : '';
   const descrito = [idAjuda, idErro].filter(Boolean).join(' ') || undefined;

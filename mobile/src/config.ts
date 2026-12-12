@@ -24,7 +24,7 @@ export const TELEFONES = {
 export const SMS_ALERTAS = '40199';
 
 /** Ponto usado para calcular distâncias quando a pessoa não compartilhou a localização (perto do Laranjal, exemplo). */
-export const POSICAO_PADRAO = { lat: -31.7745, lng: -52.2455 };
+export const POSICAO_PADRAO = { lat: -31.7775, lng: -52.2445 };
 
 /** Monta o link do WhatsApp, ou null se o número ainda não foi configurado. */
 export function linkWhatsApp(texto?: string): string | null {

@@ -82,7 +82,9 @@ export function MapaLeaflet({ modo, abrigos, mapa, posicao, selecionado, aoSelec
     if (!m) return;
     if (semFundo && !fundoRef.current) {
       const g = L.layerGroup();
-      L.polygon(FUNDO_OFFLINE.lagoa, { stroke: false, fillColor: '#C9DCF0', fillOpacity: 1, interactive: false }).addTo(g);
+      L.polygon(FUNDO_OFFLINE.lagoa, { stroke: false, fillColor: '#C9DCF0', fillOpacity: 1, interactive: false }).addTo(
+        g,
+      );
       L.polyline(FUNDO_OFFLINE.canal, { color: '#C9DCF0', weight: 12, interactive: false }).addTo(g);
       L.polyline(FUNDO_OFFLINE.arroio, { color: '#C9DCF0', weight: 5, interactive: false }).addTo(g);
       for (const r of FUNDO_OFFLINE.rotulos) {
@@ -91,7 +93,7 @@ export function MapaLeaflet({ modo, abrigos, mapa, posicao, selecionado, aoSelec
           interactive: false,
           keyboard: false,
         })
-          .bindTooltip(r.nome, {
+          .bindTooltip(r.nome.replace('Lagoa dos ', 'Lagoa<br>dos '), {
             permanent: true,
             direction: 'center',
             className: r.nome.startsWith('Lagoa') ? 'rotulo-mapa' : 'rotulo-mapa rotulo-mapa--bairro',
@@ -114,7 +116,12 @@ export function MapaLeaflet({ modo, abrigos, mapa, posicao, selecionado, aoSelec
     if (!m) return;
     voceRef.current?.remove();
     voceRef.current = L.marker([posicao.lat, posicao.lng], {
-      icon: L.divIcon({ className: '', html: '<div class="marcador-voce"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }),
+      icon: L.divIcon({
+        className: '',
+        html: '<div class="marcador-voce"></div>',
+        iconSize: [20, 20],
+        iconAnchor: [10, 10],
+      }),
       keyboard: false,
       interactive: false,
       zIndexOffset: 1000,
@@ -181,14 +188,18 @@ export function MapaLeaflet({ modo, abrigos, mapa, posicao, selecionado, aoSelec
         fillOpacity: 0.28,
         interactive: false,
       }).addTo(g);
-      L.marker(p.getBounds().getCenter(), {
+      // Rótulo num trecho da faixa com poucos nomes de bairro.
+      L.marker([-31.738, -52.262], {
         icon: L.divIcon({ className: '', html: '', iconSize: [0, 0] }),
         interactive: false,
         keyboard: false,
       })
         .bindTooltip('Rajadas de até 90 km/h', { permanent: true, direction: 'center', className: 'rotulo-mapa' })
         .addTo(g);
-      limites.extend([[-31.79, -52.36], [-31.72, -52.18]]);
+      limites.extend([
+        [-31.79, -52.36],
+        [-31.72, -52.18],
+      ]);
     }
 
     const alvo = modo === 'abrigos' && selecionado ? abrigos.find((a) => a.id === selecionado) : undefined;
@@ -202,9 +213,7 @@ export function MapaLeaflet({ modo, abrigos, mapa, posicao, selecionado, aoSelec
   return (
     <>
       <div ref={ref} class="mapa__leaflet" />
-      {semFundo && (
-        <p class="mapa__aviso">Sem internet: mapa simplificado.</p>
-      )}
+      {semFundo && <p class="mapa__aviso">Sem internet: mapa simplificado.</p>}
     </>
   );
 }

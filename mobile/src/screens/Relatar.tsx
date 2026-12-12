@@ -18,7 +18,9 @@ export function Relatar() {
       <CabecalhoVoltar titulo="Relatar perda ou dano" voltarPara="/" />
       <main id="conteudo" class="conteudo">
         <div class="secao" style={{ gap: '8px' }}>
-          <h2 style={{ fontSize: '24px', lineHeight: 1.25, fontWeight: 700 }}>O relato é feito pelo WhatsApp da Defesa Civil</h2>
+          <h2 style={{ fontSize: '24px', lineHeight: 1.25, fontWeight: 700 }}>
+            O relato é feito pelo WhatsApp da Defesa Civil
+          </h2>
           <p class="texto-2" style={{ fontSize: '17px', lineHeight: 1.5 }}>
             Um assistente faz as perguntas, uma de cada vez. As respostas chegam direto para a equipe da Defesa Civil.
           </p>
@@ -50,7 +52,7 @@ export function Relatar() {
           </span>
         </p>
       </main>
-      <div class="barra-acoes">
+      <footer class="barra-acoes">
         {link ? (
           <a class="btn btn--whatsapp" href={link} target="_blank" rel="noopener">
             <MessageCircle size={22} aria-hidden="true" />
@@ -74,7 +76,7 @@ export function Relatar() {
           </a>
           .
         </p>
-      </div>
+      </footer>
     </div>
   );
 }

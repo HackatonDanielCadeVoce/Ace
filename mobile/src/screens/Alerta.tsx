@@ -1,12 +1,5 @@
-import {
-  Check,
-  ChevronLeft,
-  FileText,
-  House,
-  Navigation,
-  Share2,
-  ShieldCheck,
-} from 'lucide-preact';
+import { Check, ChevronLeft, FileText, House, Navigation, Share2, ShieldCheck } from 'lucide-preact';
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { avisar } from '../components/Avisos';
 import { BotoesLigar, IndicadorConexao } from '../components/Estrutura';
@@ -47,8 +40,9 @@ export function Alerta() {
 
   return (
     <div class="tela">
-      <CabecalhoAlerta />
-      <FaixaNivel nivel={alerta.nivel} texto={`${ROTULO_NIVEL[alerta.nivel]} · ${alerta.fonte}`} />
+      <CabecalhoAlerta>
+        <FaixaNivel nivel={alerta.nivel} texto={`${ROTULO_NIVEL[alerta.nivel]} · ${alerta.fonte}`} />
+      </CabecalhoAlerta>
       <main id="conteudo" class="conteudo" style={{ paddingTop: '18px' }}>
         <section aria-labelledby="t-alerta" class="secao" style={{ gap: '8px' }}>
           <h1 id="t-alerta" class="titulo-tela" tabIndex={-1} data-foco>
@@ -79,7 +73,11 @@ export function Alerta() {
           </ol>
         </section>
 
-        <section aria-label="Quem está acompanhando" class="aviso-info" style={{ padding: '14px 16px', gap: '12px', fontSize: '16px' }}>
+        <section
+          aria-label="Quem está acompanhando"
+          class="aviso-info"
+          style={{ padding: '14px 16px', gap: '12px', fontSize: '16px' }}
+        >
           <ShieldCheck size={24} aria-hidden="true" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <strong>A Defesa Civil está de plantão e acompanha o vento em tempo real.</strong>
@@ -128,9 +126,9 @@ export function Alerta() {
   );
 }
 
-function CabecalhoAlerta() {
+function CabecalhoAlerta({ children }: { children?: ComponentChildren }) {
   return (
-    <header class="cab">
+    <header class="cab" style={{ position: 'static' }}>
       <div class="cab__linha" style={{ minHeight: '56px', padding: '0 12px 0 4px' }}>
         <a class="cab__voltar cab__voltar--texto" href={href('/')}>
           <ChevronLeft size={24} aria-hidden="true" />
@@ -142,6 +140,7 @@ function CabecalhoAlerta() {
         </span>
       </div>
       <IndicadorConexao />
+      {children}
     </header>
   );
 }
@@ -149,7 +148,18 @@ function CabecalhoAlerta() {
 /** Pessoa caminhando (mesmo desenho da tela A02 do canvas). */
 function IconeAPe() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
       <circle cx="13" cy="4" r="2" />
       <path d="m7 21 3-6 2 2v6" />
       <path d="m10 15 1-5 3 3h4" />

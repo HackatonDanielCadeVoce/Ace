@@ -60,7 +60,11 @@ export function CabecalhoVoltar({
         </a>
         <h1 class="cab__titulo" tabIndex={-1} data-foco>
           {titulo}
-          {etapa && <span class="sr-only">, etapa {etapa.atual} de {etapa.total}</span>}
+          {etapa && (
+            <span class="sr-only">
+              , etapa {etapa.atual} de {etapa.total}
+            </span>
+          )}
         </h1>
         {meta && <span class="cab__meta">{meta}</span>}
         {etapa && (
@@ -117,9 +121,7 @@ export function IndicadorConexao() {
   return (
     <div class="conexao" role="status">
       <CloudOff size={20} aria-hidden="true" />
-      <span>
-        Sem internet{dadosDe ? <> · mostrando dados de {hora(dadosDe)}</> : null}
-      </span>
+      <span>Sem internet{dadosDe ? <> · mostrando dados de {hora(dadosDe)}</> : null}</span>
     </div>
   );
 }
@@ -133,12 +135,14 @@ export function BotoesLigar() {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px' }}>
       {botoes.map((b) => (
-        <a key={b.numero} class="ligar" href={`tel:${b.numero}`} aria-label={`Ligar para ${b.nome}, ${b.numero}`}>
+        <a key={b.numero} class="ligar" href={`tel:${b.numero}`}>
+          <span class="sr-only">Ligar para </span>
           <span class="ligar__icone" aria-hidden="true">
             <Phone size={20} />
           </span>
           <span class="ligar__texto">
             <span class="ligar__numero">{b.numero}</span>
+            <span class="sr-only">, </span>
             <span class="ligar__nome">{b.nome}</span>
           </span>
         </a>
