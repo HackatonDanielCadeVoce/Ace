@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import "./globals.css";
 import "./dashboard.css";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
+import { VlibrasWidgetScript } from "@/components/vlibras-widget-script";
 
 export const metadata: Metadata = {
   applicationName: "NEXUS",
@@ -48,10 +48,7 @@ export default function RootLayout({
       <body>
         <ServiceWorkerRegistration />
         {children}
-        <Script
-          src="https://vlibras.gov.br/app/vlibras-plugin.js"
-          strategy="afterInteractive"
-        />
+        <VlibrasWidgetScript />
       </body>
     </html>
   );

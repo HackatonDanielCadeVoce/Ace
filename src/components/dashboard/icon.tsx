@@ -15,7 +15,9 @@ export type DashboardIconName =
   | "tree"
   | "fire"
   | "wind"
-  | "check";
+  | "check"
+  | "download"
+  | "eye";
 
 interface DashboardIconProps {
   name: DashboardIconName;
@@ -119,6 +121,18 @@ const iconPaths: Record<DashboardIconName, React.ReactNode> = {
     </>
   ),
   check: <path d="m5 12 4 4L19 6" />,
+  download: (
+    <>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <path d="m7 10 5 5 5-5M12 15V3" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
 };
 
 export function DashboardIcon({ name, size = 20 }: DashboardIconProps) {

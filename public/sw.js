@@ -1,4 +1,4 @@
-const CACHE_NAME = "nexus-shell-v1";
+const CACHE_NAME = "nexus-shell-v2";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -59,11 +59,32 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname === "/nexus-mark.svg" ||
-    url.pathname.startsWith("/icons/")
-  ) {
+  if (url.pathname.startsWith("/_next/static/")) {
+    const networkResponse = fetch(request);
+
+    event.respondWith(
+      networkResponse.catch(
+        async () => (await caches.match(request)) ?? Response.error(),
+      ),
+    );
+    event.waitUntil(
+      networkResponse
+        .then((response) =>
+          response.ok
+            ? caches
+                .open(CACHE_NAME)
+                .then((cache) => cache.put(request, response.clone()))
+                .catch((error) => {
+                  console.error("Não foi possível atualizar o cache do Next.js:", error);
+                })
+            : undefined,
+        )
+        .catch(() => undefined),
+    );
+    return;
+  }
+
+  if (url.pathname === "/nexus-mark.svg" || url.pathname.startsWith("/icons/")) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>

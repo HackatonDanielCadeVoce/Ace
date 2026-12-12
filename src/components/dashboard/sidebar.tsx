@@ -2,12 +2,16 @@ import Link from "next/link";
 
 import { DashboardIcon, type DashboardIconName } from "./icon";
 
-export type DashboardNavigationItem = "dashboard" | "map" | "alerts";
+export type DashboardNavigationItem =
+  | "dashboard"
+  | "map"
+  | "alerts"
+  | "reports";
 
 const sections: {
   label: string;
   items: {
-    id: DashboardNavigationItem | "reports" | "deliveries" | "damage" | "protocols";
+    id: DashboardNavigationItem | "deliveries" | "damage" | "protocols";
     label: string;
     icon: DashboardIconName;
     count?: string;
@@ -23,7 +27,13 @@ const sections: {
     items: [
       { id: "map", label: "Mapa e previsão", icon: "map", href: "/mapa-previsao" },
       { id: "alerts", label: "Alertas", icon: "megaphone", href: "/alertas/novo" },
-      { id: "reports", label: "Relatos do WhatsApp", icon: "message", count: "12" },
+      {
+        id: "reports",
+        label: "Relatos do WhatsApp",
+        icon: "message",
+        count: "12",
+        href: "/relatos-whatsapp",
+      },
       { id: "deliveries", label: "Entregas de recursos", icon: "truck" },
       { id: "damage", label: "Mapeamento de danos", icon: "layers" },
     ],
