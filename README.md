@@ -1,14 +1,38 @@
-# Sistema de gestão da Defesa Civil de Pelotas
+# NEXUS · Defesa Civil de Pelotas
 
-Modelagem conceitual e lógica para preparação, atendimento e recuperação de desastres naturais e situações individuais.
+Sistema web da Defesa Civil de Pelotas, com uma área pública para a comunidade. O frontend inicial usa Next.js, oferece um PWA instalável e conecta ao PostgreSQL existente exclusivamente pelo servidor Next.js.
 
-## Documentação
+## Executar o frontend
 
-1. [Modelo e diagramas ER](docs/modelagem/modelo.md): conceitos, cardinalidades e organização por domínio.
-2. [Dicionário de dados](docs/modelagem/dicionario.md): entidades, atributos, chaves e obrigatoriedade.
-3. [Regras de integridade e acesso](docs/modelagem/regras.md): comportamento, histórico e integrações.
-4. [Cenários de validação](docs/modelagem/validacao.md): exemplos e resultados esperados para revisar o modelo e orientar testes futuros.
-5. [Implementação do banco](database/README.md): migrações PostgreSQL/PostGIS, catálogos iniciais, execução local e testes.
-6. [App da população](mobile/README.md): PWA (Vite + Preact) com as telas A01 a A11, funcionamento sem internet e dados simulados.
+Requisitos: Node.js 18.18+ e acesso a uma instância PostgreSQL já configurada.
 
-O banco está implementado na pasta `database/`, usando PostgreSQL com PostGIS. APIs e aplicação ainda não foram implementadas. As definições de integração dependem dos contratos efetivamente disponíveis para o chatbot e o CadÚnico.
+```sh
+npm install
+cp .env.example .env.local
+```
+
+Edite `.env.local` com os dados de conexão do PostgreSQL existente e inicie o Next.js:
+
+```sh
+npm run dev
+```
+
+A aplicação fica em `http://localhost:3000`. O endpoint `GET /api/health/db` executa `SELECT 1` usando a conexão do servidor; sem `DATABASE_URL` responde com status `503`. O navegador nunca recebe credenciais nem se conecta diretamente ao banco.
+
+O PWA publica o manifesto em `/manifest.webmanifest`, registra `public/sw.js` e mantém a página inicial em cache para oferecer um shell básico offline. Alertas, mapas, protocolos, autenticação e fluxos operacionais ainda precisam de suas APIs e telas.
+
+O painel inicial (`/`) segue o mockup W01 e usa valores explicitamente fictícios em `src/data/dashboard-demo.ts`; não são dados lidos do PostgreSQL. A página comunitária inicial segue disponível em `/comunidade`. As ações e seções ainda não implementadas aparecem desabilitadas.
+
+Os elementos compartilhados do painel — cartões, cabeçalhos, botões, status e barras de progresso — ficam em `src/components/dashboard/ui.tsx`.
+
+## Banco de dados
+
+O PostgreSQL/PostGIS existente e sua documentação estão em [`database/README.md`](database/README.md). Este frontend não cria bancos, não executa migrações e não altera schemas ou dados. Configure uma conta de aplicação com os privilégios mínimos necessários; o endpoint de verificação precisa apenas abrir uma conexão e executar `SELECT 1`.
+
+## Documentação do projeto
+
+1. [Modelo e diagramas ER](docs/modelagem/modelo.md)
+2. [Dicionário de dados](docs/modelagem/dicionario.md)
+3. [Regras de integridade e acesso](docs/modelagem/regras.md)
+4. [Cenários de validação](docs/modelagem/validacao.md)
+5. [Design e acessibilidade](design.md)
