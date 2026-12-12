@@ -24,7 +24,7 @@ Sistema web da **Defesa Civil de Pelotas** com uma parte pública para a popula�
 ## 3. Telas prontas
 
 **App da população** (fluxo completo, navegável no modo Apresentar do canvas):
-A01 Início · A02 Alerta (versão calma, com foto do abrigo) · A03 Mapa (troca de camadas, "Você está aqui") · A04 Relatar pelo WhatsApp · A05–A07 Pedir laudo em 3 etapas · A08 Pedido enviado · A09 Meus pedidos.
+A01 Início · A02 Alerta (versão calma, com foto e capacidade do abrigo) · A03 Mapa (troca de camadas, "Você está aqui") · A04 Relatar pelo WhatsApp · A05–A07 Pedir laudo em 3 etapas · A08 Pedido enviado · A09 Meus pedidos.
 
 **Sistema da Defesa Civil (web):**
 W01 Painel · W02 Mapa e previsão (5 modos) · W03 Novo alerta · W04 Relatos do WhatsApp (com CadÚnico) · W05 Entregas de recursos · W06 Mapeamento de danos · W07 Protocolos e laudos · W08 Protocolo de laudo.
@@ -49,6 +49,7 @@ Também há a prancha **Fundamentos** (paleta, níveis de alerta, tipografia, co
 | Média | Testar as telas de alerta com moradores de Pelotas (a evidência sobre alertas vem quase toda dos EUA e da Austrália). |
 | Alta | Trocar o **número do WhatsApp da Defesa Civil** (hoje `[NÚMERO]`). |
 | Alta | Validar com a Defesa Civil bairros, áreas de risco, abrigos e órgãos de cada tipo de protocolo. |
+| Média | **Atualização da ocupação dos abrigos:** tela "Atualizar ocupação" para o coordenador do abrigo (ou comando no WhatsApp, ex.: "OCUPAÇÃO 86"); vagas calculadas a partir da capacidade cadastrada; acima de 2 h sem atualizar, o app mostra "Confirme as vagas pelo 199" e o painel destaca o abrigo; acima de 90%, "Quase lotado"; lotado sai da sugestão de abrigo mais próximo. |
 | Média | Etapas 2 e 3 do Novo alerta (revisar alcance e confirmar envio). |
 | Média | Detalhe dos outros tipos de protocolo (árvore, desabamento, incêndio). |
 | Média | Equipes e agenda de entregas; banco de materiais completo. |
