@@ -33,31 +33,55 @@ A tela W05 em `/entregas-recursos` apresenta entregas, equipes, órgãos e forne
 
 O controle em `/estoque` usa o PostgreSQL configurado em `DATABASE_URL`. Operadores autorizados podem cadastrar materiais, registrar entradas e transferir estoque entre depósitos do próprio órgão. O saldo vem de `dc.saldo_estoque`, nunca é editado diretamente; saídas, entrega e devolução são registradas como movimentos imutáveis em transações `READ COMMITTED`.
 
-As APIs de estoque/entregas exigem sessão real, permissão específica e escopo por órgão; a sessão simulada não pode gravar dados ou acessar arquivos. Não há criação automática de usuários, depósitos, fornecedores, protocolos ou dados de exemplo.
+As APIs de estoque/entregas exigem sessão autenticada, permissão específica e escopo por órgão. O cadastro padrão recebe apenas leitura e não pode gravar dados ou acessar arquivos.
 
 W06 em `/mapeamento-danos` consulta ocorrências e danos do evento selecionado e permite registrar danos verificados com autoria, avaliação e motivo. Os agregados agrupam por bairro/categoria/procedência e suprimem grupos com menos de cinco imóveis distintos; não exibem endereços ou descrições individuais.
 
 A tela de protocolos e laudos W07 está disponível em `/protocolos-laudos` e lê protocolos individuais do PostgreSQL no servidor, com filtros de categoria, ordenação e paginação. Os endpoints `GET /api/interno/protocolos` e `GET /api/interno/protocolos/[numero]` oferecem as leituras autenticadas. Criar e alterar protocolos permanece desabilitado.
 
-A tela W08 `/protocolos-laudos/[id]` carrega somente protocolos visíveis ao órgão do operador (ou ao operador com `ambito.transversal`). Exibe bairro, status, prazo, órgãos e fatos auditáveis; não consulta nem exibe CPF, contato, endereço completo ou CadÚnico. Operadores reais com as permissões correspondentes podem executar o workflow, gerenciar vistorias/arquivos e emitir laudos; sessões simuladas são somente leitura e não acessam arquivos.
+A tela W08 `/protocolos-laudos/[id]` carrega somente protocolos visíveis ao órgão do operador (ou ao operador com `ambito.transversal`). Exibe bairro, status, prazo, órgãos e fatos auditáveis; não consulta nem exibe CPF, contato, endereço completo ou CadÚnico. Operadores com as permissões correspondentes podem executar o workflow, gerenciar vistorias/arquivos e emitir laudos; o perfil padrão de cadastro não pode acessar arquivos.
 
-### Login institucional
+### Login com usuário e senha
 
-A autenticação institucional usa OIDC genérico via Auth.js. Configure no servidor `AUTH_OIDC_ISSUER`, `AUTH_OIDC_CLIENT_ID` e `AUTH_OIDC_CLIENT_SECRET`; o callback local é `http://localhost:3000/api/auth/callback/nexus-oidc`. O issuer deve usar HTTPS, exceto HTTP em loopback durante desenvolvimento. Sem configuração completa, o provedor permanece desativado e as páginas internas continuam protegidas.
+O acesso interno usa credenciais locais via Auth.js. As páginas `/login` e `/cadastro` oferecem entrada e cadastro apenas com usuário e senha. Usuários têm de 3 a 64 caracteres (`a-z`, números, ponto, hífen ou sublinhado); senhas são armazenadas com hash scrypt e exigem ao menos 10 caracteres. Cada novo cadastro cria um operador na organização `NEXUS - Ambiente de testes`, com o perfil `Leitura - Ambiente de testes` e somente a permissão `ocorrencia.ler`; não concede acesso a operações de escrita. Para habilitar o cadastro, aplique as migrations `008` a `010` por `python database/manage.py migrate` e conceda ao papel da aplicação os privilégios indicados abaixo.
 
-O acesso é negado por padrão. Um administrador deve criar/vincular manualmente um usuário interno ativo e seus perfis no banco. O valor de `dc.usuario_interno.identificador_autenticacao` deve ser exatamente `<issuer normalizado>|<sub OIDC>`; a aplicação não cria usuários automaticamente. O operador precisa da permissão `ocorrencia.ler` ou `protocolo.gerenciar` para W07/W08. `ambito.transversal` habilita a consulta além do órgão associado; sem essa permissão, a consulta restringe os resultados ao órgão do operador.
+Para aumentar o acesso, um administrador do banco pode atribuir perfis existentes em `dc.usuario_perfil`; os perfis são cumulativos. O cadastro aberto continua restrito ao perfil de leitura. `ambito.transversal` habilita consultas além do órgão associado; sem essa permissão, os resultados continuam restritos ao órgão do operador. A autenticação usa `AUTH_SECRET` e `DATABASE_URL` no servidor.
 
-Para o hackathon, defina `AUTH_DEMO_LOGIN=true` no `.env.local` e reinicie o Next.js. Em desenvolvimento, o acesso interno será aberto diretamente como operador simulado, sem passar pela tela de login ou criar uma sessão Auth.js. A interface exibe um aviso persistente; operações de escrita e arquivos ficam bloqueados e as telas de protocolos retornam vazias, sem consultar dados reais. Esse modo só é habilitado quando `NODE_ENV` não é `production`; não representa autenticação nem deve ser usado para validar acesso a dados reais. Remova a variável ao terminar a demonstração.
+Para conceder os perfis operacionais atuais a uma conta específica, execute como proprietário/administrador do banco, substituindo `admin_teste` pelo usuário desejado. Isso habilita operações de atendimento, coordenação, equipe técnica e logística; use somente em ambiente controlado:
+
+```sql
+BEGIN;
+
+INSERT INTO dc.usuario_perfil (usuario_id, perfil_id)
+SELECT u.id, p.id
+FROM dc.usuario_interno u
+JOIN dc.orgao o ON o.id = u.orgao_id AND o.ativo
+JOIN dc.perfil_acesso p ON p.ativo
+WHERE u.identificador_autenticacao = lower('admin_teste')
+  AND u.ativo
+  AND p.codigo IN (
+    'atendimento',
+    'coordenacao',
+    'equipe_tecnica',
+    'logistica',
+    'administrador_acesso'
+  )
+ON CONFLICT (usuario_id, perfil_id) DO NOTHING;
+
+COMMIT;
+```
+
+Esse conjunto não inclui permissões sensíveis como `pessoa.documento.ler`, `pessoa.contato.ler`, `arquivo.privado.ler`, `cadunico.consultar`, `auditoria.ler` ou `ambito.transversal`; conceda-as somente após aprovação explícita. O papel `nexus_app` não pode atribuir perfis arbitrários.
 
 ### Workflow, vistorias e arquivos privados
 
-W08 permite alterar a situação do protocolo, atribuir responsável, abrir/concluir tarefas, encaminhar a outro órgão e acompanhar os estados com controles de versão. Encerrar/cancelar exige motivo e não é permitido com tarefas ou encaminhamentos pendentes; alterações concorrentes retornam `409`. Escritas são negadas na identidade simulada.
+W08 permite alterar a situação do protocolo, atribuir responsável, abrir/concluir tarefas, encaminhar a outro órgão e acompanhar os estados com controles de versão. Encerrar/cancelar exige motivo e não é permitido com tarefas ou encaminhamentos pendentes; alterações concorrentes retornam `409`. Cada operação exige permissão específica; o perfil padrão de cadastro não possui permissões de escrita.
 
 Agendamento e realização de vistoria exigem `vistoria.gerenciar`; emissão/retificação imutável de laudo exige `documento.emitir`, solicitação deferida/atendida, vistoria realizada e arquivo disponível. Números institucionais de laudo são informados pelo operador; o sistema não inventa numeração oficial.
 
 O armazenamento atual é filesystem privado local somente fora de produção: por padrão `.nexus-private-files/`, ou o diretório definido em `NEXUS_PRIVATE_STORAGE_PATH`. O caminho não pode estar sob `public/`; diretórios/arquivos usam permissões `0700`/`0600`, nomes armazenados são UUID opacos e bytes são verificados por assinatura e SHA-256. Uploads aceitam PDF, JPEG ou PNG até 10 MB e ficam em quarentena (`dc.arquivo.situacao='recebido'`) até revisão autorizada e auditada; a aplicação não executa antivírus, portanto a revisão segura deve ocorrer antes de liberar o arquivo. Downloads só são servidos como anexo, sem cache e após autorização por órgão/permissão. Não há exclusão automática: a política formal de retenção segue pendente e os arquivos locais devem ser protegidos/backupados operacionalmente. O provider local é inadequado para produção/múltiplas instâncias; configure outro provider antes de habilitar uploads em produção.
 
-No banco local, grants adicionais de leitura e escrita foram aplicados para T05–T12 somente nas colunas necessárias; as migrations do projeto não foram alteradas. O bloco SQL abaixo documenta T05–T07; os grants T09–T12 ficam descritos mais adiante. Para repetir em outro ambiente, confira o esquema e aplique os grants como administrador do banco, sem usar o login da aplicação.
+No banco local, grants adicionais de leitura e escrita foram aplicados somente nas colunas necessárias. As migrations 001–007 permaneceram imutáveis; as migrations 008/009 acrescentam as credenciais locais e o perfil padrão somente leitura. O bloco SQL abaixo documenta os grants necessários; para repetir em outro ambiente, confira o esquema e aplique-os como administrador do banco, sem usar o login da aplicação.
 
 Os elementos compartilhados do painel — cartões, cabeçalhos, botões, status, barras de progresso e campos — ficam em `src/components/dashboard/ui.tsx`; tabelas e filtros reutilizáveis ficam em `src/components/dashboard/`.
 
@@ -71,13 +95,17 @@ O acesso local usa o papel PostgreSQL `nexus_app`, separado do proprietário/sup
 
 Para T03/T04, `nexus_app` recebeu `CONNECT`, `USAGE` em `dc` e grants `SELECT` por coluna estritamente necessários a autenticação e leitura de W07/W08. T05–T07 usam `INSERT`/`UPDATE` por coluna e leituras auxiliares. T09–T12 receberam grants locais por coluna para alertas, estoque/entregas e danos, mais `USAGE`/`SELECT` somente nas views públicas existentes. Não há `SELECT` geral em `dc`; CPF, contatos, descrições de dano e motivo de movimento não são concedidos para esses fluxos. O nome da pessoa recebedora é acessível somente às operações server-side de entrega autorizadas. O armazenamento de arquivos exige que o servidor leia chave opaca/hash para validar integridade; esses valores nunca são retornados ao cliente. Não há `UPDATE`/`DELETE` em movimentos de estoque. O escopo por órgão continua obrigatório no serviço; os grants não limitam linhas. Nenhum grant T09–T12 foi aplicado em staging/produção. O papel ainda herda privilégios padrão de `PUBLIC` no banco e no schema `public` (incluindo `TEMP`); eles não foram revogados globalmente. Nunca use `defesa_civil` como `DATABASE_URL`.
 
-O acesso local foi provisionado sem editar as migrations. As consultas de leitura de T09–T12 foram verificadas com `nexus_app`, e permissões sensíveis/imutáveis foram verificadas como negadas. Não foram criados dados operacionais para testar escritas; valide-as em staging com dados autorizados antes de liberar o uso. O bloco seguinte registra os grants T03–T07 já aplicados. Para outro ambiente, primeiro confirme que a versão instalada contém exatamente as tabelas e colunas:
+As consultas de leitura de T09–T12 foram verificadas com `nexus_app`, e permissões sensíveis/imutáveis foram verificadas como negadas. Não foram criados usuários ou dados operacionais de teste. O bloco seguinte registra os grants necessários; para outro ambiente, primeiro confirme que a versão instalada contém exatamente as tabelas e colunas:
 
 ```sql
 GRANT CONNECT ON DATABASE defesa_civil TO nexus_app;
 GRANT USAGE ON SCHEMA dc TO nexus_app;
 GRANT SELECT (id, orgao_id, ativo, identificador_autenticacao, nome_exibicao)
   ON dc.usuario_interno TO nexus_app;
+GRANT SELECT (usuario_id, senha_hash)
+  ON dc.credencial_senha TO nexus_app;
+GRANT EXECUTE ON FUNCTION dc.registrar_operador_leitura(text, text)
+  TO nexus_app;
 GRANT SELECT (id, nome, sigla, ativo) ON dc.orgao TO nexus_app;
 GRANT SELECT (usuario_id, perfil_id) ON dc.usuario_perfil TO nexus_app;
 GRANT SELECT (id, nome, ativo) ON dc.perfil_acesso TO nexus_app;

@@ -13,6 +13,9 @@ Implementação das 63 entidades do [modelo lógico](../docs/modelagem/modelo.md
 | `migrations/005_catalogos.sql` | Tipos iniciais de ocorrência, vulnerabilidades, perfis e permissões |
 | `migrations/006_consistencia_complementar.sql` | Validação das referências após mudanças e proteção de dados históricos |
 | `migrations/007_periodos_excedentes.sql` | Períodos residenciais sem duplicação e justificativa de excedentes em abrigos |
+| `migrations/008_credenciais_senha.sql` | Credenciais locais com senha armazenada em hash e vínculo a operador interno |
+| `migrations/009_cadastro_leitura.sql` | Organização de testes e perfil de cadastro somente leitura |
+| `migrations/010_cadastro_leitura_funcao.sql` | Função de cadastro restrita ao perfil de leitura e grants mínimos |
 | `manage.py` | Aplicação transacional de migrações com lock e checksum SHA-256; execução dos testes SQL |
 | `tests/` | Testes de integridade, acesso, concorrência e controle de migrações |
 
