@@ -3,9 +3,10 @@
  * Pedido criado sem internet fica com estado "pendente" e é enviado sozinho
  * quando a conexão volta (evento "online" e ao abrir o app).
  */
-import { enviarPedido, SemConexao } from './api';
+import { consultarPedidos, enviarPedido, SemConexao } from './api';
 import { apagar, gravar, ler, useSalvo } from './armazenamento';
 import { PEDIDOS_EXEMPLO } from './dados/exemplo';
+import { estaOnline } from './lib/rede';
 import type { Pedido, RascunhoLaudo, SituacaoMoradia } from './tipos';
 
 const CHAVE_PEDIDOS = 'pedidos';
@@ -119,7 +120,7 @@ let sincronizando = false;
 
 /** Envia todos os pedidos pendentes. Retorna quantos foram enviados. */
 export async function sincronizarFila(): Promise<number> {
-  if (sincronizando || !navigator.onLine) return 0;
+  if (sincronizando || !estaOnline()) return 0;
   sincronizando = true;
   let enviados = 0;
   try {
@@ -131,6 +132,25 @@ export async function sincronizarFila(): Promise<number> {
     sincronizando = false;
   }
   return enviados;
+}
+
+export async function atualizarStatusPedidos(): Promise<number> {
+  if (!estaOnline()) return 0;
+  const enviados = lerPedidos().filter((p) => p.estado === 'enviado' && !p.exemplo && p.protocolo);
+  if (enviados.length === 0) return 0;
+  const remotos = await consultarPedidos(enviados.map((p) => p.protocolo));
+  if (remotos.length === 0) return 0;
+
+  let atualizados = 0;
+  for (const r of remotos) {
+    const local = enviados.find((p) => p.protocolo === r.protocolo);
+    if (!local) continue;
+    if (local.etapa !== r.etapa || (r.etapaDesde && local.etapaDesde !== r.etapaDesde)) {
+      atualizarPedido(local.id, { etapa: r.etapa, etapaDesde: r.etapaDesde ?? local.etapaDesde });
+      atualizados++;
+    }
+  }
+  return atualizados;
 }
 
 export function pendentes(lista: Pedido[]): Pedido[] {

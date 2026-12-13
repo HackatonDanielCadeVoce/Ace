@@ -36,7 +36,7 @@ export default defineConfig({
       },
       workbox: {
         // App shell completo (inclui o código do mapa e a fonte) fica salvo na instalação.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,ttf}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [

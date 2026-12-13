@@ -4,8 +4,8 @@ DECLARE
     papel text := 'dc_public_test_' || replace(gen_random_uuid()::text,'-','');
     negado boolean := false;
 BEGIN
-    IF (SELECT count(*) FROM information_schema.tables WHERE table_schema='dc' AND table_type='BASE TABLE')<>69 THEN
-        RAISE EXCEPTION 'Esperadas 69 tabelas, incluindo credenciais e remessas';
+    IF (SELECT count(*) FROM information_schema.tables WHERE table_schema='dc' AND table_type='BASE TABLE')<>70 THEN
+        RAISE EXCEPTION 'Esperadas 70 tabelas, incluindo credenciais e remessas';
     END IF;
     IF NOT EXISTS(SELECT 1 FROM pg_extension WHERE extname='postgis') THEN RAISE EXCEPTION 'PostGIS ausente'; END IF;
     IF EXISTS(SELECT 1 FROM dc.perfil_permissao pp JOIN dc.perfil_acesso p ON p.id=pp.perfil_id

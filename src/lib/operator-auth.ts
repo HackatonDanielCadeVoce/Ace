@@ -3,11 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 
-import {
-  auth,
-  DEMO_OPERATOR_SUBJECT,
-  demoLoginEnabled,
-} from "@/auth";
+import { auth } from "@/auth";
 import { withReadOnlyTransaction } from "@/lib/db-transaction";
 
 export type InternalArea =
@@ -62,29 +58,8 @@ const areaPermissions: Record<InternalArea, readonly string[]> = {
   protocols: ["ocorrencia.ler", "protocolo.gerenciar"],
 };
 
-const simulatedOperator: Operator = {
-  id: "00000000-0000-0000-0000-000000000001",
-  organizationId: "00000000-0000-0000-0000-000000000000",
-  organizationName: "Ambiente de simulação",
-  name: "Operador de demonstração",
-  permissionCodes: [
-    "ocorrencia.ler",
-    "protocolo.gerenciar",
-    "alerta.publicar",
-    "estoque.gerenciar",
-    "entrega.gerenciar",
-  ],
-  profileNames: ["Simulação local"],
-  simulation: true,
-  subject: DEMO_OPERATOR_SUBJECT,
-};
-
 export const getOperatorContext = cache(
   async (): Promise<OperatorContext> => {
-    if (demoLoginEnabled) {
-      return { kind: "operator", operator: simulatedOperator };
-    }
-
     const session = await auth();
     const subject = session?.user?.subject;
 

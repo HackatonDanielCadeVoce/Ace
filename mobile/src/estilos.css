@@ -1510,7 +1510,7 @@ img {
 
 .link-botao {
   align-self: flex-start;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0;
   border: 0;
   background: none;
@@ -1550,33 +1550,508 @@ img {
   color: var(--texto-2);
 }
 
-.previsao dl {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px 8px;
-  font-variant-numeric: tabular-nums;
+.previsao {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--branco);
 }
-.previsao dl > div {
+.previsao__topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.previsao__cabecalho {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+}
+.previsao__titulo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.previsao__titulo {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.previsao__selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: var(--raio-chip);
+  background: var(--superficie);
+  color: var(--texto-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.previsao__selo--real {
+  background: var(--fase-depois-bg);
+  color: var(--sucesso);
+}
+.previsao__acoes-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.previsao__local {
+  min-height: 48px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: var(--raio-chip);
+  border: 1px solid var(--borda);
+  background: var(--azul-100);
+  color: var(--azul-900);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+.previsao__local svg {
+  flex-shrink: 0;
+  color: var(--azul-700);
+}
+.previsao__local-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 170px;
+}
+.previsao__trocar {
+  color: var(--azul-700);
+  font-weight: 700;
+  text-decoration: underline;
+  flex-shrink: 0;
+}
+.previsao__atualizar {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  background: var(--branco);
+  color: var(--azul-700);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.previsao__atualizar:hover {
+  background: var(--azul-100);
+}
+.girando {
+  animation: girar 0.9s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.previsao__painel-local {
+  padding: 12px;
+  border-radius: var(--raio);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.previsao__form-cep {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.previsao__cep-input {
+  min-width: 0;
+}
+.previsao__local-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.previsao__hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: var(--raio);
+  background: var(--azul-100);
+  border: 1px solid var(--borda);
+}
+.previsao__simbolo {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--raio);
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.previsao__hero-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.previsao__temp-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+.previsao__temp {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--azul-900);
+}
+.previsao__unidade-temp {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--azul-700);
+  margin-left: 2px;
+}
+.previsao__condicao {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--tinta);
+  line-height: 1.25;
+}
+.previsao__sensacao {
+  font-size: 14px;
+  color: var(--texto-2);
+  line-height: 1.3;
+}
+.previsao__metricas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 8px;
+  padding: 10px 12px;
+  border-radius: var(--raio);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  font-variant-numeric: tabular-nums;
+}
+.previsao__metricas > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 @supports (grid-template-rows: subgrid) {
-  .previsao dl > div {
+  .previsao__metricas > div {
     display: grid;
     grid-row: span 2;
     grid-template-rows: subgrid;
   }
 }
-.previsao dt {
-  font-size: 15px;
+.previsao__metricas dt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--texto-2);
-  line-height: 1.3;
+  line-height: 1.25;
 }
-.previsao dd {
-  font-size: 18px;
+.previsao__metricas dt svg {
+  flex-shrink: 0;
+  color: var(--azul-700);
+}
+.previsao__metricas dd {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--tinta);
+  line-height: 1.25;
+}
+.previsao__uni {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+.previsao__rajada {
+  margin-top: -4px;
+}
+.previsao__unidades {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.previsao__seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--raio-chip);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  gap: 2px;
+}
+.previsao__seg-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--raio-chip);
+  background: transparent;
+  color: var(--texto-2);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+.previsao__seg-btn[aria-pressed='true'] {
+  background: var(--azul-700);
+  color: var(--branco);
+}
+.previsao__dias {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.previsao__dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border-radius: var(--raio);
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  min-width: 0;
+}
+.previsao__dia-nome {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tinta);
+}
+.previsao__dia-temps {
+  font-size: 14px;
+  color: var(--texto-2);
+}
+.previsao__dia-temps strong {
+  color: var(--tinta);
+}
+.previsao__dia-chuva {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--azul-700);
+}
+
+/* Botão oficial gov.br (GovBR-DS br-sign-in) */
+.btn-govbr {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 20px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.btn-govbr--primario {
+  background: #1351b4;
+  border: 2px solid #1351b4;
+  color: #ffffff;
+}
+.btn-govbr--primario:hover {
+  background: #0c326f;
+  border-color: #0c326f;
+  color: #ffffff;
+}
+.btn-govbr--primario:active {
+  background: #071d41;
+  border-color: #071d41;
+}
+.btn-govbr--secundario {
+  background: #ffffff;
+  border: 2px solid #1351b4;
+  color: #1351b4;
+}
+.btn-govbr--secundario:hover {
+  background: #edf3fb;
+  color: #0c326f;
+  border-color: #0c326f;
+}
+.btn-govbr[disabled] {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.govbr-logo {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.govbr-atalho {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Tirinhas educativas da Defesa Civil */
+.tirinhas {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tirinhas__topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tirinhas__topo svg {
+  flex-shrink: 0;
+  color: var(--azul-700);
+  margin-top: 2px;
+}
+.tirinhas__abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tirinhas__aba {
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: var(--raio-botao);
+  border: 2px solid var(--borda-forte);
+  background: var(--branco);
+  color: var(--tinta);
+  font-size: 15px;
+  font-weight: 600;
+}
+.tirinhas__aba[aria-pressed='true'] {
+  border-color: var(--azul-700);
+  background: var(--azul-700);
+  color: var(--branco);
+}
+.tirinha {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tirinha img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--raio);
+  border: 1px solid var(--borda);
+  background: #ffffff;
+}
+.tirinhas__subtitulo {
+  font-size: 17px;
   font-weight: 700;
   line-height: 1.3;
+}
+
+/* Cartão SMS 40199 e notificações */
+.sms-caixa {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sms-caixa__cab {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.sms-caixa__cab svg {
+  flex-shrink: 0;
+  color: var(--azul-700);
+  margin-top: 2px;
+}
+
+/* Seletor de aparência (Claro / Escuro / Alto contraste) */
+.tema-caixa {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tema-caixa__cab {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tema-caixa__titulo {
+  font-size: 16px;
+  font-weight: 700;
+}
+.tema-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tema-btn {
+  flex: 1 1 92px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: var(--raio-botao);
+  border: 2px solid var(--borda-forte);
+  background: var(--branco);
+  color: var(--tinta);
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.tema-btn[aria-pressed='true'] {
+  border-color: var(--azul-700);
+  background: var(--azul-100);
+  color: var(--azul-900);
+}
+
+/* Campo de CEP com botão de busca no Laudo */
+.campo-cep-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.campo-cep-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+}
+.campo-cep-btn {
+  margin-top: 30px;
+  white-space: nowrap;
+}
+@media (max-width: 359px) {
+  .campo-cep-linha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .campo-cep-btn {
+    margin-top: 0;
+    justify-self: flex-start;
+  }
+  .previsao__form-cep {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .capacidade {
@@ -1680,8 +2155,8 @@ img {
   flex: 1;
 }
 .aviso button {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   border: 0;
   border-radius: var(--raio-botao);
@@ -1744,8 +2219,245 @@ img {
 .ajustes-simulacao { padding-top: 16px; padding-bottom: 16px; }
 .ajustes-simulacao form, .ajustes-simulacao fieldset { display: grid; gap: 16px; }
 .ajustes-simulacao fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.ajuste-simulacao { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 12px; border: 1px solid var(--borda); border-radius: 8px; background: white; }
+.ajuste-simulacao { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 12px; border: 1px solid var(--borda); border-radius: 8px; background: var(--branco); }
 .ajuste-simulacao label { font-weight: 600; }
 .ajuste-simulacao output { font-weight: 700; color: var(--azul-700); white-space: nowrap; }
 .ajuste-simulacao input[type="range"] { grid-column: 1 / -1; width: 100%; min-height: 48px; margin: 0; padding: 0; accent-color: var(--azul-700); }
 .ajuste-simulacao-limites { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 14px; }
+
+/* ---------- Modo escuro (OLED) e Alto contraste (design.md §§ 4 e 8) ---------- */
+
+:root[data-tema='escuro'] {
+  color-scheme: dark;
+  --azul-900: #081a33;
+  --azul-700: #1b65c2;
+  --azul-100: #13253d;
+  --azul-texto-claro: #dbeafe;
+  --tinta: #f1f5f9;
+  --texto-2: #cbd5e1;
+  --texto-3: #94a3b8;
+  --borda-forte: #64748b;
+  --borda: #233247;
+  --superficie: #000000;
+  --branco: #0d1624;
+  --fase-durante-fg: #fdba74;
+  --fase-durante-bg: #3b1c07;
+  --fase-depois-fg: #86efac;
+  --fase-depois-bg: #0f2f1e;
+  --sucesso: #15803d;
+  --erro: #b91c1c;
+  --pendente: #334155;
+}
+
+:root[data-tema='escuro'] body {
+  background: #02050a;
+}
+
+:root[data-tema='escuro'] a,
+:root[data-tema='escuro'] .link-botao,
+:root[data-tema='escuro'] .previsao__trocar,
+:root[data-tema='escuro'] .previsao__dia-chuva,
+:root[data-tema='escuro'] .previsao__unidade-temp,
+:root[data-tema='escuro'] .previsao__metricas dt svg,
+:root[data-tema='escuro'] .previsao__local svg,
+:root[data-tema='escuro'] .previsao__atualizar,
+:root[data-tema='escuro'] .lista-acoes__icone,
+:root[data-tema='escuro'] .tirinhas__topo svg,
+:root[data-tema='escuro'] .sms-caixa__cab svg,
+:root[data-tema='escuro'] .nav-inferior a[aria-current='page'],
+:root[data-tema='escuro'] .cartao-alerta__acao,
+:root[data-tema='escuro'] .ajuste-simulacao output,
+:root[data-tema='escuro'] .mapa-ajustes summary {
+  color: #7cc4ff;
+}
+
+:root[data-tema='escuro'] .cab,
+:root[data-tema='escuro'] .cab__voltar,
+:root[data-tema='escuro'] .cab__ligar,
+:root[data-tema='escuro'] .btn,
+:root[data-tema='escuro'] .btn:hover,
+:root[data-tema='escuro'] .camada[aria-pressed='true'],
+:root[data-tema='escuro'] .previsao__seg-btn[aria-pressed='true'],
+:root[data-tema='escuro'] .tirinhas__aba[aria-pressed='true'],
+:root[data-tema='escuro'] .ligar__icone,
+:root[data-tema='escuro'] .aviso,
+:root[data-tema='escuro'] .aviso button,
+:root[data-tema='escuro'] .conexao,
+:root[data-tema='escuro'] .icone-circulo,
+:root[data-tema='escuro'] .linha-tempo__ponto--feito,
+:root[data-tema='escuro'] .foto__remover {
+  color: #ffffff;
+}
+
+:root[data-tema='escuro'] .btn--sec,
+:root[data-tema='escuro'] .camada {
+  background: #0d1624;
+  color: #7cc4ff;
+  border-color: #7cc4ff;
+}
+
+:root[data-tema='escuro'] .btn--sec:hover {
+  background: #13253d;
+  color: #dbeafe;
+}
+
+:root[data-tema='escuro'] .ligar,
+:root[data-tema='escuro'] .previsao__temp,
+:root[data-tema='escuro'] .previsao__local,
+:root[data-tema='escuro'] .tema-btn[aria-pressed='true'],
+:root[data-tema='escuro'] .aviso-info,
+:root[data-tema='escuro'] .passos__num,
+:root[data-tema='escuro'] .mapa-cenario-controle,
+:root[data-tema='escuro'] .mapa-cenario-selecao,
+:root[data-tema='escuro'] .mapa-area-ativa,
+:root[data-tema='escuro'] .mapa-cenario-contexto,
+:root[data-tema='escuro'] .mapa-cenario-resumo dd {
+  color: #e2e8f0;
+}
+
+:root[data-tema='escuro'] .aviso-info--neutro {
+  background: #13253d;
+  color: #f1f5f9;
+}
+
+:root[data-tema='escuro'] .previsao__selo--real,
+:root[data-tema='escuro'] .chip--sucesso,
+:root[data-tema='escuro'] .vagas {
+  color: #86efac;
+}
+
+:root[data-tema='escuro'] .vagas--poucas,
+:root[data-tema='escuro'] .chip--alto {
+  color: #fdba74;
+}
+
+:root[data-tema='escuro'] .chip--info {
+  background: #13253d;
+  color: #7cc4ff;
+}
+
+:root[data-tema='escuro'] .chip--pendente {
+  background: #1e293b;
+  color: #e2e8f0;
+}
+
+:root[data-tema='escuro'] .campo__erro {
+  color: #fca5a5;
+}
+
+:root[data-tema='escuro'] .foto-abrigo {
+  background: #13253d;
+  color: #dbeafe;
+}
+
+:root[data-tema='escuro'] .btn-govbr--secundario {
+  background: #ffffff;
+  color: #1351b4;
+}
+
+/* Alto contraste */
+:root[data-tema='alto-contraste'] {
+  color-scheme: dark;
+  --azul-900: #000000;
+  --azul-700: #f7c948;
+  --azul-100: #111111;
+  --azul-texto-claro: #ffffff;
+  --tinta: #ffffff;
+  --texto-2: #ffffff;
+  --texto-3: #ffffff;
+  --borda-forte: #ffffff;
+  --borda: #ffffff;
+  --superficie: #000000;
+  --branco: #000000;
+  --fase-durante-fg: #f7c948;
+  --fase-durante-bg: #000000;
+  --fase-depois-fg: #6ee7b7;
+  --fase-depois-bg: #000000;
+  --sucesso: #6ee7b7;
+  --erro: #ff6b6b;
+  --pendente: #222222;
+}
+
+:root[data-tema='alto-contraste'] body {
+  background: #000000;
+}
+
+:root[data-tema='alto-contraste'] .cab {
+  border-bottom: 2px solid #ffffff;
+}
+
+:root[data-tema='alto-contraste'] a,
+:root[data-tema='alto-contraste'] .link-botao,
+:root[data-tema='alto-contraste'] .previsao__trocar,
+:root[data-tema='alto-contraste'] .previsao__dia-chuva,
+:root[data-tema='alto-contraste'] .cartao-alerta__acao,
+:root[data-tema='alto-contraste'] .nav-inferior a[aria-current='page'] {
+  color: #7dd3fc;
+}
+
+:root[data-tema='alto-contraste'] .btn,
+:root[data-tema='alto-contraste'] .camada[aria-pressed='true'],
+:root[data-tema='alto-contraste'] .previsao__seg-btn[aria-pressed='true'],
+:root[data-tema='alto-contraste'] .tirinhas__aba[aria-pressed='true'],
+:root[data-tema='alto-contraste'] .tema-btn[aria-pressed='true'] {
+  background: #f7c948;
+  color: #000000;
+  border-color: #f7c948;
+}
+
+:root[data-tema='alto-contraste'] .btn--sec,
+:root[data-tema='alto-contraste'] .camada,
+:root[data-tema='alto-contraste'] .tema-btn,
+:root[data-tema='alto-contraste'] .tirinhas__aba {
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+
+:root[data-tema='alto-contraste'] .cab,
+:root[data-tema='alto-contraste'] .cab__voltar,
+:root[data-tema='alto-contraste'] .cab__ligar,
+:root[data-tema='alto-contraste'] .ligar,
+:root[data-tema='alto-contraste'] .previsao__temp,
+:root[data-tema='alto-contraste'] .previsao__unidade-temp,
+:root[data-tema='alto-contraste'] .previsao__local,
+:root[data-tema='alto-contraste'] .previsao__atualizar,
+:root[data-tema='alto-contraste'] .previsao__seg-btn,
+:root[data-tema='alto-contraste'] .aviso,
+:root[data-tema='alto-contraste'] .aviso button,
+:root[data-tema='alto-contraste'] .aviso-info,
+:root[data-tema='alto-contraste'] .mapa-cenario-controle,
+:root[data-tema='alto-contraste'] .mapa-cenario-selecao,
+:root[data-tema='alto-contraste'] .mapa-area-ativa,
+:root[data-tema='alto-contraste'] .mapa-cenario-contexto,
+:root[data-tema='alto-contraste'] .mapa-cenario-resumo dd,
+:root[data-tema='alto-contraste'] .mapa .leaflet-control-zoom a {
+  color: #ffffff;
+}
+
+:root[data-tema='alto-contraste'] .cab__ligar,
+:root[data-tema='alto-contraste'] .cartao,
+:root[data-tema='alto-contraste'] .campo__entrada,
+:root[data-tema='alto-contraste'] .nav-inferior,
+:root[data-tema='alto-contraste'] .barra-acoes {
+  border-color: #ffffff;
+}
+
+:root[data-tema='alto-contraste'] .ligar__icone,
+:root[data-tema='alto-contraste'] .icone-circulo,
+:root[data-tema='alto-contraste'] .passos__num {
+  background: #f7c948;
+  color: #000000;
+}
+
+:root[data-tema='alto-contraste'] .btn-govbr--primario {
+  background: #f7c948;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+:root[data-tema='alto-contraste'] .btn-govbr--secundario {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+}

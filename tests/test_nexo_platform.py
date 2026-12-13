@@ -319,6 +319,44 @@ class TestNexoFastAPIAndWorkflow(unittest.TestCase):
         self.assertGreater(app_body["created_batches_count"], 0)
         self.assertEqual(app_body["created_missions_count"], len(plan["vehicle_plans"]))
 
+    def test_mobile_simulation_and_pg_fallback(self) -> None:
+        health = self.client.get("/api/health").json()
+        self.assertFalse(health["postgres_connected"])
+        self.assertEqual(health["shelters_source"], "sqlite")
+        self.assertIsNone(health["postgres_counts"])
+
+        sim_resp = self.client.post(
+            "/api/engine/simulate-mobile",
+            json={"water": 1.4, "rain": 80, "wind": 45, "horizon": 24},
+        )
+        self.assertEqual(sim_resp.status_code, 200)
+        self.assertEqual(sim_resp.headers.get("x-nexo-engine"), "fastapi-in-memory")
+        self.assertEqual(sim_resp.headers.get("x-nexo-shelters-source"), "sqlite")
+        sim_body = sim_resp.json()
+        self.assertEqual(
+            set(sim_body.keys()),
+            {"parametros", "resumo", "mancha", "areas", "vias", "isoladas"},
+        )
+        self.assertGreater(len(sim_body["areas"]), 0)
+        self.assertGreater(len(sim_body["vias"]), 0)
+
+        invalid_resp = self.client.post(
+            "/api/engine/simulate-mobile",
+            json={"water": 9.9, "rain": 80, "wind": 45, "horizon": 24},
+        )
+        self.assertEqual(invalid_resp.status_code, 422)
+
+        with tempfile.TemporaryDirectory() as tmp_pg:
+            pg_app = create_app(
+                db_path=pathlib.Path(tmp_pg) / "pg_fallback.db",
+                database_url="postgresql://nexus_app:invalid@127.0.0.1:59999/nao_existe",
+            )
+            pg_client = TestClient(pg_app)
+            pg_health = pg_client.get("/api/health").json()
+            self.assertFalse(pg_health["postgres_connected"])
+            self.assertEqual(pg_health["shelters_source"], "sqlite_seed_fallback")
+            self.assertEqual(pg_health["shelters"], 8)
+
 
 if __name__ == "__main__":
     unittest.main()

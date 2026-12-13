@@ -1,12 +1,26 @@
-import { Camera, Check, ChevronRight, CircleAlert, CloudOff, MapPin, User, X } from 'lucide-preact';
+import { Capacitor } from '@capacitor/core';
+import { Camera, Check, ChevronRight, CircleAlert, CloudOff, MapPin, Search, X } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { gravar } from '../armazenamento';
+import { gravar, useOnline } from '../armazenamento';
 import { avisar } from '../components/Avisos';
+import { LogoGovBr } from '../components/BotaoGovBr';
 import { Campo } from '../components/Campo';
 import { CabecalhoSimples, CabecalhoVoltar } from '../components/Estrutura';
-import { erroCep, erroCpf, erroNome, erroTelefone, mascaraCep, mascaraCpf, mascaraTelefone } from '../lib/formato';
-import { comprimirFoto } from '../lib/fotos';
+import { buscarCep, buscarEnderecoPorCoordenadas } from '../lib/cep';
+import {
+  erroCep,
+  erroCpf,
+  erroNome,
+  erroTelefone,
+  mascaraCep,
+  mascaraCpf,
+  mascaraTelefone,
+  soDigitos,
+} from '../lib/formato';
+import { capturarFotoNativa, comprimirFoto } from '../lib/fotos';
 import { obterLocalizacao } from '../lib/localizacao';
+import { vibrarLeve } from '../lib/nativo';
+import { estaOnline, SemConexao } from '../lib/rede';
 import { criarPedido, lerRascunho, salvarRascunho, TEXTO_SITUACAO, usePedidos, useRascunho } from '../pedidos';
 import { href, navegar, type Rota } from '../rotas';
 import { useConsentimento, useUsuario } from '../sessao';
@@ -62,7 +76,12 @@ export function LaudoSituacao() {
   const usuario = useUsuario();
   const [tentou, setTentou] = useState(false);
   const [buscando, setBuscando] = useState(false);
+  const [buscandoCep, setBuscandoCep] = useState(false);
   const [statusLocal, setStatusLocal] = useState('');
+  const [statusCep, setStatusCep] = useState('');
+  const ultimoCepConsultado = useRef('');
+  const ultimoLogradouroAuto = useRef('');
+  const ultimoBairroAuto = useRef('');
 
   const temLocal = r.endereco.lat !== undefined;
   const erros = {
@@ -83,6 +102,75 @@ export function LaudoSituacao() {
     navegar('/laudo/2');
   }
 
+  async function consultarCep(valorCep: string, forcar = false) {
+    const digitos = soDigitos(valorCep);
+    if (digitos.length !== 8) {
+      if (forcar) setStatusCep('Digite os 8 números do CEP para buscar o endereço.');
+      return;
+    }
+    if (!forcar && ultimoCepConsultado.current === digitos) return;
+    ultimoCepConsultado.current = digitos;
+    setBuscandoCep(true);
+    setStatusCep('Buscando endereço pelo CEP…');
+    try {
+      const end = await buscarCep(digitos);
+      const rascunhoAtual = lerRascunho();
+      // Se a pessoa apagou ou mudou o CEP enquanto buscava, ignora resposta antiga.
+      if (soDigitos(rascunhoAtual.endereco.cep) !== digitos) return;
+
+      alterar((x) => {
+        const logAtual = x.endereco.logradouro.trim();
+        const bairroAtual = x.endereco.bairro.trim();
+        const podePreencherLogradouro =
+          Boolean(end.logradouro) && (!logAtual || logAtual === ultimoLogradouroAuto.current);
+        const podePreencherBairro =
+          Boolean(end.bairro) && (!bairroAtual || bairroAtual === ultimoBairroAuto.current);
+
+        if (podePreencherLogradouro) ultimoLogradouroAuto.current = end.logradouro;
+        if (podePreencherBairro) ultimoBairroAuto.current = end.bairro;
+
+        return {
+          ...x,
+          endereco: {
+            ...x.endereco,
+            cep: end.cep,
+            logradouro: podePreencherLogradouro ? end.logradouro : x.endereco.logradouro,
+            bairro: podePreencherBairro ? end.bairro : x.endereco.bairro,
+            lat: x.endereco.precisaoMetros !== undefined ? x.endereco.lat : (end.lat ?? x.endereco.lat),
+            lng: x.endereco.precisaoMetros !== undefined ? x.endereco.lng : (end.lng ?? x.endereco.lng),
+          },
+        };
+      });
+
+      const partes = [end.logradouro, end.bairro, end.cidade && `${end.cidade}/${end.uf}`].filter(Boolean);
+      setStatusCep(
+        end.logradouro
+          ? `CEP encontrado: ${partes.join(' · ')}. Acrescente o número da casa.`
+          : `CEP de ${end.cidade}/${end.uf}. Digite a rua e o número da casa.`,
+      );
+    } catch (e) {
+      setStatusCep(
+        e instanceof SemConexao
+          ? 'Sem internet para buscar o CEP. Preencha a rua e o bairro manualmente.'
+          : (e as Error).message,
+      );
+    } finally {
+      setBuscandoCep(false);
+    }
+  }
+
+  function aoMudarCep(valor: string) {
+    const mascarado = mascaraCep(valor);
+    alterar((x) => ({ ...x, endereco: { ...x.endereco, cep: mascarado } }));
+    const digitos = soDigitos(mascarado);
+    if (digitos.length === 8) {
+      consultarCep(mascarado);
+    } else {
+      ultimoCepConsultado.current = '';
+      if (statusCep) setStatusCep('');
+    }
+  }
+
   async function usarLocalizacao() {
     setBuscando(true);
     setStatusLocal('Buscando sua localização…');
@@ -90,7 +178,37 @@ export function LaudoSituacao() {
       const p = await obterLocalizacao();
       alterar((x) => ({ ...x, endereco: { ...x.endereco, lat: p.lat, lng: p.lng, precisaoMetros: p.precisao } }));
       gravar('posicao', p);
-      setStatusLocal(`Localização registrada, com precisão de cerca de ${p.precisao} metros.`);
+      let msg = `Localização registrada, com precisão de cerca de ${p.precisao} metros.`;
+
+      if (estaOnline()) {
+        const end = await buscarEnderecoPorCoordenadas(p.lat, p.lng);
+        if (end) {
+          alterar((x) => {
+            const logAtual = x.endereco.logradouro.trim();
+            const bairroAtual = x.endereco.bairro.trim();
+            const cepAtual = soDigitos(x.endereco.cep);
+            const podeLog = Boolean(end.logradouro) && (!logAtual || logAtual === ultimoLogradouroAuto.current);
+            const podeBairro = Boolean(end.bairro) && (!bairroAtual || bairroAtual === ultimoBairroAuto.current);
+            const podeCep = Boolean(end.cep) && cepAtual.length === 0;
+            if (podeLog) ultimoLogradouroAuto.current = end.logradouro;
+            if (podeBairro) ultimoBairroAuto.current = end.bairro;
+            return {
+              ...x,
+              endereco: {
+                ...x.endereco,
+                cep: podeCep ? end.cep : x.endereco.cep,
+                logradouro: podeLog ? end.logradouro : x.endereco.logradouro,
+                bairro: podeBairro ? end.bairro : x.endereco.bairro,
+              },
+            };
+          });
+          if (end.logradouro) {
+            msg += ` Endereço aproximado: ${end.logradouro}${end.bairro ? `, ${end.bairro}` : ''}. Confira o número.`;
+          }
+        }
+      }
+      vibrarLeve('leve');
+      setStatusLocal(msg);
     } catch (e) {
       setStatusLocal((e as Error).message);
     } finally {
@@ -120,7 +238,7 @@ export function LaudoSituacao() {
             href={href('/entrar?volta=/laudo/1')}
             style={{ textDecoration: 'none', alignItems: 'center', gap: '12px' }}
           >
-            <User size={22} aria-hidden="true" />
+            <LogoGovBr variante="colorido" altura={18} />
             <span style={{ flex: 1, lineHeight: 1.4 }}>
               <strong>Entre com gov.br</strong> e seus dados já vêm preenchidos.
             </span>
@@ -157,16 +275,34 @@ export function LaudoSituacao() {
         </fieldset>
 
         <div class="secao" style={{ gap: '14px' }}>
-          <Campo
-            id="cep"
-            rotulo="CEP da moradia"
-            valor={r.endereco.cep}
-            erro={mostrar('cep')}
-            inputMode="numeric"
-            autoComplete="postal-code"
-            placeholder="00000-000"
-            aoMudar={(v) => alterar((x) => ({ ...x, endereco: { ...x.endereco, cep: mascaraCep(v) } }))}
-          />
+          <div class="campo-cep-grupo">
+            <div class="campo-cep-linha">
+              <Campo
+                id="cep"
+                rotulo="CEP da moradia"
+                valor={r.endereco.cep}
+                erro={mostrar('cep')}
+                inputMode="numeric"
+                autoComplete="postal-code"
+                placeholder="00000-000"
+                aoMudar={aoMudarCep}
+              />
+              <button
+                type="button"
+                class="btn btn--sec btn--medio campo-cep-btn"
+                onClick={() => consultarCep(r.endereco.cep, true)}
+                disabled={buscandoCep}
+              >
+                <Search size={18} aria-hidden="true" />
+                {buscandoCep ? 'Buscando…' : 'Buscar CEP'}
+              </button>
+            </div>
+            {statusCep && (
+              <p class="legenda-texto" role="status">
+                {statusCep}
+              </p>
+            )}
+          </div>
           <button type="button" class="btn btn--sec btn--medio btn--auto" onClick={usarLocalizacao} disabled={buscando}>
             <MapPin size={20} aria-hidden="true" />
             {temLocal ? 'Atualizar minha localização' : 'Usar minha localização'}
@@ -251,6 +387,31 @@ export function LaudoDados() {
     if (arquivoRef.current) arquivoRef.current.value = '';
   }
 
+  async function adicionarFotoNativa() {
+    if (lerRascunho().fotos.length >= MAX_FOTOS) return;
+    setStatusFotos('Abrindo câmera ou galeria…');
+    try {
+      const nova = await capturarFotoNativa();
+      if (!nova) {
+        setStatusFotos('');
+        return;
+      }
+      alterar((x) => ({ ...x, fotos: [...x.fotos, nova].slice(0, MAX_FOTOS) }));
+      const total = lerRascunho().fotos.length;
+      setStatusFotos(`${total} ${total === 1 ? 'foto adicionada' : 'fotos adicionadas'}.`);
+    } catch (e) {
+      setStatusFotos((e as Error).message);
+    }
+  }
+
+  function clicarAdicionarFoto() {
+    if (Capacitor.isNativePlatform()) {
+      adicionarFotoNativa();
+    } else {
+      arquivoRef.current?.click();
+    }
+  }
+
   function removerFoto(i: number) {
     alterar((x) => ({ ...x, fotos: x.fotos.filter((_, j) => j !== i) }));
     setStatusFotos(`Foto ${i + 1} removida.`);
@@ -324,7 +485,7 @@ export function LaudoDados() {
                   type="button"
                   class="foto foto--adicionar"
                   style={{ width: '100%' }}
-                  onClick={() => arquivoRef.current?.click()}
+                  onClick={clicarAdicionarFoto}
                 >
                   <Camera size={24} aria-hidden="true" />
                   Adicionar
@@ -357,6 +518,7 @@ export function LaudoDados() {
 /** A07 · Pedir laudo · 3 de 3: revisão, declaração e envio. */
 export function LaudoRevisar() {
   const r = useRascunho();
+  const online = useOnline();
   const [tentou, setTentou] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
@@ -378,6 +540,7 @@ export function LaudoRevisar() {
     setEnviando(true);
     try {
       const p = await criarPedido(lerRascunho());
+      vibrarLeve('sucesso');
       navegar(`/laudo/enviado?id=${p.id}`, true);
     } finally {
       setEnviando(false);
@@ -447,7 +610,7 @@ export function LaudoRevisar() {
             </p>
           )}
         </div>
-        {!navigator.onLine && (
+        {!online && (
           <p class="aviso-info aviso-info--neutro">
             <CloudOff size={20} aria-hidden="true" />
             <span>

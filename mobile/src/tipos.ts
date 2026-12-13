@@ -34,9 +34,68 @@ export interface ItemPrevisao {
   valor: string;
 }
 
+export type CondicaoClima =
+  | 'limpo'
+  | 'parcialmente_nublado'
+  | 'nublado'
+  | 'neblina'
+  | 'garoa'
+  | 'chuva_fraca'
+  | 'chuva'
+  | 'chuva_forte'
+  | 'tempestade'
+  | 'granizo'
+  | 'neve';
+
+export type UnidadeTemp = 'C' | 'F';
+export type UnidadeVento = 'kmh' | 'ms' | 'mph';
+
+export interface UnidadesClima {
+  temp: UnidadeTemp;
+  vento: UnidadeVento;
+}
+
+export interface LocalClima {
+  nome: string;
+  cep?: string;
+  lat: number;
+  lng: number;
+  origem: 'padrao' | 'cep' | 'gps';
+}
+
+export interface ClimaAtual {
+  temperaturaC: number;
+  sensacaoC: number;
+  umidadePct: number;
+  ventoKmh: number;
+  rajadaKmh: number;
+  chuvaMm: number;
+  codigoWmo: number;
+  condicao: CondicaoClima;
+  descricao: string;
+  ehDia: boolean;
+}
+
+export interface DiaPrevisao {
+  data: string;
+  rotulo: string;
+  condicao: CondicaoClima;
+  descricao: string;
+  tempMinC: number;
+  tempMaxC: number;
+  chuvaMm: number;
+  probChuvaPct: number;
+  ventoMaxKmh: number;
+  rajadaMaxKmh: number;
+}
+
 export interface Previsao {
   atualizadoEm: string;
   itens: ItemPrevisao[];
+  local?: LocalClima;
+  fonte?: 'open-meteo' | 'exemplo';
+  atual?: ClimaAtual;
+  dias?: DiaPrevisao[];
 }
 
 export interface Abrigo {

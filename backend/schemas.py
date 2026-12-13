@@ -18,6 +18,13 @@ class SimulationRequest(BaseModel):
     live_meteo: dict[str, float] | None = None
 
 
+class MobileSimulationRequest(BaseModel):
+    water: float = Field(1.2, ge=0.0, le=3.5)
+    rain: float = Field(85.0, ge=0.0, le=350.0)
+    wind: float = Field(45.0, ge=0.0, le=140.0)
+    horizon: int = Field(24, ge=0, le=72)
+
+
 class AlertCreate(BaseModel):
     phase: Literal["antes", "durante"] = "antes"
     severity: Literal["atencao", "alerta", "emergencia"] = "alerta"

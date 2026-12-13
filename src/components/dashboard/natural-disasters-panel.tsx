@@ -1,25 +1,24 @@
-import type { dashboardDemo } from "@/data/dashboard-demo";
 import Link from "next/link";
+import type {
+  DashboardAlertSummary,
+  DashboardRecoveryMetric,
+  DashboardRecoverySummary,
+} from "@/lib/dashboard-summary";
 
 import { DashboardIcon } from "./icon";
 import {
-  DashboardButton,
   DashboardCard,
   DashboardSectionHeading,
-  DisabledLink,
   ProgressBar,
   StatusBadge,
 } from "./ui";
 
-type Recovery = (typeof dashboardDemo.recovery)["metrics"][number];
-type ActiveAlert = typeof dashboardDemo.activeAlert;
-
 interface NaturalDisastersPanelProps {
-  activeAlert: ActiveAlert;
-  recovery: typeof dashboardDemo.recovery;
+  activeAlert: DashboardAlertSummary | null;
+  recovery: DashboardRecoverySummary;
 }
 
-function RecoveryProgress({ metric }: { metric: Recovery }) {
+function RecoveryProgress({ metric }: { metric: DashboardRecoveryMetric }) {
   return (
     <div className="recovery-metric">
       <div className="recovery-metric-label">
@@ -51,23 +50,38 @@ export function NaturalDisastersPanel({
         title="Desastres naturais"
       />
 
-      <article aria-label="Alerta severo demonstrativo" className="active-alert">
-        <div className="active-alert-label">
-          <DashboardIcon name="alert-severe" size={20} />
-          <strong>Alerta severo</strong>
-        </div>
-        <p>
-          <strong>{activeAlert.title}</strong>
-          <span> · {activeAlert.area} · {activeAlert.validUntil}</span>
-        </p>
-        <DashboardButton
-          disabled
-          title="A atualização de alertas estará disponível em uma próxima etapa"
-          variant="alert-update"
-        >
-          Atualizar alerta
-        </DashboardButton>
-      </article>
+      {activeAlert ? (
+        <article aria-label={activeAlert.severityLabel} className="active-alert">
+          <div className="active-alert-label">
+            <DashboardIcon name={activeAlert.icon} size={20} />
+            <strong>{activeAlert.severityLabel}</strong>
+          </div>
+          <p>
+            <strong>{activeAlert.title}</strong>
+            <span> · {activeAlert.area} · {activeAlert.validUntil}</span>
+          </p>
+          <Link
+            className="dashboard-button dashboard-button-alert-update"
+            href="/alertas/novo"
+          >
+            Atualizar alerta
+          </Link>
+        </article>
+      ) : (
+        <article aria-label="Status dos alertas" className="active-alert active-alert--empty">
+          <div className="active-alert-label">
+            <DashboardIcon name="alert-info" size={20} />
+            <strong>Sem alerta ativo</strong>
+          </div>
+          <p>Nenhum alerta público publicado dentro do prazo de validade.</p>
+          <Link
+            className="dashboard-button dashboard-button-secondary"
+            href="/alertas/novo"
+          >
+            Publicar alerta
+          </Link>
+        </article>
+      )}
 
       <section aria-labelledby="recovery-title" className="recovery-card">
         <DashboardSectionHeading
@@ -81,8 +95,12 @@ export function NaturalDisastersPanel({
           <RecoveryProgress key={metric.label} metric={metric} />
         ))}
         <div className="recovery-links">
-          <DisabledLink>Coordenar entregas</DisabledLink>
-          <DisabledLink>Ver mapeamento de danos</DisabledLink>
+          <Link className="dashboard-disabled-link" href="/entregas-recursos">
+            Coordenar entregas
+          </Link>
+          <Link className="dashboard-disabled-link" href="/mapeamento-danos">
+            Ver mapeamento de danos
+          </Link>
         </div>
       </section>
     </DashboardCard>

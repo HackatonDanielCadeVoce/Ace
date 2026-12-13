@@ -10,12 +10,13 @@ Expõe:
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from prediction_engine import TerritorialOrchestrator
@@ -23,6 +24,7 @@ from prediction_engine.impact.logistics_ai import run_ai_logistics_plan
 from prediction_engine.models.live_forecast import fetch_live_pelotas_forecast
 
 from .db import DEFAULT_DB_PATH, MunicipalDB, utc_now
+from .pg_bridge import PostgresBridge
 from .schemas import (
     AILogisticsApproveRequest,
     AILogisticsPlanRequest,
@@ -34,6 +36,7 @@ from .schemas import (
     LogisticsOptimizeRequest,
     MissionCreate,
     MissionUpdate,
+    MobileSimulationRequest,
     OfflineSyncPayload,
     ReportCreate,
     ReportUpdate,
@@ -45,8 +48,15 @@ ROOT = Path(__file__).resolve().parent.parent
 DASH_DIR = ROOT / "dashboard"
 
 
-def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
+def create_app(db_path: Path | str = DEFAULT_DB_PATH, database_url: str | None = None) -> FastAPI:
     db = MunicipalDB(db_path=db_path)
+    if database_url is not None:
+        pg_url: str | None = database_url
+    elif Path(db_path) == DEFAULT_DB_PATH:
+        pg_url = os.environ.get("DATABASE_URL")
+    else:
+        pg_url = None
+    pg_bridge = PostgresBridge.from_url(pg_url)
     orchestrator = TerritorialOrchestrator(db.bundle["sgb_sectors"]["items"])
 
     app = FastAPI(
@@ -69,10 +79,22 @@ def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     )
 
     app.state.db = db
+    app.state.pg_bridge = pg_bridge
     app.state.orchestrator = orchestrator
+
+    def get_shelters_with_source() -> tuple[list[dict[str, Any]], str]:
+        if pg_bridge is not None:
+            rows = pg_bridge.list_shelters()
+            if rows:
+                return rows, "postgres"
+            return db.list_shelters(), "sqlite_seed_fallback"
+        return db.list_shelters(), "sqlite"
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:
+        shelters, shelters_source = get_shelters_with_source()
+        pg_status = pg_bridge.health() if pg_bridge is not None else None
+        pg_connected = bool(pg_status and pg_status.get("connected"))
         return {
             "status": "ok",
             "timestamp": utc_now(),
@@ -80,14 +102,17 @@ def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             "engine_version": "0.2.0-experimental",
             "sgb_sectors": len(db.bundle["sgb_sectors"]["items"]),
             "atlas_events": len(db.bundle["events"]),
-            "shelters": len(db.list_shelters()),
+            "shelters": len(shelters),
+            "shelters_source": shelters_source,
+            "postgres_connected": pg_connected,
+            "postgres_counts": pg_status.get("counts") if pg_connected and pg_status else None,
             "paid_apis_used": False,
         }
 
     @app.get("/api/bootstrap")
     def bootstrap() -> dict[str, Any]:
-        """Retorna snapshot completo (dados reais + estado operacional do SQLite + simulação padrão)."""
-        shelters = db.list_shelters()
+        """Retorna snapshot completo (dados reais + estado operacional do banco + simulação padrão)."""
+        shelters, _ = get_shelters_with_source()
         reports = db.list_reports()
         sim_default = orchestrator.run(
             hazard_mode="compound",
@@ -128,6 +153,7 @@ def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
 
     @app.post("/api/engine/simulate")
     def simulate(req: SimulationRequest) -> dict[str, Any]:
+        shelters, _ = get_shelters_with_source()
         return orchestrator.run(
             hazard_mode=req.hazard_mode,
             water_level_rel_m=req.water_level_rel_m,
@@ -136,9 +162,73 @@ def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             balance_90d_mm=req.balance_90d_mm,
             horizon_hours=req.horizon_hours,
             n_scenarios=req.n_scenarios,
-            shelters=db.list_shelters(),
+            shelters=shelters,
             blocked_reports=db.list_reports(),
             live_meteo=req.live_meteo,
+        )
+
+    @app.post("/api/engine/simulate-mobile")
+    def simulate_mobile(req: MobileSimulationRequest) -> JSONResponse:
+        shelters, shelters_source = get_shelters_with_source()
+        result = orchestrator.run(
+            hazard_mode="compound",
+            water_level_rel_m=req.water,
+            rain_24h_mm=req.rain,
+            wind_sse_kmh=req.wind,
+            horizon_hours=req.horizon,
+            n_scenarios=60,
+            shelters=shelters,
+            blocked_reports=[],
+        )
+        flood = result["models"]["connected_flood"]
+        if flood["dem_source"] == "Grade paramétrica fallback":
+            raise HTTPException(status_code=503, detail="Grade altimétrica real indisponível")
+        output = {
+            "parametros": {
+                "hazard_mode": "compound",
+                "water_level_rel_m": req.water,
+                "rain_24h_mm": req.rain,
+                "wind_sse_kmh": req.wind,
+                "balance_90d_mm": -40,
+                "horizon_hours": req.horizon,
+                "n_scenarios": 60,
+            },
+            "resumo": {
+                "expostos_p10": result["uncertainty"]["total_exposed_p10"],
+                "expostos_p50": result["uncertainty"]["total_exposed_p50"],
+                "expostos_p90": result["uncertainty"]["total_exposed_p90"],
+                "area_km2": flood["flooded_area_km2"],
+                "profundidade_max_m": flood["max_simulated_depth_m"],
+            },
+            "mancha": flood["plume"],
+            "areas": [
+                {
+                    "id": item["territory_id"],
+                    "frequencia": item["hazard"]["scenario_inundation_frequency"],
+                    "expostos": item["exposure"]["population"],
+                    "profundidade_m": item["hazard"]["estimated_depth_m"] or 0,
+                    "isolada": item["impact"]["is_isolated"],
+                }
+                for item in result["sectors"]
+            ],
+            "vias": [
+                {
+                    "id": edge["id"],
+                    "nome": edge["name"],
+                    "situacao": edge["status"],
+                    "coords": edge["coords"],
+                }
+                for edge in result["mobility_graph"]["edges"]
+            ],
+            "isoladas": [item["name"] for item in result["mobility_graph"]["isolated_communities"]],
+        }
+        return JSONResponse(
+            content=output,
+            headers={
+                "Cache-Control": "no-store",
+                "X-Nexo-Engine": "fastapi-in-memory",
+                "X-Nexo-Shelters-Source": shelters_source,
+            },
         )
 
     # ---------------- ALERTAS & CANAIS WHATSAPP / SMS ----------------
@@ -199,7 +289,8 @@ def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     # ---------------- ABRIGOS ----------------
     @app.get("/api/shelters")
     def list_shelters() -> list[dict[str, Any]]:
-        return db.list_shelters()
+        shelters, _ = get_shelters_with_source()
+        return shelters
 
     @app.patch("/api/shelters/{shelter_id}")
     def update_shelter(shelter_id: int, req: ShelterUpdate) -> dict[str, Any]:
@@ -211,6 +302,7 @@ def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     # ---------------- LOGÍSTICA & RASTREABILIDADE ----------------
     @app.post("/api/logistics/optimize")
     def optimize_logistics(req: LogisticsOptimizeRequest) -> dict[str, Any]:
+        shelters, _ = get_shelters_with_source()
         sim = orchestrator.run(
             hazard_mode=req.hazard_mode,
             water_level_rel_m=req.water_level_rel_m,
@@ -218,7 +310,7 @@ def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             wind_sse_kmh=req.wind_sse_kmh,
             horizon_hours=req.horizon_hours,
             n_scenarios=40,
-            shelters=db.list_shelters(),
+            shelters=shelters,
             blocked_reports=db.list_reports(),
         )
         return {
@@ -229,7 +321,7 @@ def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
 
     @app.post("/api/logistics/ai-plan")
     def ai_logistics_plan(req: AILogisticsPlanRequest) -> dict[str, Any]:
-        shelters = db.list_shelters()
+        shelters, _ = get_shelters_with_source()
         reports = db.list_reports()
         damages = db.list_damages()
         sim = orchestrator.run(

@@ -1,11 +1,11 @@
 import { Check, CloudOff, FileText, Plus, RefreshCw } from 'lucide-preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { useOnline } from '../armazenamento';
 import { avisar } from '../components/Avisos';
 import { CabecalhoSimples, NavInferior } from '../components/Estrutura';
 import { linkWhatsApp } from '../config';
 import { dia, diaHora } from '../lib/formato';
-import { sincronizarFila, usePedidos } from '../pedidos';
+import { atualizarStatusPedidos, sincronizarFila, usePedidos } from '../pedidos';
 import { href } from '../rotas';
 import type { EtapaPedido, Pedido } from '../tipos';
 import { avisarSemNumero } from './Relatar';
@@ -14,14 +14,49 @@ import { EntregaPorCodigo } from './Remessa';
 /** A09 · Meus pedidos: linha do tempo do pedido atual e pedidos anteriores (lidos do aparelho). */
 export function MeusPedidos() {
   const pedidos = usePedidos();
+  const online = useOnline();
+  const [atualizando, setAtualizando] = useState(false);
   const atuais = pedidos.filter((p) => p.etapa !== 'concluido');
   const anteriores = pedidos.filter((p) => p.etapa === 'concluido');
+
+  useEffect(() => {
+    if (online) {
+      atualizarStatusPedidos().catch(() => {});
+    }
+  }, [online]);
+
+  async function atualizarAgora() {
+    setAtualizando(true);
+    const enviados = await sincronizarFila();
+    const atualizados = await atualizarStatusPedidos();
+    setAtualizando(false);
+    if (enviados > 0 || atualizados > 0) {
+      avisar('Andamento dos pedidos atualizado.');
+    } else if (!online) {
+      avisar('Sem internet agora. Mostrando o último andamento salvo.');
+    } else {
+      avisar('Nenhuma nova atualização nos pedidos até o momento.');
+    }
+  }
 
   return (
     <div class="tela tela--cinza">
       <CabecalhoSimples titulo="Meus pedidos" />
       <main id="conteudo" class="conteudo conteudo--compacto">
         <EntregaPorCodigo cidadao />
+        {pedidos.some((p) => !p.exemplo) && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              class="btn btn--sec btn--medio btn--auto"
+              onClick={atualizarAgora}
+              disabled={atualizando || !online}
+            >
+              <RefreshCw size={18} aria-hidden="true" class={atualizando ? 'girando' : undefined} />
+              {atualizando ? 'Atualizando…' : 'Atualizar andamento'}
+            </button>
+          </div>
+        )}
         {atuais.length === 0 && (
           <section class="cartao vazio">
             <FileText size={32} aria-hidden="true" />

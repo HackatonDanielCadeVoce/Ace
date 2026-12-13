@@ -11,6 +11,7 @@ interface WhatsAppReportTableProps {
   onSelect: (reportId: string) => void;
   reports: readonly WhatsAppReport[];
   selectedId?: string;
+  simulated?: boolean;
 }
 
 const headings: Record<ReportFilter, string> = {
@@ -32,6 +33,7 @@ export function WhatsAppReportTable({
   onSelect,
   reports,
   selectedId,
+  simulated = true,
 }: WhatsAppReportTableProps) {
   return (
     <section
@@ -41,12 +43,14 @@ export function WhatsAppReportTable({
       <div className="dashboard-card-heading">
         <h2 id="whatsapp-report-list-title">{headings[activeFilter]}</h2>
         <span className="report-sample-count">
-          {reports.length} exemplos
+          {simulated ? `${reports.length} exemplos` : `${reports.length} registros`}
         </span>
       </div>
       {reports.length === 0 ? (
         <p className="report-empty-state">
-          Não há exemplos demonstrativos nesta categoria.
+          {simulated
+            ? "Não há exemplos demonstrativos nesta categoria."
+            : "Nenhum relato registrado nesta categoria."}
         </p>
       ) : (
         <div className="whatsapp-report-table-scroll">

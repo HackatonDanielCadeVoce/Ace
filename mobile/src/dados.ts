@@ -5,7 +5,7 @@
 import { buscarAbrigos, buscarAlertas, buscarMapa, buscarPrevisao } from './api';
 import { gravar, ler, useSalvo } from './armazenamento';
 import { ABRIGOS_EXEMPLO, ALERTA_EXEMPLO, MAPA_EXEMPLO, PREVISAO_EXEMPLO } from './dados/exemplo';
-import type { Abrigo, Alerta, DadosMapa, Previsao } from './tipos';
+import type { Abrigo, Alerta, DadosMapa, LocalClima, Previsao } from './tipos';
 
 export interface Cache<T> {
   dados: T;
@@ -48,12 +48,17 @@ async function atualizarUm<T>(chave: string, buscar: () => Promise<T>): Promise<
   }
 }
 
+/** Atualiza somente a previsão do clima para o local escolhido. */
+export async function atualizarPrevisao(local?: LocalClima): Promise<boolean> {
+  return atualizarUm(CHAVES.previsao, () => buscarPrevisao(local));
+}
+
 /** Atualiza tudo em paralelo. Retorna true se ao menos uma fonte respondeu. */
 export async function atualizarDados(): Promise<boolean> {
   const r = await Promise.all([
     atualizarUm(CHAVES.alertas, buscarAlertas),
     atualizarUm(CHAVES.abrigos, buscarAbrigos),
-    atualizarUm(CHAVES.previsao, buscarPrevisao),
+    atualizarUm(CHAVES.previsao, () => buscarPrevisao()),
     atualizarUm(CHAVES.mapa, buscarMapa),
   ]);
   return r.some(Boolean);

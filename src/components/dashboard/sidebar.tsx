@@ -85,12 +85,6 @@ export function DashboardSidebar({
         <strong>NEXO</strong>
         <span>Defesa Civil de Pelotas</span>
       </Link>
-      {operator.simulation && (
-        <p className="dashboard-simulation-notice" role="status">
-          Modo de simulação
-        </p>
-      )}
-
       <nav aria-label="Menu do sistema" className="dashboard-nav">
         {sections.map((section) => {
           const visibleItems = section.items.filter((item) =>
@@ -143,11 +137,9 @@ export function DashboardSidebar({
         <Link className="community-link" href="/comunidade">
           Portal da comunidade
         </Link>
-        {!operator.simulation && (
-          <form action={endSession} className="dashboard-sign-out">
-            <button type="submit">Encerrar sessão</button>
-          </form>
-        )}
+        <form action={endSession} className="dashboard-sign-out">
+          <button type="submit">Encerrar sessão</button>
+        </form>
       </div>
     </aside>
   );

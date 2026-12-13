@@ -37,7 +37,7 @@ body { background: #e9ebf0; }
 .tempo-proximas li span { font-size: 13px; }
 .tempo-aviso { background: #fff8dc; color: #70520b; padding: 10px; border-radius: 8px; font-size: 13px; }
 .tela { border-top-color: #1b1b23; }
-.cab { position: relative; background: #f2f2f2; color: var(--tinta); border-top: 6px solid #1b1b23; border-bottom: 1px solid var(--borda); }
+.cab { position: relative; background: #f2f2f2; color: var(--tinta); border-top: 0; border-bottom: 1px solid var(--borda); box-shadow: inset 0 6px 0 #1b1b23; }
 .cab__linha { min-height: 76px; padding-block: 12px; }
 .cab__marca { flex-direction: row; align-items: center; gap: 12px; min-width: 0; }
 .cab__logo-municipal { width: 110px; height: 34px; object-fit: contain; flex-shrink: 0; }
@@ -87,3 +87,68 @@ input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea {
 .remessa-timeline li { padding: 0 0 18px 12px; }
 .remessa-timeline time { font-size: 14px; color: var(--tinta-suave, #56627a); }
 .remessa-mobile button { white-space: normal; }
+
+/* Preserva Modo Escuro (OLED) e Alto Contraste sobre a identidade municipal */
+:root[data-tema='escuro'] {
+  color-scheme: dark;
+  --azul-900: #081a33;
+  --azul-700: #1b65c2;
+  --azul-100: #13253d;
+  --azul-texto-claro: #dbeafe;
+  --tinta: #f1f5f9;
+  --texto-2: #cbd5e1;
+  --texto-3: #94a3b8;
+  --borda-forte: #64748b;
+  --borda: #233247;
+  --superficie: #000000;
+  --branco: #0d1624;
+}
+:root[data-tema='escuro'] body { background: #02050a; color: var(--tinta); }
+:root[data-tema='escuro'] .cab { background: var(--azul-900); color: var(--tinta); border-bottom-color: var(--borda); box-shadow: inset 0 6px 0 var(--azul-700); }
+:root[data-tema='escuro'] .cab__logo-municipal { background: #ffffff; padding: 3px 6px; border-radius: 6px; }
+:root[data-tema='escuro'] .cab__identidade { border-left-color: var(--borda); }
+:root[data-tema='escuro'] .cab__voltar,
+:root[data-tema='escuro'] .cab__voltar:hover,
+:root[data-tema='escuro'] .tempo-atualizar,
+:root[data-tema='escuro'] .tempo-proximas summary { color: #93c5fd; }
+:root[data-tema='escuro'] .cab__ligar { background: var(--azul-700); color: #ffffff; }
+:root[data-tema='escuro'] .previsao dl,
+:root[data-tema='escuro'] .ajuste-simulacao,
+:root[data-tema='escuro'] .tempo-atualizar { background: var(--azul-100); border-color: var(--borda); }
+:root[data-tema='escuro'] .mapa-ajustes { background: var(--branco); }
+:root[data-tema='escuro'] .mapa-cenario-contexto { background: var(--azul-100); color: #bfdbfe; }
+:root[data-tema='escuro'] .nav-inferior { box-shadow: none; background: var(--branco); border-top: 1px solid var(--borda); }
+:root[data-tema='escuro'] .nav-inferior a[aria-current='page'] { background: var(--azul-100); color: #93c5fd; }
+:root[data-tema='escuro'] .cartao { box-shadow: none; }
+
+:root[data-tema='alto-contraste'] {
+  color-scheme: dark;
+  --azul-900: #000000;
+  --azul-700: #f7c948;
+  --azul-100: #111111;
+  --azul-texto-claro: #ffffff;
+  --tinta: #ffffff;
+  --texto-2: #ffffff;
+  --texto-3: #ffffff;
+  --borda-forte: #ffffff;
+  --borda: #ffffff;
+  --superficie: #000000;
+  --branco: #000000;
+}
+:root[data-tema='alto-contraste'] body { background: #000000; color: #ffffff; }
+:root[data-tema='alto-contraste'] .cab { background: #000000; color: #ffffff; border-bottom: 2px solid #ffffff; box-shadow: inset 0 6px 0 #f7c948; }
+:root[data-tema='alto-contraste'] .cab__logo-municipal { background: #ffffff; padding: 3px 6px; border-radius: 6px; }
+:root[data-tema='alto-contraste'] .cab__identidade { border-left-color: #ffffff; }
+:root[data-tema='alto-contraste'] .cab__voltar,
+:root[data-tema='alto-contraste'] .cab__voltar:hover { color: #7dd3fc; }
+:root[data-tema='alto-contraste'] .cab__ligar,
+:root[data-tema='alto-contraste'] .cab__ligar:hover { background: #f7c948; color: #000000; border: 2px solid #ffffff; }
+:root[data-tema='alto-contraste'] .previsao dl,
+:root[data-tema='alto-contraste'] .ajuste-simulacao,
+:root[data-tema='alto-contraste'] .mapa-ajustes,
+:root[data-tema='alto-contraste'] .mapa-cenario-contexto { background: #000000; color: #ffffff; border-color: #ffffff; }
+:root[data-tema='alto-contraste'] .camada[aria-pressed='true'] { background: #f7c948; border-color: #ffffff; color: #000000; }
+:root[data-tema='alto-contraste'] .nav-inferior { box-shadow: none; background: #000000; border-top: 2px solid #ffffff; }
+:root[data-tema='alto-contraste'] .nav-inferior a[aria-current='page'] { background: #111111; color: #f7c948; border-top: 3px solid #f7c948; }
+:root[data-tema='alto-contraste'] .cartao { box-shadow: none; border: 2px solid #ffffff; }
+:root[data-tema='alto-contraste'] .titulo-secao::before { background: #f7c948; }

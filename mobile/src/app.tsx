@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { avisar, Avisos } from './components/Avisos';
 import { atualizarDados } from './dados';
-import { sincronizarFila } from './pedidos';
+import { iniciarIntegracaoNativa } from './lib/nativo';
+import { aoMudarConexao, iniciarMonitorConexao } from './lib/rede';
+import { iniciarTema } from './lib/tema';
+import { atualizarStatusPedidos, sincronizarFila } from './pedidos';
 import { useRota } from './rotas';
 import { Alerta } from './screens/Alerta';
 import { CadUnico, Entrar } from './screens/Conta';
@@ -33,17 +36,26 @@ export function App() {
 
   // Atualiza os dados e envia a fila ao abrir e sempre que a internet voltar.
   useEffect(() => {
+    iniciarTema();
+    iniciarMonitorConexao();
     const sincronizar = async () => {
       await atualizarDados();
       const n = await sincronizarFila();
+      await atualizarStatusPedidos();
       if (n > 0)
         avisar(
           n === 1 ? 'A internet voltou. Seu pedido foi enviado.' : `A internet voltou. ${n} pedidos foram enviados.`,
         );
     };
+    const pararNativo = iniciarIntegracaoNativa(sincronizar);
     sincronizar();
-    window.addEventListener('online', sincronizar);
-    return () => window.removeEventListener('online', sincronizar);
+    const pararRede = aoMudarConexao((online) => {
+      if (online) sincronizar();
+    });
+    return () => {
+      pararNativo();
+      pararRede();
+    };
   }, []);
 
   // Mantém os avisos abaixo do cabeçalho, inclusive com a faixa de conexão aberta.
