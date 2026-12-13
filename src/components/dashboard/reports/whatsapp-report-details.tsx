@@ -319,9 +319,10 @@ export function WhatsAppReportDetails({
       </dl>
 
       {report.description && (
-        <p className="report-details-meta">
-          <strong>Relato registrado:</strong> {report.description}
-        </p>
+        <div className="report-description-box">
+          <strong>Relato registrado</strong>
+          <p>{report.description}</p>
+        </div>
       )}
 
       <div className="report-cadunico">
@@ -436,6 +437,7 @@ export function WhatsAppReportDetails({
 
       <div className="report-detail-actions">
         <DashboardButton
+          className="report-detail-link"
           disabled={!actionsEnabled || !capabilities.canViewFullData || busy}
           onClick={() => {
             setActionError("");
