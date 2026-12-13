@@ -20,7 +20,7 @@ import { gravar, useOnline, useSalvo } from '../armazenamento';
 import { avisar } from '../components/Avisos';
 import { CabecalhoSimples, NavInferior } from '../components/Estrutura';
 import { POSICAO_PADRAO } from '../config';
-import { atualizarDados, useAbrigos, useMapa, usePrevisao } from '../dados';
+import { atualizarVentoPelotas, useAbrigos, useMapa, useVentoPelotas } from '../dados';
 import { PREVISAO_EXEMPLO } from '../dados/exemplo';
 import type { LenteMapa } from '../dados/mapaPelotas';
 import {
@@ -31,15 +31,14 @@ import {
   useUnidadesClima,
   ventoEmpurraLagoa,
 } from '../lib/clima';
-import { distancia, hora, kmEntre } from '../lib/formato';
+import { diaHora, distancia, hora, kmEntre } from '../lib/formato';
 import { obterLocalizacao, type Posicao } from '../lib/localizacao';
 import { href, navegar, type Rota } from '../rotas';
 import type { UnidadeVento } from '../tipos';
-import type { BaseMapa, Modo, SelecaoRisco } from './MapaLeaflet';
+import type { BaseMapa, FiltroRisco, Modo, SelecaoRisco } from './MapaLeaflet';
 import { PadroesMapa } from './PadroesMapa';
 
 type PropsMapa = Parameters<typeof import('./MapaLeaflet').MapaLeaflet>[0];
-type FiltroRisco = 'todos' | 'muito_alto' | 'alto';
 
 const MODOS: { id: Modo; rotulo: string; Icone: typeof House }[] = [
   { id: 'setores', rotulo: 'Áreas de risco', Icone: Layers },
@@ -53,6 +52,8 @@ const UNIDADES_VENTO: { id: UnidadeVento; rotulo: string; desc: string }[] = [
   { id: 'mph', rotulo: 'mph', desc: 'Milhas por hora' },
 ];
 
+const VALIDADE_VENTO_MS = 45 * 60 * 1000;
+
 function formatarHoraCurta(iso: string): string {
   const m = /T(\d{2}):(\d{2})/.exec(iso);
   if (m) return `${m[1]}h`;
@@ -63,7 +64,7 @@ function formatarHoraCurta(iso: string): string {
 export function Mapa({ rota }: { rota: Rota }) {
   const abrigos = useAbrigos();
   const mapa = useMapa();
-  const previsao = usePrevisao();
+  const ventoPelotas = useVentoPelotas();
   const online = useOnline();
   const unidades = useUnidadesClima();
   const posicao = useSalvo<Posicao>('posicao', POSICAO_PADRAO);
@@ -93,25 +94,39 @@ export function Mapa({ rota }: { rota: Rota }) {
     setSelecao({ id, tipo });
   }, []);
 
-  function focarMapa() {
-    const el = document.getElementById('mapa-pelotas');
-    el?.focus({ preventScroll: true });
-    el?.scrollIntoView({ block: 'nearest' });
+  function focarElemento(id: string) {
+    requestAnimationFrame(() => {
+      const el = document.getElementById(id);
+      el?.scrollIntoView({ block: 'nearest' });
+      el?.focus({ preventScroll: true });
+    });
   }
 
   function mostrarSetor(id: string) {
     selecionarArea(id, 'setor');
-    focarMapa();
+    focarElemento('dossie-setor-titulo');
   }
 
   function mostrarAreaPublicada(id: string) {
     selecionarArea(id, 'area');
-    focarMapa();
+    focarElemento('dossie-area-titulo');
   }
 
   function limparSetor() {
     setSelecao(undefined);
-    focarMapa();
+    focarElemento('mapa-pelotas');
+  }
+
+  function trocarFiltroRisco(novo: FiltroRisco) {
+    setFiltroRisco(novo);
+    if (selecao?.tipo !== 'area' && selecao?.id && referencia) {
+      const item = referencia.setoresPelotas.find((s) => s.id === selecao.id);
+      const visivel =
+        novo === 'todos' ||
+        (novo === 'muito_alto' && item?.risk_level === 'Muito alto') ||
+        (novo === 'alto' && item?.risk_level === 'Alto');
+      if (!visivel) setSelecao(undefined);
+    }
   }
 
   const selecionarAbrigo = (id: string) => {
@@ -138,10 +153,14 @@ export function Mapa({ rota }: { rota: Rota }) {
 
   async function atualizarClimaMapa() {
     setAtualizandoVento(true);
-    const ok = await atualizarDados();
+    const ok = await atualizarVentoPelotas();
     setAtualizandoVento(false);
     if (!ok) {
-      avisar(online ? 'Não foi possível atualizar os dados agora.' : 'Sem internet. Mostrando o último registro salvo.');
+      avisar(
+        online
+          ? 'Não foi possível atualizar a previsão de vento de Pelotas agora.'
+          : 'Sem internet. Mostrando o último registro salvo para Pelotas.',
+      );
     }
   }
 
@@ -158,36 +177,62 @@ export function Mapa({ rota }: { rota: Rota }) {
   });
 
   const setorAtivo =
-    selecao?.tipo !== 'area' ? setoresTodos.find((setor) => setor.id === selecao?.id) : undefined;
+    selecao?.tipo !== 'area' ? setoresFiltrados.find((setor) => setor.id === selecao?.id) : undefined;
   const areaPublicadaAtiva =
     selecao?.tipo === 'area' ? mapa.dados.alagamento.find((a) => a.id === selecao?.id) : undefined;
 
   const abrigoDoSetor = setorAtivo
     ? (() => {
         const candidatos = abrigos.dados
-          .map((a) => ({ a, km: kmEntre({ lat: setorAtivo.centroid[0], lng: setorAtivo.centroid[1] }, a), livres: Math.max(0, a.capacidade - a.ocupadas) }))
+          .map((a) => ({
+            a,
+            km: kmEntre({ lat: setorAtivo.centroid[0], lng: setorAtivo.centroid[1] }, a),
+            livres: Math.max(0, a.capacidade - a.ocupadas),
+          }))
           .sort((x, y) => x.km - y.km);
         return candidatos.find((c) => c.a.aberto && c.livres > 0) ?? candidatos[0];
       })()
     : undefined;
 
-  const atualClima = previsao.dados.atual ?? PREVISAO_EXEMPLO.atual!;
+  const atualClima = ventoPelotas.dados.atual ?? PREVISAO_EXEMPLO.atual!;
   const ventoKmh = Math.round(atualClima.ventoKmh ?? 0);
   const rajadaKmh = Math.round(Math.max(atualClima.rajadaKmh ?? 0, ventoKmh));
-  const direcaoGraus = atualClima.direcaoVentoGraus ?? PREVISAO_EXEMPLO.atual!.direcaoVentoGraus ?? 225;
-  const rosa = rosaDosVentos(direcaoGraus);
+  const direcaoGraus =
+    typeof atualClima.direcaoVentoGraus === 'number' && Number.isFinite(atualClima.direcaoVentoGraus)
+      ? atualClima.direcaoVentoGraus
+      : undefined;
+
+  const ehExemploVento = ventoPelotas.dados.fonte !== 'open-meteo';
+  const atualizadoVentoMs = Date.parse(ventoPelotas.dados.atualizadoEm);
+  const frescoVento =
+    !ehExemploVento && Number.isFinite(atualizadoVentoMs) && Date.now() - atualizadoVentoMs <= VALIDADE_VENTO_MS;
+  const aoVivoVento = frescoVento && online;
+  const desatualizadoVento = !ehExemploVento && !aoVivoVento;
+
+  const rosa = direcaoGraus !== undefined ? rosaDosVentos(direcaoGraus) : null;
   const classifVento = classificarVento(ventoKmh, rajadaKmh);
-  const emTempoReal = previsao.dados.fonte === 'open-meteo' && online;
-  const impactoLagoa = ventoEmpurraLagoa(direcaoGraus, rajadaKmh);
-  const horasVento =
-    previsao.dados.fonte === 'open-meteo'
-      ? (previsao.dados.proximasHorasVento ?? [])
-      : (previsao.dados.proximasHorasVento ?? PREVISAO_EXEMPLO.proximasHorasVento ?? []);
+  const impactoLagoa =
+    !ehExemploVento && direcaoGraus !== undefined && ventoEmpurraLagoa(direcaoGraus, rajadaKmh);
+
+  const agoraLimiteMs = Date.now() - VALIDADE_VENTO_MS;
+  const horasVento = ehExemploVento
+    ? (ventoPelotas.dados.proximasHorasVento ?? PREVISAO_EXEMPLO.proximasHorasVento ?? [])
+    : (ventoPelotas.dados.proximasHorasVento ?? []).filter((h) => {
+        const ms = Date.parse(h.em);
+        return Number.isFinite(ms) && ms >= agoraLimiteMs;
+      });
   const picoRajadaHoras = horasVento.reduce((max, h) => Math.max(max, h.rajadaKmh), 0);
 
   const ventoFmt = formatarVento(ventoKmh, unidades.vento);
   const rajadaFmt = formatarVento(rajadaKmh, unidades.vento);
 
+  const anuncioSetor = setorAtivo
+    ? `Área selecionada: ${setorAtivo.short_name}, risco ${setorAtivo.risk_level.toLocaleLowerCase('pt-BR')}, lâmina típica de ${setorAtivo.typical_depth_cm} centímetros, ${setorAtivo.people_estimated.toLocaleString('pt-BR')} pessoas estimadas.`
+    : areaPublicadaAtiva
+      ? `Área selecionada: ${areaPublicadaAtiva.nome}, risco ${areaPublicadaAtiva.risco}.`
+      : '';
+
+  const mapaEhExemplo = mapa.dados.origem === 'exemplo';
   const metaMapa = modo === 'setores' ? 'Pelotas · SGB' : `Atualizado às ${hora(mapa.dados.atualizadoEm)}`;
 
   return (
@@ -236,6 +281,7 @@ export function Mapa({ rota }: { rota: Rota }) {
               modo={modo}
               base={base}
               lente={lente}
+              filtroRisco={filtroRisco}
               selecao={selecao}
               aoSelecionarSetor={selecionarArea}
               abrigos={abrigos.dados}
@@ -245,6 +291,7 @@ export function Mapa({ rota }: { rota: Rota }) {
               aoSelecionar={selecionarAbrigo}
               ventoDirecaoGraus={direcaoGraus}
               ventoRajadaKmh={rajadaKmh}
+              unidadeVento={unidades.vento}
             />
           ) : (
             <p class="mapa__carregando">
@@ -275,9 +322,9 @@ export function Mapa({ rota }: { rota: Rota }) {
                 <span class="mapa-resumo-card__sub">Atenção prioritária</span>
               </div>
               <div class="mapa-resumo-card">
-                <span class="mapa-resumo-card__rotulo">Em alerta ativo</span>
+                <span class="mapa-resumo-card__rotulo">{mapaEhExemplo ? 'Áreas de exemplo' : 'Áreas publicadas'}</span>
                 <strong class="mapa-resumo-card__valor num">{mapa.dados.alagamento.length}</strong>
-                <span class="mapa-resumo-card__sub">Defesa Civil agora</span>
+                <span class="mapa-resumo-card__sub">{mapaEhExemplo ? 'Modo offline' : 'Defesa Civil'}</span>
               </div>
             </div>
 
@@ -295,7 +342,7 @@ export function Mapa({ rota }: { rota: Rota }) {
               {mapa.dados.alagamento.length > 0 && (
                 <li>
                   <span class="amostra amostra--area-dc" aria-hidden="true" />
-                  Monitoramento ativo
+                  {mapaEhExemplo ? 'Área de exemplo (offline)' : 'Área publicada pela Defesa Civil'}
                 </li>
               )}
             </ul>
@@ -313,12 +360,16 @@ export function Mapa({ rota }: { rota: Rota }) {
                   type="button"
                   class="mapa-filtro-chip"
                   aria-pressed={filtroRisco === f.id}
-                  onClick={() => setFiltroRisco(f.id)}
+                  onClick={() => trocarFiltroRisco(f.id)}
                 >
                   {f.rotulo}
                 </button>
               ))}
             </div>
+
+            <p class="sr-only" role="status" aria-live="polite">
+              {anuncioSetor}
+            </p>
 
             {setorAtivo && (
               <section class="cartao setor-dossie" aria-label="Área de risco selecionada">
@@ -328,7 +379,9 @@ export function Mapa({ rota }: { rota: Rota }) {
                       <TriangleAlert size={14} aria-hidden="true" />
                       Risco {setorAtivo.risk_level.toLocaleLowerCase('pt-BR')}
                     </span>
-                    <h3>{setorAtivo.short_name}</h3>
+                    <h3 id="dossie-setor-titulo" tabIndex={-1}>
+                      {setorAtivo.short_name}
+                    </h3>
                     <span class="legenda-texto">
                       {setorAtivo.system} · Pico: {setorAtivo.peak_months}
                     </span>
@@ -396,15 +449,21 @@ export function Mapa({ rota }: { rota: Rota }) {
             )}
 
             {areaPublicadaAtiva && (
-              <section class="cartao setor-dossie" aria-label="Área em monitoramento selecionada">
+              <section class="cartao setor-dossie" aria-label="Área publicada selecionada">
                 <div class="setor-dossie__topo">
                   <div class="setor-dossie__titulos">
                     <span class={`chip ${areaPublicadaAtiva.risco === 'alto' ? 'chip--alto' : 'chip--medio'}`}>
                       <ShieldAlert size={14} aria-hidden="true" />
-                      Monitoramento ativo · Risco {areaPublicadaAtiva.risco}
+                      {mapaEhExemplo ? 'Exemplo offline' : 'Área publicada'} · Risco {areaPublicadaAtiva.risco}
                     </span>
-                    <h3>{areaPublicadaAtiva.nome}</h3>
-                    <span class="legenda-texto">Área publicada pela Defesa Civil de Pelotas</span>
+                    <h3 id="dossie-area-titulo" tabIndex={-1}>
+                      {areaPublicadaAtiva.nome}
+                    </h3>
+                    <span class="legenda-texto">
+                      {mapaEhExemplo
+                        ? 'Dados de demonstração exibidos sem conexão ao servidor'
+                        : 'Polígono publicado pela Defesa Civil de Pelotas'}
+                    </span>
                   </div>
                   <button type="button" class="setor-dossie__fechar" onClick={limparSetor} aria-label="Fechar área selecionada">
                     <X size={18} aria-hidden="true" />
@@ -412,7 +471,7 @@ export function Mapa({ rota }: { rota: Rota }) {
                 </div>
                 <div class="setor-dossie__acoes">
                   <a class="btn btn--medio" href={href('/alerta')}>
-                    Ver alertas e orientações
+                    Ver alertas ativos
                   </a>
                   <a class="btn btn--sec btn--medio" href={href('/mapa?modo=abrigos')}>
                     Abrigos abertos
@@ -472,7 +531,7 @@ export function Mapa({ rota }: { rota: Rota }) {
               <section class="cartao mapa-dc-bloco" aria-labelledby="t-monitoramento-dc">
                 <div class="mapa-dc-bloco__cab">
                   <h3 id="t-monitoramento-dc" class="titulo-secao">
-                    Monitoramento ativo agora
+                    {mapaEhExemplo ? 'Áreas de exemplo (sem conexão)' : 'Áreas publicadas pela Defesa Civil'}
                   </h3>
                   <span class="legenda-texto">Atualizado às {hora(mapa.dados.atualizadoEm)}</span>
                 </div>
@@ -491,7 +550,11 @@ export function Mapa({ rota }: { rota: Rota }) {
                           <span class="amostra amostra--area-dc" aria-hidden="true" />
                           <span class="lista-mapa__nome">
                             <strong>{area.nome}</strong>
-                            <span>Área de atenção publicada no boletim oficial</span>
+                            <span>
+                              {mapaEhExemplo
+                                ? 'Demonstração local sem conexão ao servidor'
+                                : 'Polígono de monitoramento publicado'}
+                            </span>
                           </span>
                           <span class={`chip ${area.risco === 'alto' ? 'chip--alto' : 'chip--medio'}`}>
                             Risco {area.risco}
@@ -529,12 +592,14 @@ export function Mapa({ rota }: { rota: Rota }) {
                   <span class="amostra amostra--vento" aria-hidden="true" />
                   Faixa de vento forte
                 </li>
-                <li>
-                  <span class="amostra amostra--vetor-vento" aria-hidden="true">
-                    ↑
-                  </span>
-                  Sentido do vento
-                </li>
+                {rosa && (
+                  <li>
+                    <span class="amostra amostra--vetor-vento" aria-hidden="true">
+                      ↑
+                    </span>
+                    Sentido do vento
+                  </li>
+                )}
               </>
             )}
           </ul>
@@ -542,7 +607,7 @@ export function Mapa({ rota }: { rota: Rota }) {
           <p class="sr-only" role="status">
             {modo === 'abrigos'
               ? `Mostrando ${listaAbrigos.length} abrigos abertos no mapa e na lista.`
-              : `Mostrando a condição do vento e a faixa de rajadas de Pelotas: ${classifVento.rotulo}, rajadas de ${rajadaFmt.textoAcessivel}.`}
+              : `Condição do vento para Pelotas: ${ehExemploVento ? 'cenário de demonstração' : classifVento.rotulo}, rajadas de ${rajadaFmt.textoAcessivel}.`}
           </p>
 
           {modo === 'abrigos' && (
@@ -556,53 +621,53 @@ export function Mapa({ rota }: { rota: Rota }) {
                     <p>Em emergência ou necessidade de acolhimento, ligue 199 (Defesa Civil) ou 193 (Bombeiros).</p>
                   </div>
                 ) : (
-                <ul class="lista-mapa" aria-label="Abrigos abertos">
-                  {listaAbrigos.map(({ a, km, livres }) => {
-                    const quaseLotado = livres > 0 && a.capacidade > 0 && a.ocupadas / a.capacidade >= 0.9;
-                    const atualizadoMs = Date.parse(a.ocupacaoAtualizadaEm);
-                    const desatualizado =
-                      Number.isFinite(atualizadoMs) && Date.now() - atualizadoMs > 2 * 60 * 60 * 1000;
-                    return (
-                      <li key={a.id}>
-                        <a
-                          id={`abrigo-${a.id}`}
-                          href={href(`/mapa?abrigo=${a.id}`)}
-                          class={`lista-mapa__item${a.id === selecionado ? ' lista-mapa__item--selecionado' : ''}`}
-                          aria-current={a.id === selecionado ? 'true' : undefined}
-                          style={{ color: 'var(--tinta)', textDecoration: 'none' }}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            selecionarAbrigo(a.id);
-                          }}
-                        >
-                          <House size={24} aria-hidden="true" style={{ color: 'var(--azul-700)', flexShrink: 0 }} />
-                          <span class="lista-mapa__nome">
-                            <strong>{a.nome}</strong>
-                            <span>{a.bairro}</span>
-                          </span>
-                          <span class="lista-mapa__dados">
-                            <span class="lista-mapa__dist">{distancia(km)}</span>
-                            <span class={`vagas${quaseLotado || livres === 0 ? ' vagas--poucas' : ''}`}>
-                              {livres === 0
-                                ? 'Lotado'
-                                : quaseLotado
-                                  ? `Quase lotado · ${livres} vagas`
-                                  : `${livres} vagas livres`}
+                  <ul class="lista-mapa" aria-label="Abrigos abertos">
+                    {listaAbrigos.map(({ a, km, livres }) => {
+                      const quaseLotado = livres > 0 && a.capacidade > 0 && a.ocupadas / a.capacidade >= 0.9;
+                      const atualizadoMs = Date.parse(a.ocupacaoAtualizadaEm);
+                      const desatualizado =
+                        Number.isFinite(atualizadoMs) && Date.now() - atualizadoMs > 2 * 60 * 60 * 1000;
+                      return (
+                        <li key={a.id}>
+                          <a
+                            id={`abrigo-${a.id}`}
+                            href={href(`/mapa?abrigo=${a.id}`)}
+                            class={`lista-mapa__item${a.id === selecionado ? ' lista-mapa__item--selecionado' : ''}`}
+                            aria-current={a.id === selecionado ? 'true' : undefined}
+                            style={{ color: 'var(--tinta)', textDecoration: 'none' }}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              selecionarAbrigo(a.id);
+                            }}
+                          >
+                            <House size={24} aria-hidden="true" style={{ color: 'var(--azul-700)', flexShrink: 0 }} />
+                            <span class="lista-mapa__nome">
+                              <strong>{a.nome}</strong>
+                              <span>{a.bairro}</span>
                             </span>
-                          </span>
-                        </a>
-                        {a.id === selecionado && (
-                          <DetalheAbrigo
-                            lat={a.lat}
-                            lng={a.lng}
-                            endereco={`${a.endereco} · ${a.bairro}`}
-                            desatualizado={desatualizado}
-                          />
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+                            <span class="lista-mapa__dados">
+                              <span class="lista-mapa__dist">{distancia(km)}</span>
+                              <span class={`vagas${quaseLotado || livres === 0 ? ' vagas--poucas' : ''}`}>
+                                {livres === 0
+                                  ? 'Lotado'
+                                  : quaseLotado
+                                    ? `Quase lotado · ${livres} vagas`
+                                    : `${livres} vagas livres`}
+                              </span>
+                            </span>
+                          </a>
+                          {a.id === selecionado && (
+                            <DetalheAbrigo
+                              lat={a.lat}
+                              lng={a.lng}
+                              endereco={`${a.endereco} · ${a.bairro}`}
+                              desatualizado={desatualizado}
+                            />
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
               </section>
               <p class="legenda-texto" style={{ marginTop: '4px' }}>
@@ -631,24 +696,31 @@ export function Mapa({ rota }: { rota: Rota }) {
                       Condição do vento
                     </h2>
                     <div class="vento-painel__meta">
-                      <span class={`previsao__selo${emTempoReal ? ' previsao__selo--real' : ''}`}>
-                        {emTempoReal ? <Wifi size={14} aria-hidden="true" /> : <CloudOff size={14} aria-hidden="true" />}
-                        {emTempoReal ? 'Tempo real' : 'Dados salvos'}
+                      <span class={`previsao__selo${aoVivoVento ? ' previsao__selo--real' : ''}`}>
+                        {aoVivoVento ? <Wifi size={14} aria-hidden="true" /> : <CloudOff size={14} aria-hidden="true" />}
+                        {aoVivoVento ? 'Tempo real' : ehExemploVento ? 'Demonstração' : 'Cache salvo'}
                       </span>
                       <span class="legenda-texto">
-                        {previsao.dados.local?.nome ?? 'Pelotas, RS'} · {hora(previsao.dados.atualizadoEm)}
+                        Pelotas, RS · {diaHora(ventoPelotas.dados.atualizadoEm)}
                       </span>
                     </div>
                   </div>
                   <div class="vento-painel__acoes">
-                    <span class={`chip ${classifVento.chipClass}`}>
-                      {classifVento.nivel === 'normal' ? (
+                    {ehExemploVento ? (
+                      <span class="chip chip--info">
                         <Wind size={14} aria-hidden="true" />
-                      ) : (
-                        <TriangleAlert size={14} aria-hidden="true" />
-                      )}
-                      {classifVento.rotulo}
-                    </span>
+                        Cenário de exemplo
+                      </span>
+                    ) : (
+                      <span class={`chip ${classifVento.chipClass}`}>
+                        {classifVento.nivel === 'normal' ? (
+                          <Wind size={14} aria-hidden="true" />
+                        ) : (
+                          <TriangleAlert size={14} aria-hidden="true" />
+                        )}
+                        {classifVento.rotulo}
+                      </span>
+                    )}
                     <button
                       type="button"
                       class="previsao__atualizar"
@@ -661,9 +733,29 @@ export function Mapa({ rota }: { rota: Rota }) {
                   </div>
                 </div>
 
+                {ehExemploVento && (
+                  <p class="aviso-info aviso-info--neutro">
+                    <CircleAlert size={18} aria-hidden="true" />
+                    <span>
+                      Valores de exemplo para demonstração (não são medições atuais). Toque em atualizar quando houver
+                      conexão para consultar o vento real de Pelotas.
+                    </span>
+                  </p>
+                )}
+
+                {desatualizadoVento && (
+                  <p class="aviso-info aviso-info--neutro">
+                    <CloudOff size={18} aria-hidden="true" />
+                    <span>
+                      Não foi possível confirmar o vento atual. Exibindo o registro salvo de{' '}
+                      <strong>{diaHora(ventoPelotas.dados.atualizadoEm)}</strong>.
+                    </span>
+                  </p>
+                )}
+
                 <dl class="vento-metricas">
                   <div>
-                    <dt>Vento agora</dt>
+                    <dt>Vento</dt>
                     <dd class="num">
                       <span aria-hidden="true">
                         {ventoFmt.valor} <span class="previsao__uni">{ventoFmt.unidade}</span>
@@ -688,19 +780,17 @@ export function Mapa({ rota }: { rota: Rota }) {
                       <Compass
                         size={18}
                         aria-hidden="true"
-                        style={{ transform: `rotate(${rosa.grausFluxo}deg)`, color: 'var(--azul-700)' }}
+                        style={rosa ? { transform: `rotate(${rosa.grausFluxo}deg)`, color: 'var(--azul-700)' } : { color: 'var(--texto-3)' }}
                       />
-                      <span>{rosa.sigla}</span>
+                      <span>{rosa ? rosa.sigla : '—'}</span>
                     </dd>
-                    <span>
-                      Vem de {rosa.nome.toLowerCase()}
-                    </span>
+                    <span>{rosa ? `Vem de ${rosa.nome.toLowerCase()}` : 'Direção indisponível'}</span>
                   </div>
                 </dl>
 
-                <p style={{ fontSize: '15px', lineHeight: 1.45 }}>{classifVento.resumo}</p>
+                {!ehExemploVento && <p style={{ fontSize: '15px', lineHeight: 1.45 }}>{classifVento.resumo}</p>}
 
-                {impactoLagoa && (
+                {impactoLagoa && rosa && (
                   <p class="aviso-info">
                     <Waves size={20} aria-hidden="true" />
                     <span>
@@ -739,7 +829,7 @@ export function Mapa({ rota }: { rota: Rota }) {
                       const vFmt = formatarVento(h.ventoKmh, unidades.vento);
                       const rFmt = formatarVento(h.rajadaKmh, unidades.vento);
                       const dir = rosaDosVentos(h.direcaoGraus);
-                      const ePico = picoRajadaHoras >= 35 && h.rajadaKmh === picoRajadaHoras;
+                      const ePico = !ehExemploVento && picoRajadaHoras >= 35 && h.rajadaKmh === picoRajadaHoras;
                       const larguraPct = Math.max(8, Math.min(100, Math.round(h.rajadaKmh)));
                       const nivelBarra =
                         h.rajadaKmh >= 90 ? 'extremo' : h.rajadaKmh >= 60 ? 'severo' : h.rajadaKmh >= 35 ? 'atencao' : 'normal';
@@ -773,7 +863,8 @@ export function Mapa({ rota }: { rota: Rota }) {
                   </ul>
                 ) : (
                   <p class="legenda-texto">
-                    Toque no botão de atualizar acima para carregar a evolução do vento para as próximas horas.
+                    As horas salvas anteriores já expiraram ou ainda não foram baixadas. Toque no botão de atualizar
+                    acima para carregar a previsão de vento de Pelotas.
                   </p>
                 )}
               </section>

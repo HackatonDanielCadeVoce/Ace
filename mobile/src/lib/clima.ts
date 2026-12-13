@@ -150,19 +150,29 @@ export async function buscarClimaOpenMeteo(local: LocalClima): Promise<Previsao>
       .filter(({ em }) => {
         const ms = Date.parse(em);
         return Number.isFinite(ms) ? ms >= agoraRefMs - 15 * 60_000 : true;
-      });
-    const passo = futuras.length >= 12 ? 2 : 1;
-    for (let j = 0; j < futuras.length && proximasHorasVento.length < 6; j += passo) {
-      const { em, idx } = futuras[j];
+      })
+      .slice(0, 12);
+
+    const amostras: HoraVento[] = futuras.map(({ em, idx }) => {
       const vento = json.hourly?.wind_speed_10m?.[idx] ?? c.wind_speed_10m ?? 0;
       const rajada = json.hourly?.wind_gusts_10m?.[idx] ?? vento;
       const direcao = json.hourly?.wind_direction_10m?.[idx] ?? c.wind_direction_10m ?? 0;
-      proximasHorasVento.push({
+      return {
         em,
         ventoKmh: Math.round(vento),
         rajadaKmh: Math.round(Math.max(vento, rajada)),
         direcaoGraus: Math.round(direcao),
-      });
+      };
+    });
+
+    if (amostras.length <= 6) {
+      proximasHorasVento.push(...amostras);
+    } else {
+      for (let j = 0; j < amostras.length && proximasHorasVento.length < 6; j += 2) {
+        const bloco = amostras.slice(j, j + 2);
+        const pico = bloco.reduce((melhor, atual) => (atual.rajadaKmh > melhor.rajadaKmh ? atual : melhor), bloco[0]);
+        proximasHorasVento.push(pico);
+      }
     }
   }
 

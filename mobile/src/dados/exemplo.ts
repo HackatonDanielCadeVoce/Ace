@@ -167,6 +167,7 @@ export const ABRIGOS_EXEMPLO: Abrigo[] = [
 
 export const MAPA_EXEMPLO: DadosMapa = {
   atualizadoEm: '2026-12-12T14:32:00-03:00',
+  origem: 'exemplo',
   alagamento: [
     {
       id: 'laranjal',

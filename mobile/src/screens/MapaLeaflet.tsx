@@ -6,12 +6,13 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FUNDO_OFFLINE } from '../dados/exemplo';
 import { corDoSetor, limitePelotas, poligonosPelotas, type LenteMapa, type SetorPelotas } from '../dados/mapaPelotas';
-import { rosaDosVentos } from '../lib/clima';
+import { formatarVento, rosaDosVentos } from '../lib/clima';
 import type { Posicao } from '../lib/localizacao';
-import type { Abrigo, DadosMapa } from '../tipos';
+import type { Abrigo, DadosMapa, UnidadeVento } from '../tipos';
 
 export type Modo = 'setores' | 'abrigos' | 'ventos';
 export type BaseMapa = 'osm' | 'osm-escuro' | 'satelite' | 'relevo';
+export type FiltroRisco = 'todos' | 'muito_alto' | 'alto';
 
 const BASE_OSM = {
   url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -50,6 +51,7 @@ interface Props {
   modo: Modo;
   base: BaseMapa;
   lente: LenteMapa;
+  filtroRisco: FiltroRisco;
   selecao?: SelecaoRisco;
   aoSelecionarSetor: (id: string, tipo?: 'setor' | 'area') => void;
   abrigos: Abrigo[];
@@ -59,6 +61,7 @@ interface Props {
   aoSelecionar: (id: string) => void;
   ventoDirecaoGraus?: number;
   ventoRajadaKmh?: number;
+  unidadeVento: UnidadeVento;
 }
 
 const ICONE_CASA =
@@ -72,6 +75,7 @@ export function MapaLeaflet({
   modo,
   base,
   lente,
+  filtroRisco,
   selecao,
   aoSelecionarSetor,
   abrigos,
@@ -79,8 +83,9 @@ export function MapaLeaflet({
   posicao,
   selecionado,
   aoSelecionar,
-  ventoDirecaoGraus = 225,
+  ventoDirecaoGraus,
   ventoRajadaKmh = 0,
+  unidadeVento,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<L.Map | null>(null);
@@ -161,12 +166,21 @@ export function MapaLeaflet({
     };
   }, [base]);
 
-  // Camada dos 11 setores SGB no modo Áreas de risco.
+  // Camada dos setores SGB sincronizada com filtroRisco.
   useEffect(() => {
     const m = mapaRef.current;
     if (!m || !mostraSetores) return;
 
-    const camada = L.geoJSON(poligonosPelotas, {
+    const filtrados: GeoJSON.FeatureCollection<GeoJSON.Geometry, SetorPelotas> = {
+      ...poligonosPelotas,
+      features: poligonosPelotas.features.filter((f) => {
+        if (filtroRisco === 'muito_alto') return f.properties.risk_level === 'Muito alto';
+        if (filtroRisco === 'alto') return f.properties.risk_level === 'Alto';
+        return true;
+      }),
+    };
+
+    const camada = L.geoJSON(filtrados, {
       style: { className: 'setor-sgb' },
       onEachFeature: ({ properties }, layer) => {
         const rotulo = document.createElement('span');
@@ -180,20 +194,21 @@ export function MapaLeaflet({
       camada.remove();
       setoresRef.current = null;
     };
-  }, [mostraSetores, aoSelecionarSetor]);
+  }, [mostraSetores, filtroRisco, aoSelecionarSetor]);
 
-  // Áreas ativas publicadas pela Defesa Civil (/api/publico/mapa) sobrepostas aos setores.
+  // Áreas publicadas pela Defesa Civil (/api/publico/mapa) sobrepostas aos setores.
   useEffect(() => {
     const g = areasPublicadasRef.current;
     if (!g) return;
     g.clearLayers();
     if (modo !== 'setores') return;
 
+    const prefixo = mapa.origem === 'exemplo' ? 'Exemplo offline' : 'Área publicada';
     for (const area of mapa.alagamento) {
       if (area.contorno.length < 3) continue;
       const ativa = selecao?.tipo === 'area' && selecao.id === area.id;
       const rotulo = document.createElement('span');
-      rotulo.textContent = `Monitoramento ativo · ${area.nome} (risco ${area.risco})`;
+      rotulo.textContent = `${prefixo} · ${area.nome} (risco ${area.risco})`;
       L.polygon(area.contorno, {
         color: ativa ? '#18386b' : '#2854bd',
         weight: ativa ? 3.5 : 2,
@@ -206,7 +221,7 @@ export function MapaLeaflet({
         .on('click', () => aoSelecionarSetor(area.id, 'area'))
         .addTo(g);
     }
-  }, [modo, mapa.alagamento, selecao?.id, selecao?.tipo, aoSelecionarSetor]);
+  }, [modo, mapa.alagamento, mapa.origem, selecao?.id, selecao?.tipo, aoSelecionarSetor]);
 
   useEffect(() => {
     setoresRef.current?.setStyle((feature) => {
@@ -222,7 +237,7 @@ export function MapaLeaflet({
         fillOpacity: ativo ? 0.82 : 0.65,
       };
     });
-  }, [modo, lente, selecao, mostraSetores]);
+  }, [modo, lente, filtroRisco, selecao, mostraSetores]);
 
   useEffect(() => {
     const m = mapaRef.current;
@@ -248,14 +263,16 @@ export function MapaLeaflet({
             )
         : undefined;
     const limites = alvo?.getBounds() ?? setores.getBounds();
-    m.fitBounds(limites, {
-      padding: [24, 24],
-      maxZoom: alvo ? 15 : 13,
-      animate: false,
-    });
+    if (limites.isValid()) {
+      m.fitBounds(limites, {
+        padding: [24, 24],
+        maxZoom: alvo ? 15 : 13,
+        animate: false,
+      });
+    }
     setores.eachLayer((layer) => layer.closeTooltip());
     alvo?.openTooltip();
-  }, [modo, selecao, mapa.alagamento]);
+  }, [modo, filtroRisco, selecao, mapa.alagamento]);
 
   // Fundo simplificado quando os tiles não carregam.
   useEffect(() => {
@@ -373,26 +390,29 @@ export function MapaLeaflet({
         }
       }
 
-      const rosa = rosaDosVentos(ventoDirecaoGraus);
-      const setaHtml = svgSetaVento(rosa.grausFluxo);
-      const picoTxt = ventoRajadaKmh > 0 ? ` · rajadas de até ${Math.round(ventoRajadaKmh)} km/h` : '';
+      if (typeof ventoDirecaoGraus === 'number' && Number.isFinite(ventoDirecaoGraus)) {
+        const rosa = rosaDosVentos(ventoDirecaoGraus);
+        const setaHtml = svgSetaVento(rosa.grausFluxo);
+        const rajadaFmt = ventoRajadaKmh > 0 ? formatarVento(ventoRajadaKmh, unidadeVento) : null;
+        const picoTxt = rajadaFmt ? ` · rajadas de até ${rajadaFmt.valor} ${rajadaFmt.unidade}` : '';
 
-      for (const ponto of PONTOS_VENTO_PELOTAS) {
-        const tip = document.createElement('span');
-        tip.textContent = `${ponto.nome} · vento de ${rosa.nome} (${rosa.sigla}) rumo a ${rosa.paraOnde}${picoTxt}`;
-        L.marker(ponto.pos, {
-          icon: L.divIcon({
-            className: '',
-            html: `<div class="marcador-vento" title="${tip.textContent}"><span class="marcador-vento__seta">${setaHtml}</span></div>`,
-            iconSize: [32, 32],
-            iconAnchor: [16, 16],
-          }),
-          keyboard: false,
-          alt: `${ponto.nome}, direção do vento ${rosa.nome}`,
-        })
-          .bindTooltip(tip, { className: 'mapa-tooltip' })
-          .addTo(g);
-        limites.extend(ponto.pos);
+        for (const ponto of PONTOS_VENTO_PELOTAS) {
+          const tip = document.createElement('span');
+          tip.textContent = `${ponto.nome} · vento de ${rosa.nome} (${rosa.sigla}) rumo a ${rosa.paraOnde}${picoTxt}`;
+          L.marker(ponto.pos, {
+            icon: L.divIcon({
+              className: '',
+              html: `<div class="marcador-vento" title="${tip.textContent}"><span class="marcador-vento__seta">${setaHtml}</span></div>`,
+              iconSize: [32, 32],
+              iconAnchor: [16, 16],
+            }),
+            keyboard: false,
+            alt: `${ponto.nome}, direção do vento ${rosa.nome}`,
+          })
+            .bindTooltip(tip, { className: 'mapa-tooltip' })
+            .addTo(g);
+          limites.extend(ponto.pos);
+        }
       }
 
       limites.extend([
@@ -407,7 +427,7 @@ export function MapaLeaflet({
     } else {
       m.fitBounds(limites, { padding: [24, 24], maxZoom: 13 });
     }
-  }, [modo, abrigos, mapa, selecionado, posicao.lat, posicao.lng, ventoDirecaoGraus, ventoRajadaKmh, semFundo]);
+  }, [modo, abrigos, mapa, selecionado, posicao.lat, posicao.lng, ventoDirecaoGraus, ventoRajadaKmh, unidadeVento, semFundo]);
 
   return (
     <>

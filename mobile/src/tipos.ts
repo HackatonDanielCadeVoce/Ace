@@ -148,6 +148,7 @@ export interface FaixaVento {
 
 export interface DadosMapa {
   atualizadoEm: string;
+  origem?: 'api' | 'exemplo';
   alagamento: AreaAlagamento[];
   ventos: FaixaVento;
 }

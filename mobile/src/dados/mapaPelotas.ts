@@ -52,10 +52,9 @@ export const resumoSetoresPelotas = {
 
 const MECANISMOS: Record<string, string> = {
   lagunar_e_vento: 'Cheia lagunar agravada por vento sul/leste',
-  canal_e_lagunar: 'Cheia do Canal São Gonçalo e nível da lagoa',
-  arroio_urbano: 'Transbordamento de arroio urbano com chuva intensa',
+  lagunar_e_canal: 'Cheia da Lagoa dos Patos e do Canal São Gonçalo',
+  pluvial_e_canal: 'Chuva intensa com influência de canais e drenagem',
   pluvial_urbano: 'Acúmulo de água da chuva e drenagem urbana',
-  drenagem_e_arroio: 'Drenagem lenta e elevação de arroios',
 };
 
 export function formatarMecanismo(mecanismo?: string): string {

@@ -109,8 +109,10 @@ try {
     const filtrosRisco = pagina.getByRole('group', { name: 'Filtrar áreas por nível de risco' });
     await filtrosRisco.getByRole('button', { name: /Muito alto/ }).tap();
     assert.equal(await setores.count(), 5, `${perfil.nome}: filtro Muito alto mostra 5 setores`);
+    await pagina.waitForFunction(() => document.querySelectorAll('.setor-sgb').length === 5);
     await filtrosRisco.getByRole('button', { name: /Todos/ }).tap();
     assert.equal(await setores.count(), 11, `${perfil.nome}: filtro Todos volta para 11 setores`);
+    await pagina.waitForFunction(() => document.querySelectorAll('.setor-sgb').length === 11);
     await pagina.getByText('Opções do mapa', { exact: true }).tap();
     await pagina.getByLabel('O que ver no mapa').selectOption('recorrencia');
     await pagina.getByRole('list', { name: 'Legenda das áreas de risco' }).getByText('Mais frequente', { exact: true }).waitFor();

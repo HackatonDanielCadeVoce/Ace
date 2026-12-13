@@ -68,7 +68,16 @@ export async function buscarPrevisao(local?: LocalClima): Promise<Previsao> {
 
 /** Camadas públicas do mapa (áreas de alagamento e faixa de vento). */
 export async function buscarMapa(): Promise<DadosMapa> {
-  return buscarPublico<DadosMapa>('/publico/mapa', MAPA_EXEMPLO);
+  const base = baseApi();
+  if (!base) return redeSimulada(MAPA_EXEMPLO);
+  try {
+    const dados = await obterJsonExterno<DadosMapa>(`${base}/publico/mapa`, { timeoutMs: 6000 });
+    return { ...dados, origem: 'api' };
+  } catch (e) {
+    if (e instanceof SemConexao) throw e;
+    if (!API_URL_EXPLICITA) return redeSimulada(MAPA_EXEMPLO);
+    throw e;
+  }
 }
 
 export interface RespostaEnvio {
