@@ -7,6 +7,7 @@ import type { ProtocolOperationsData } from "@/lib/protocol-operations-contracts
 interface ProtocolScopeRow {
   id: string;
   status: string;
+  responsible_id: string | null;
   updated_at: Date;
 }
 
@@ -46,6 +47,7 @@ export async function getProtocolOperations(
   return withReadOnlyTransaction({ userId: operator.id }, async (client) => {
     const protocolResult = await client.query<ProtocolScopeRow>(
       `SELECT protocol.id, protocol.situacao AS status,
+              protocol.responsavel_id::text AS responsible_id,
               protocol.atualizado_em AS updated_at
        FROM dc.protocolo protocol
        JOIN dc.ocorrencia occurrence ON occurrence.id = protocol.ocorrencia_id
@@ -118,8 +120,18 @@ export async function getProtocolOperations(
            ORDER BY inspection.criado_em, inspection.id`,
           [protocol.id],
         ),
-        client.query<{ id: string; status: string; property_id: string }>(
-          `SELECT id, situacao AS status, imovel_id AS property_id
+        client.query<{
+          id: string;
+          status: string;
+          property_id: string;
+          purpose: string;
+          decision_reason: string | null;
+          updated_at: Date;
+        }>(
+          `SELECT id, situacao AS status, imovel_id AS property_id,
+                  finalidade AS purpose,
+                  justificativa_decisao AS decision_reason,
+                  atualizado_em AS updated_at
            FROM dc.solicitacao_laudo
            WHERE protocolo_id = $1
            ORDER BY solicitada_em, id`,
@@ -203,6 +215,7 @@ export async function getProtocolOperations(
 
     return {
       status: protocol.status,
+      responsibleId: protocol.responsible_id,
       updatedAt: protocol.updated_at.toISOString(),
       tasks: taskResult.rows.map((row) => ({
         id: row.id,
@@ -230,6 +243,9 @@ export async function getProtocolOperations(
         id: row.id,
         status: row.status,
         propertyId: row.property_id,
+        purpose: row.purpose,
+        decisionReason: row.decision_reason,
+        updatedAt: row.updated_at.toISOString(),
       })),
       documents: documentResult.rows.map((row) => ({
         id: row.id,

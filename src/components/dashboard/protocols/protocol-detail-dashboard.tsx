@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 import type { ProtocolDetail } from "@/lib/protocol-contracts";
@@ -5,6 +7,7 @@ import type { ProtocolDetail } from "@/lib/protocol-contracts";
 import { DashboardHeader } from "../dashboard-header";
 import { DashboardIcon } from "../icon";
 import {
+  DashboardButton,
   DashboardCard,
   DashboardLink,
   DashboardSectionHeading,
@@ -30,20 +33,24 @@ export function ProtocolDetailDashboard({
   const fields = [
     { label: "Tipo", value: protocol.type },
     {
-      label: "Descrição da solicitação",
-      value: "Texto livre não exibido nesta integração.",
+      label: "Finalidade do protocolo",
+      value: protocol.purpose ?? "Finalidade não informada.",
+    },
+    {
+      label: "Descrição da ocorrência",
+      value: protocol.description ?? "Descrição não informada.",
     },
     { label: "Bairro", value: protocol.neighborhood },
     {
-      label: "Endereço completo",
-      value: "Restrito nesta tela; exibimos somente o bairro.",
+      label: "Endereço operacional",
+      value: protocol.address ?? `${protocol.neighborhood} · Pelotas/RS`,
     },
     { label: "Origem", value: protocol.origin },
     { label: "Recebido em", value: protocol.openedAt },
     { label: "Prazo", value: protocol.deadline ?? "Sem prazo futuro registrado" },
     {
-      label: "Dados do solicitante",
-      value: "Dados pessoais e de contato não são exibidos nesta integração.",
+      label: "Solicitante (dados mascarados LGPD)",
+      value: protocol.requester ?? "Solicitante não vinculado.",
     },
   ];
 
@@ -63,21 +70,13 @@ export function ProtocolDetailDashboard({
             <StatusBadge variant={protocol.statusVariant}>
               {protocol.status}
             </StatusBadge>
-            {canManage && (
-              <DashboardLink href="#protocol-workflow-title" variant="secondary">
-                Workflow
-              </DashboardLink>
-            )}
-            {canInspect && (
-              <DashboardLink href="#protocol-inspections-title">
-                Vistorias e arquivos
-              </DashboardLink>
-            )}
-            {canIssue && (
-              <DashboardLink href="#protocol-reports-title" variant="secondary">
-                Emitir laudo
-              </DashboardLink>
-            )}
+            <DashboardButton
+              onClick={() => window.print()}
+              variant="secondary"
+            >
+              <DashboardIcon name="download" size={16} />
+              Imprimir / PDF
+            </DashboardButton>
           </div>
         }
         description={`Protocolo ${protocol.id} · aberto em ${protocol.openedAt}`}
@@ -108,10 +107,37 @@ export function ProtocolDetailDashboard({
             ))}
           </dl>
           <section aria-labelledby="protocol-documents-title" className="protocol-photos">
-            <h3 id="protocol-documents-title">Documentos e anexos</h3>
-            <p>
-              Arquivos privados não são disponibilizados nesta integração.
-            </p>
+            <h3 id="protocol-documents-title">
+              Documentos e laudos emitidos ({protocol.documents?.length ?? 0})
+            </h3>
+            {!protocol.documents || protocol.documents.length === 0 ? (
+              <p>
+                Nenhum laudo emitido até o momento. Anexe e revise o arquivo na
+                seção <strong>Vistorias e arquivos</strong> para emitir.
+              </p>
+            ) : (
+              <ul className="protocol-operation-list">
+                {protocol.documents.map((doc) => (
+                  <li key={doc.id}>
+                    <span>
+                      <strong>
+                        Laudo {doc.number} (v{doc.version})
+                      </strong>
+                      <span>
+                        {doc.fileName} · Emitido em {doc.issuedAt}
+                      </span>
+                    </span>
+                    <a
+                      className="dashboard-button dashboard-button-secondary"
+                      href={`/api/interno/arquivos/${encodeURIComponent(doc.fileId)}`}
+                    >
+                      <DashboardIcon name="download" size={16} />
+                      Baixar PDF
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </DashboardCard>
         <div className="protocol-detail-sidebar">

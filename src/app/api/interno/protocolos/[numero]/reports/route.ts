@@ -1,5 +1,8 @@
 import { getOperatorContext } from "@/lib/operator-auth";
-import { issueInspectionReport } from "@/lib/protocol-inspections";
+import {
+  decideLaudoRequest,
+  issueInspectionReport,
+} from "@/lib/protocol-inspections";
 import { ProtocolWorkflowError } from "@/lib/protocol-workflow";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +47,14 @@ export async function POST(request: Request, { params }: ReportsRouteProps) {
   try {
     const body: unknown = await request.json();
     const { numero } = await params;
+    const action =
+      typeof body === "object" && body !== null && "action" in body
+        ? (body as { action?: unknown }).action
+        : undefined;
+    if (action === "request.decide") {
+      const result = await decideLaudoRequest(context.operator, numero, body);
+      return Response.json(result, { status: 200, headers: noStore });
+    }
     const result = await issueInspectionReport(
       context.operator,
       numero,

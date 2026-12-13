@@ -484,8 +484,8 @@ BEGIN
       'laudos/2026/LAU-2026-0001-v1.pdf',
       'LAU-2026-0001-v1.pdf',
       'application/pdf',
-      184320,
-      repeat('b1', 32),
+      1530,
+      'b9347468bb2fe5f967cb0d8de16d633f7ff2dbd764e318d91fe235a1cc2f69f9',
       clock_timestamp() - interval '2 days',
       'emissao_laudo_interno',
       'disponivel'
@@ -495,13 +495,20 @@ BEGIN
       'laudos/2026/LAU-2026-0002-v1.pdf',
       'LAU-2026-0002-v1.pdf',
       'application/pdf',
-      219640,
-      repeat('b2', 32),
+      1462,
+      '681feb735aca5e36fbecbaafc23ee7021d07290969ad6d06a06b97a7e3b08f27',
       clock_timestamp() - interval '3 days',
       'emissao_laudo_interno',
       'disponivel'
     )
   ON CONFLICT (id) DO NOTHING;
+
+  -- Vincula arquivos dos laudos às respectivas vistorias realizadas
+  INSERT INTO dc.vistoria_arquivo (vistoria_id, arquivo_id)
+  VALUES
+    ('77770000-7777-4777-8777-000000008004', '77770000-7777-4777-8777-000000009001'),
+    ('77770000-7777-4777-8777-000000008005', '77770000-7777-4777-8777-000000009002')
+  ON CONFLICT DO NOTHING;
 
   -- Documentos emitidos (Laudos — trigger atender_solicitacao atualiza solicitacao_laudo para 'atendida')
   INSERT INTO dc.documento_emitido (

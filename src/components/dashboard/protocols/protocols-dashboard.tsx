@@ -37,11 +37,34 @@ const tableHeaders = [
   "Protocolo",
   "Tipo",
   "Bairro",
-  "Origem",
   "Órgãos envolvidos",
   "Situação",
+  "Próximo passo",
   "Prazo",
 ];
+
+function nextStepForStatus(status: string): string {
+  switch (status) {
+    case "Vistoria hoje":
+      return "Realizar e registrar vistoria hoje";
+    case "Vistoria agendada":
+      return "Acompanhar vistoria e anexar fotos";
+    case "Aguarda órgão":
+      return "Acompanhar retorno do órgão parceiro";
+    case "Laudo emitido":
+      return "Entregar laudo ou encerrar protocolo";
+    case "Encerrado":
+      return "Concluído (consulta e histórico)";
+    case "Cancelado":
+      return "Cancelado";
+    case "Em análise":
+      return "Analisar pedido e agendar vistoria";
+    case "Em andamento":
+      return "Executar tarefas e registrar vistoria";
+    default:
+      return "Fazer triagem e definir encaminhamento";
+  }
+}
 
 const filterLabels: Record<ProtocolFilter, string> = {
   all: "Todos",
@@ -51,6 +74,10 @@ const filterLabels: Record<ProtocolFilter, string> = {
   fire: "Incêndio",
   other: "Outros",
 };
+
+function csvCell(value: string): string {
+  return `"${value.replaceAll('"', '""')}"`;
+}
 
 function formatDeadline(value: string | null): string {
   if (!value) return "Sem prazo";
@@ -211,10 +238,12 @@ export function ProtocolsDashboard({
       </Link>,
       <span className="protocol-type-cell" key={`${protocol.id}-type`}>
         <DashboardIcon name={protocol.icon} size={20} />
-        <strong>{protocol.type}</strong>
+        <span>
+          <strong>{protocol.type}</strong>
+          <span>Origem: {protocol.origin}</span>
+        </span>
       </span>,
       protocol.neighborhood,
-      protocol.origin,
       protocol.agencies,
       <StatusBadge
         key={`${protocol.id}-status`}
@@ -225,6 +254,13 @@ export function ProtocolsDashboard({
         )}
         {protocol.status}
       </StatusBadge>,
+      <Link
+        className="protocol-next-step-link"
+        href={`/protocolos-laudos/${encodeURIComponent(protocol.id)}`}
+        key={`${protocol.id}-next`}
+      >
+        {nextStepForStatus(protocol.status)} →
+      </Link>,
       protocol.deadlineUrgent ? (
         <strong className="protocol-deadline-urgent" key={`${protocol.id}-deadline`}>
           {formatDeadline(protocol.deadline)}
@@ -235,34 +271,126 @@ export function ProtocolsDashboard({
     ],
   }));
 
+  const kpiPendingVisits = data.items.filter((p) =>
+    ["Vistoria hoje", "Vistoria agendada"].includes(p.status),
+  ).length;
+  const kpiWaitingAgency = data.items.filter(
+    (p) => p.status === "Aguarda órgão",
+  ).length;
+  const kpiIssued = data.items.filter(
+    (p) => p.status === "Laudo emitido" || p.status === "Encerrado",
+  ).length;
+  const kpiUrgent = data.items.filter((p) => p.deadlineUrgent).length;
+
   const firstItem = data.total === 0 ? 0 : (data.page - 1) * data.pageSize + 1;
   const lastItem = Math.min(data.page * data.pageSize, data.total);
+
+  function exportProtocolsCsv() {
+    const header = [
+      "Protocolo",
+      "Tipo",
+      "Bairro",
+      "Origem",
+      "Órgãos envolvidos",
+      "Situação",
+      "Prazo",
+      "Recebido em",
+    ];
+    const csvRows = data.items.map((item) => [
+      item.id,
+      item.type,
+      item.neighborhood,
+      item.origin,
+      item.agencies,
+      item.status,
+      formatDeadline(item.deadline),
+      new Intl.DateTimeFormat("pt-BR", {
+        dateStyle: "short",
+        timeStyle: "short",
+        timeZone: "America/Sao_Paulo",
+      }).format(new Date(item.receivedAt)),
+    ]);
+    const csv = [header, ...csvRows]
+      .map((row) => row.map(csvCell).join(";"))
+      .join("\r\n");
+    const file = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `protocolos-laudos-${query.filter}${simulated ? "-demonstracao" : ""}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   return (
     <div className="protocols-page">
       <DashboardHeader
         action={
-          <DashboardButton
-            disabled={!canCreateProtocol || simulated}
-            onClick={() => {
-              setFormError("");
-              dialogRef.current?.showModal();
-            }}
-            title={
-              simulated
-                ? "Criação indisponível na sessão de simulação."
-                : canCreateProtocol
-                  ? "Abrir manualmente um novo protocolo individual (W07/W08)."
-                  : "Exige permissão protocolo.gerenciar ou ocorrencia.escrever."
-            }
-          >
-            <DashboardIcon name="plus" size={18} />
-            Novo protocolo
-          </DashboardButton>
+          <div className="shelters-header-actions">
+            <DashboardButton
+              disabled={data.items.length === 0}
+              onClick={exportProtocolsCsv}
+              variant="secondary"
+            >
+              <DashboardIcon name="download" size={18} />
+              Exportar CSV
+            </DashboardButton>
+            <DashboardButton
+              disabled={!canCreateProtocol || simulated}
+              onClick={() => {
+                setFormError("");
+                dialogRef.current?.showModal();
+              }}
+              title={
+                simulated
+                  ? "Criação indisponível na sessão de simulação."
+                  : canCreateProtocol
+                    ? "Abrir manualmente um novo protocolo individual (W07/W08)."
+                    : "Exige permissão protocolo.gerenciar ou ocorrencia.escrever."
+              }
+            >
+              <DashboardIcon name="plus" size={18} />
+              Novo protocolo
+            </DashboardButton>
+          </div>
         }
         description="Desastres individuais · situações isoladas que envolvem um ou mais órgãos"
         title="Protocolos e laudos"
       />
+      <section
+        aria-label="Resumo operacional dos protocolos"
+        className="shelters-kpi-grid"
+      >
+        <article className="dashboard-card shelters-kpi-card">
+          <span className="shelters-kpi-label">Total na fila filtrada</span>
+          <strong>{data.total}</strong>
+          <small>Clique no protocolo ou no próximo passo para agir</small>
+        </article>
+        <article
+          className={`dashboard-card shelters-kpi-card ${
+            kpiPendingVisits > 0 ? "is-alert" : ""
+          }`.trim()}
+        >
+          <span className="shelters-kpi-label">Vistorias agendadas</span>
+          <strong>{kpiPendingVisits}</strong>
+          <small>Prontos para visita em campo e parecer técnico</small>
+        </article>
+        <article className="dashboard-card shelters-kpi-card">
+          <span className="shelters-kpi-label">Aguardando órgãos</span>
+          <strong>{kpiWaitingAgency}</strong>
+          <small>Encaminhamentos ativos em secretarias/parceiros</small>
+        </article>
+        <article className="dashboard-card shelters-kpi-card">
+          <span className="shelters-kpi-label">Laudos / Concluídos</span>
+          <strong>{kpiIssued}</strong>
+          <small>
+            {kpiUrgent > 0
+              ? `${kpiUrgent} protocolo(s) com prazo urgente (24h)`
+              : "Sem prazos vencendo nas próximas 24h"}
+          </small>
+        </article>
+      </section>
+
       <FilterChipBar
         activeFilter={query.filter}
         ariaLabel="Filtrar protocolos por categoria"

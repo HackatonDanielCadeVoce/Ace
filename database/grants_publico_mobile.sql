@@ -113,3 +113,7 @@ END $$;
 GRANT SELECT, INSERT, UPDATE ON dc.operacao_abrigo, dc.acolhimento, dc.pessoa_acolhida TO nexus_app;
 GRANT SELECT, INSERT, UPDATE ON dc.familia, dc.membro_familia TO nexus_app;
 GRANT SELECT ON dc.saldo_estoque TO nexus_app;
+
+-- Deferimento/indeferimento de solicitações de laudo (/protocolos-laudos/[id])
+GRANT SELECT (atualizado_em, justificativa_decisao) ON dc.solicitacao_laudo TO nexus_app;
+GRANT UPDATE (situacao, justificativa_decisao) ON dc.solicitacao_laudo TO nexus_app;

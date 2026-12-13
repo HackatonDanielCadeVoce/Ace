@@ -1,5 +1,6 @@
 export interface ProtocolOperationsData {
   status: string;
+  responsibleId: string | null;
   updatedAt: string;
   tasks: {
     id: string;
@@ -27,6 +28,9 @@ export interface ProtocolOperationsData {
     id: string;
     status: string;
     propertyId: string;
+    purpose: string;
+    decisionReason: string | null;
+    updatedAt: string;
   }[];
   documents: {
     id: string;

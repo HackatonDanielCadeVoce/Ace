@@ -155,6 +155,12 @@ export async function createManualProtocol(
     typeof rawInput.solicitanteNome === "string"
       ? rawInput.solicitanteNome.trim().slice(0, 120)
       : "";
+  if (solicitarLaudo && solicitanteNome.length < 2) {
+    throw new ProtocolCreationError(
+      "Informe o nome do solicitante ao incluir uma solicitação de laudo.",
+      400,
+    );
+  }
   const solicitanteCpf =
     typeof rawInput.solicitanteCpf === "string"
       ? soDigitos(rawInput.solicitanteCpf)

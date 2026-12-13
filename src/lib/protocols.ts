@@ -52,6 +52,13 @@ interface ProtocolListRow {
 interface ProtocolDetailRow extends ProtocolListRow {
   id: string;
   opened_at: Date;
+  purpose: string | null;
+  description: string | null;
+  street: string | null;
+  street_number: string | null;
+  requester_name: string | null;
+  requester_cpf: string | null;
+  requester_phone: string | null;
 }
 
 interface ProtocolAgencyRow {
@@ -76,13 +83,17 @@ WITH scoped AS MATERIALIZED (
     p.id,
     p.numero AS number,
     p.ocorrencia_id,
+    p.finalidade AS purpose,
     p.aberto_em AS opened_at,
     p.responsavel_id,
     p.situacao AS protocol_status,
     o.recebido_em AS received_at,
+    o.descricao AS description,
     o.registro_origem_id,
     tipo.codigo AS type_code,
     tipo.nome AS type_name,
+    loc.logradouro AS street,
+    loc.numero AS street_number,
     loc.bairro AS neighborhood
   FROM dc.protocolo p
   JOIN dc.ocorrencia o ON o.id = p.ocorrencia_id
@@ -435,8 +446,37 @@ export async function getProtocolDetail(
       ];
       const protocolResult = await client.query<ProtocolDetailRow>(
         `${protocolCtes}
-         SELECT id, number, opened_at, type_code, type_name,
-                neighborhood, origin, agencies, status, deadline, received_at
+         SELECT
+           id, number, opened_at, purpose, description,
+           street, street_number, type_code, type_name,
+           neighborhood, origin, agencies, status, deadline, received_at,
+           (
+             SELECT pe.nome
+             FROM dc.pessoa_ocorrencia po
+             JOIN dc.pessoa pe ON pe.id = po.pessoa_id
+             WHERE po.ocorrencia_id = enriched.ocorrencia_id
+               AND po.papel IN ('solicitante', 'afetada', 'contato')
+             ORDER BY po.id
+             LIMIT 1
+           ) AS requester_name,
+           (
+             SELECT pe.cpf
+             FROM dc.pessoa_ocorrencia po
+             JOIN dc.pessoa pe ON pe.id = po.pessoa_id
+             WHERE po.ocorrencia_id = enriched.ocorrencia_id
+               AND po.papel IN ('solicitante', 'afetada', 'contato')
+             ORDER BY po.id
+             LIMIT 1
+           ) AS requester_cpf,
+           (
+             SELECT pe.telefone
+             FROM dc.pessoa_ocorrencia po
+             JOIN dc.pessoa pe ON pe.id = po.pessoa_id
+             WHERE po.ocorrencia_id = enriched.ocorrencia_id
+               AND po.papel IN ('solicitante', 'afetada', 'contato')
+             ORDER BY po.id
+             LIMIT 1
+           ) AS requester_phone
          FROM enriched
          WHERE number = $4
          LIMIT 1`,
@@ -446,48 +486,70 @@ export async function getProtocolDetail(
 
       if (!protocol) return null;
 
-      const agenciesResult = await client.query<ProtocolAgencyRow>(
-        `SELECT
-           orgao.id,
-           COALESCE(NULLIF(orgao.sigla, ''), orgao.nome) AS name,
-           CASE
-             WHEN bool_or(encaminhamento.situacao IN ('enviado', 'recebido', 'em_execucao'))
-               THEN 'Aguarda retorno'
-             WHEN bool_or(encaminhamento.situacao = 'concluido')
-               THEN 'Concluído'
-             ELSE 'Cancelado'
-           END AS status
-         FROM dc.encaminhamento encaminhamento
-         JOIN dc.orgao orgao ON orgao.id = encaminhamento.orgao_id
-         WHERE encaminhamento.protocolo_id = $1
-         GROUP BY orgao.id, orgao.sigla, orgao.nome
-         ORDER BY name`,
-        [protocol.id],
-      );
-
-      const timelineResult = await client.query<ProtocolTimelineRow>(
-        `SELECT
-           historico.id AS event_id,
-           'status'::text AS event_type,
-           historico.ocorrido_em AS occurred_at,
-           historico.situacao_anterior AS status_old,
-           historico.situacao_nova AS status_new
-         FROM dc.historico_protocolo historico
-         WHERE historico.protocolo_id = $1
-           AND historico.autor_id IS NOT NULL
-         UNION ALL
-         SELECT
-           documento.id AS event_id,
-           'document'::text AS event_type,
-           documento.emitido_em AS occurred_at,
-           NULL::text AS status_old,
-           NULL::text AS status_new
-         FROM dc.documento_emitido documento
-         WHERE documento.protocolo_id = $1
-           AND documento.tipo = 'laudo'
-         ORDER BY occurred_at, event_id`,
-        [protocol.id],
-      );
+      const [agenciesResult, timelineResult, documentsResult] = await Promise.all([
+        client.query<ProtocolAgencyRow>(
+          `SELECT
+             orgao.id,
+             COALESCE(NULLIF(orgao.sigla, ''), orgao.nome) AS name,
+             CASE
+               WHEN bool_or(encaminhamento.situacao IN ('enviado', 'recebido', 'em_execucao'))
+                 THEN 'Aguarda retorno'
+               WHEN bool_or(encaminhamento.situacao = 'concluido')
+                 THEN 'Concluído'
+               ELSE 'Cancelado'
+             END AS status
+           FROM dc.encaminhamento encaminhamento
+           JOIN dc.orgao orgao ON orgao.id = encaminhamento.orgao_id
+           WHERE encaminhamento.protocolo_id = $1
+           GROUP BY orgao.id, orgao.sigla, orgao.nome
+           ORDER BY name`,
+          [protocol.id],
+        ),
+        client.query<ProtocolTimelineRow>(
+          `SELECT
+             historico.id AS event_id,
+             'status'::text AS event_type,
+             historico.ocorrido_em AS occurred_at,
+             historico.situacao_anterior AS status_old,
+             historico.situacao_nova AS status_new
+           FROM dc.historico_protocolo historico
+           WHERE historico.protocolo_id = $1
+             AND historico.autor_id IS NOT NULL
+           UNION ALL
+           SELECT
+             documento.id AS event_id,
+             'document'::text AS event_type,
+             documento.emitido_em AS occurred_at,
+             NULL::text AS status_old,
+             NULL::text AS status_new
+           FROM dc.documento_emitido documento
+           WHERE documento.protocolo_id = $1
+             AND documento.tipo = 'laudo'
+           ORDER BY occurred_at, event_id`,
+          [protocol.id],
+        ),
+        client.query<{
+          id: string;
+          number: string;
+          version: number;
+          issued_at: Date;
+          file_id: string;
+          file_name: string;
+        }>(
+          `SELECT
+             d.id::text,
+             d.numero AS number,
+             d.versao AS version,
+             d.emitido_em AS issued_at,
+             d.arquivo_id::text AS file_id,
+             a.nome_original AS file_name
+           FROM dc.documento_emitido d
+           JOIN dc.arquivo a ON a.id = d.arquivo_id
+           WHERE d.protocolo_id = $1 AND d.tipo = 'laudo'
+           ORDER BY d.numero, d.versao DESC`,
+          [protocol.id],
+        ),
+      ]);
 
       const timeline = timelineResult.rows.map((event) => {
         const title =
@@ -504,13 +566,54 @@ export async function getProtocolDetail(
         };
       });
 
+      const maskedCpf = protocol.requester_cpf
+        ? (() => {
+            const digits = protocol.requester_cpf.replace(/\D/g, "");
+            return digits.length === 11
+              ? `***.${digits.slice(3, 6)}.${digits.slice(6, 9)}-**`
+              : "CPF protegido (LGPD)";
+          })()
+        : null;
+      const maskedPhone = protocol.requester_phone
+        ? (() => {
+            const digits = protocol.requester_phone.replace(/\D/g, "");
+            return digits.length >= 10
+              ? `(${digits.slice(0, 2)}) *****-${digits.slice(-4)}`
+              : "Telefone protegido (LGPD)";
+          })()
+        : null;
+      const requester = protocol.requester_name
+        ? [protocol.requester_name, maskedCpf, maskedPhone]
+            .filter(Boolean)
+            .join(" · ")
+        : null;
+      const address =
+        [
+          [protocol.street, protocol.street_number].filter(Boolean).join(", "),
+          protocol.neighborhood,
+        ]
+          .filter(Boolean)
+          .join(" · ") || null;
+
       return {
+        address,
         agencies: agenciesResult.rows.map(({ id, name, status }) => ({ id, name, status })),
         deadline: formatDate(protocol.deadline),
+        description: protocol.description,
+        documents: documentsResult.rows.map((doc) => ({
+          id: doc.id,
+          number: doc.number,
+          version: doc.version,
+          issuedAt: formatDateTime(doc.issued_at),
+          fileId: doc.file_id,
+          fileName: doc.file_name,
+        })),
         id: protocol.number,
         neighborhood: protocol.neighborhood ?? "Bairro não informado",
         openedAt: formatDateTime(protocol.opened_at),
         origin: protocol.origin ?? "Não informado",
+        purpose: protocol.purpose,
+        requester,
         status: protocol.status,
         statusVariant: statusVariant(protocol.status),
         timeline,

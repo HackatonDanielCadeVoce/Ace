@@ -425,6 +425,27 @@ export async function reviewInspectionFile(
                    )
                  )
              ))
+             OR ($5::boolean AND EXISTS (
+               SELECT 1
+               FROM dc.documento_emitido doc
+               JOIN dc.protocolo protocol ON protocol.id = doc.protocolo_id
+               WHERE doc.arquivo_id = arquivo.id
+                 AND (
+                   $4::boolean
+                   OR protocol.responsavel_id IN (
+                     SELECT id FROM dc.usuario_interno
+                     WHERE orgao_id = $2 AND ativo
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.encaminhamento
+                     WHERE protocolo_id = protocol.id AND orgao_id = $2
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.tarefa_atendimento
+                     WHERE protocolo_id = protocol.id AND responsavel_id = $3
+                   )
+                 )
+             ))
              OR ($6::boolean AND EXISTS (
                SELECT 1
                FROM dc.entrega delivery
@@ -536,6 +557,27 @@ export async function readInspectionFile(
                  ON inspection.id = inspection_file.vistoria_id
                JOIN dc.protocolo protocol ON protocol.id = inspection.protocolo_id
                WHERE inspection_file.arquivo_id = arquivo.id
+                 AND (
+                   $4::boolean
+                   OR protocol.responsavel_id IN (
+                     SELECT id FROM dc.usuario_interno
+                     WHERE orgao_id = $2 AND ativo
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.encaminhamento
+                     WHERE protocolo_id = protocol.id AND orgao_id = $2
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.tarefa_atendimento
+                     WHERE protocolo_id = protocol.id AND responsavel_id = $3
+                   )
+                 )
+             ))
+             OR ($5::boolean AND EXISTS (
+               SELECT 1
+               FROM dc.documento_emitido doc
+               JOIN dc.protocolo protocol ON protocol.id = doc.protocolo_id
+               WHERE doc.arquivo_id = arquivo.id
                  AND (
                    $4::boolean
                    OR protocol.responsavel_id IN (

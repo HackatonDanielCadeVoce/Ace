@@ -45,11 +45,23 @@ export interface ProtocolDetail {
     name: string;
     status: string;
   }[];
+  address?: string | null;
   deadline: string | null;
+  description?: string | null;
+  documents?: {
+    id: string;
+    number: string;
+    version: number;
+    issuedAt: string;
+    fileId: string;
+    fileName: string;
+  }[];
   id: string;
   neighborhood: string;
   openedAt: string;
   origin: string;
+  purpose?: string | null;
+  requester?: string | null;
   status: string;
   statusVariant: ProtocolListItem["statusVariant"];
   timeline: {

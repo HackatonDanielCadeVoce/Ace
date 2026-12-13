@@ -508,3 +508,82 @@ export async function issueInspectionReport(
     },
   );
 }
+
+export async function decideLaudoRequest(
+  operator: Operator,
+  protocolNumber: string,
+  input: unknown,
+): Promise<{ requestId: string; status: string; updatedAt: string }> {
+  if (operator.simulation) {
+    throw new ProtocolWorkflowError(
+      "A análise de solicitações está desabilitada na sessão de simulação.",
+      403,
+    );
+  }
+  if (
+    !operator.permissionCodes.includes("documento.emitir") &&
+    !operator.permissionCodes.includes("protocolo.gerenciar")
+  ) {
+    throw new ProtocolWorkflowError(
+      "É necessária a permissão documento.emitir ou protocolo.gerenciar.",
+      403,
+    );
+  }
+  if (!isRecord(input)) {
+    throw new ProtocolWorkflowError("Dados da decisão inválidos.", 400);
+  }
+
+  const expectedUpdatedAt = expectedVersion(input.expectedUpdatedAt);
+  const requestId = uuid(input.requestId);
+  const decision = typeof input.decision === "string" ? input.decision.trim() : "";
+  if (!["em_analise", "deferida", "indeferida", "cancelada"].includes(decision)) {
+    throw new ProtocolWorkflowError("Decisão de solicitação inválida.", 400);
+  }
+  const reason = requiredText(input.reason, 3, 500);
+
+  return withTransaction(
+    { userId: operator.id, reason },
+    async (client) => {
+      const protocol = await lockProtocol(
+        client,
+        operator,
+        protocolNumber,
+        expectedUpdatedAt,
+      );
+      const reqRes = await client.query<{ id: string; status: string }>(
+        `SELECT id::text, situacao AS status
+         FROM dc.solicitacao_laudo
+         WHERE id = $1 AND protocolo_id = $2
+         FOR UPDATE`,
+        [requestId, protocol.id],
+      );
+      const current = reqRes.rows[0];
+      if (!current) {
+        throw new ProtocolWorkflowError(
+          "Solicitação de laudo não encontrada neste protocolo.",
+          404,
+        );
+      }
+      if (["atendida", "indeferida", "cancelada"].includes(current.status)) {
+        throw new ProtocolWorkflowError(
+          "Esta solicitação já foi finalizada e não pode ser alterada.",
+          409,
+        );
+      }
+
+      await client.query(
+        `UPDATE dc.solicitacao_laudo
+         SET situacao = $2, justificativa_decisao = $3
+         WHERE id = $1`,
+        [requestId, decision, reason],
+      );
+      const updatedAt = await touchProtocol(client, protocol.id);
+
+      return {
+        requestId,
+        status: decision,
+        updatedAt: updatedAt.toISOString(),
+      };
+    },
+  );
+}
