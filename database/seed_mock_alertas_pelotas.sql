@@ -8,7 +8,7 @@ INSERT INTO dc.fonte_dados (id, nome, organizacao, referencia, descricao, ativo)
 VALUES
   ('66666666-6666-4666-8666-000000000001', 'Defesa Civil de Pelotas · Centro de Operações', 'Prefeitura Municipal de Pelotas', 'Plantão 199 / Boletim Municipal', 'Fonte institucional municipal para emissão de alertas oficiais', true),
   ('66666666-6666-4666-8666-000000000002', 'INMET · Instituto Nacional de Meteorologia', 'Ministério da Agricultura e Pecuária', 'Alert-AS / INMET RS', 'Avisos meteorológicos oficiais para o Sul do Rio Grande do Sul', true),
-  ('66666666-6666-4666-8666-000000000003', 'Motor Preditivo NEXO / SGB 2025', 'Defesa Civil Pelotas / SGB-CPRM', 'Simulação territorial Pelotas', 'Referência técnica de apoio à decisão baseada em setores SGB 2025', true)
+  ('66666666-6666-4666-8666-000000000003', 'Motor experimental Minuano / SGB 2025', 'Defesa Civil Pelotas / SGB-CPRM', 'Simulação territorial Pelotas', 'Referência técnica de apoio à decisão baseada em setores SGB 2025', true)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO dc.area_geografica (id, nome, categoria, geometria, fonte_id, emitida_em, valida_desde, valida_ate, publicavel)

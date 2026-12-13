@@ -1,4 +1,4 @@
--- Carga OPCIONAL de dados de demonstração/homologação de Pelotas para o NEXO.
+-- Carga OPCIONAL de dados de demonstração/homologação de Pelotas para o Minuano.
 -- ATENÇÃO: NÃO é executada automaticamente pela aplicação e NÃO altera migrações 001–007.
 -- Execute manualmente apenas em ambiente local/homologação:
 --   psql -v ON_ERROR_STOP=1 -U defesa_civil -d defesa_civil -f database/seed_demo_pelotas.sql
@@ -52,7 +52,7 @@ BEGIN
   END IF;
 
   INSERT INTO dc.fonte_dados (id, nome, organizacao, referencia, descricao, ativo)
-  VALUES (v_fonte_id, 'Defesa Civil de Pelotas / NEXO', 'Prefeitura Municipal de Pelotas', 'Boletim Municipal Demo', 'Fonte demonstrativa local', true)
+  VALUES (v_fonte_id, 'Minuano · Demonstração de Pelotas', 'Prefeitura Municipal de Pelotas', 'Boletim Municipal Demo', 'Fonte demonstrativa local', true)
   ON CONFLICT (id) DO NOTHING;
 
   -- 3 áreas geográficas publicáveis (MULTIPOLYGON SRID 4326)
