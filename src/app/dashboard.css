@@ -3050,3 +3050,1088 @@
 .map-sim-summary, .map-ai-plan { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--borda); border-radius: 8px; background: var(--branco); font-size: 14px; line-height: 1.45; }
 .map-sim-summary p, .map-ai-plan p { margin: 0; }
 .map-ai-plan ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+
+
+/* =========================================================================
+ * MAPA PREDITIVO & MOTOR NEXO (/mapa-previsao — commit 31d2b37)
+ * ========================================================================= */
+.nexo-predictive-workspace {
+  display: grid;
+  gap: 18px;
+}
+
+.nexo-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.nexo-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+}
+
+.nexo-kpi-card.nexo-kpi-accent {
+  border-color: rgba(11, 79, 156, 0.45);
+  background: linear-gradient(180deg, #f5f9ff 0%, #ffffff 100%);
+}
+
+.nexo-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--texto-2);
+}
+
+.nexo-kpi-val {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--azul-900);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.nexo-kpi-foot {
+  font-size: 12px;
+  color: var(--texto-2);
+  line-height: 1.35;
+}
+
+.nexo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nexo-badge-real {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.nexo-badge-sim {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+
+.nexo-badge-reanalysis {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.nexo-badge-high {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.nexo-badge-critical {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.nexo-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nexo-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(320px, 0.9fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.nexo-map-column,
+.nexo-side-column {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.nexo-map-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.nexo-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nexo-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.nexo-select-sm {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.nexo-layer-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nexo-toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: #f8fafc;
+  color: var(--tinta);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.nexo-toggle-chip input {
+  margin: 0;
+  accent-color: var(--azul-700);
+}
+
+.nexo-zoom-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.nexo-btn-xs,
+.nexo-btn-primary,
+.nexo-btn-ghost,
+.nexo-btn-cinema,
+.nexo-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: filter 0.15s ease, background-color 0.15s ease;
+}
+
+.nexo-btn-xs {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--borda);
+  background: #f8fafc;
+  color: var(--azul-900);
+}
+
+.nexo-btn-xs:hover {
+  background: var(--azul-100);
+}
+
+.nexo-btn-primary {
+  height: 34px;
+  padding: 0 13px;
+  border: 0;
+  background: var(--azul-700);
+  color: #ffffff;
+}
+
+.nexo-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.nexo-btn-ghost {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(148, 163, 184, 0.55);
+  background: transparent;
+  color: #e2e8f0;
+}
+
+.nexo-btn-cinema {
+  height: 32px;
+  padding: 0 11px;
+  border: 0;
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  color: #ffffff;
+}
+
+.nexo-btn-cinema:hover {
+  filter: brightness(1.08);
+}
+
+.nexo-map-stage {
+  position: relative;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0b1322;
+}
+
+.nexo-predictive-map {
+  width: 100%;
+  height: 520px;
+  background: #d8e4ec;
+  z-index: 1;
+}
+
+.nexo-predictive-map.osm-dark-mode {
+  background: #0b1322;
+}
+
+.nexo-predictive-map.osm-dark-mode .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
+}
+
+/* HUD flutuante sobre o mapa */
+.nexo-map-hud {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 650;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.nexo-hud-pill {
+  display: flex;
+  flex-direction: column;
+  min-width: 92px;
+  padding: 5px 9px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 9px;
+  background: rgba(7, 13, 24, 0.88);
+  backdrop-filter: blur(8px);
+}
+
+.nexo-hud-pill span {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #94a3b8;
+}
+
+.nexo-hud-pill strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.nexo-map-legend {
+  position: absolute;
+  bottom: 34px;
+  left: 10px;
+  z-index: 600;
+  max-width: 290px;
+  padding: 8px 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 10px;
+  background: rgba(9, 17, 30, 0.92);
+  color: #f1f5f9;
+  font-size: 11px;
+  backdrop-filter: blur(6px);
+}
+
+.nexo-legend-title {
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.nexo-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.nexo-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.nexo-line-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.nexo-map-floating-note {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 550;
+  padding: 5px 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(7, 13, 24, 0.9);
+  color: #cbd5e1;
+  font-size: 10.5px;
+}
+
+/* Modo Apresentação / Fullscreen */
+.nexo-map-panel.cinema-mode {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #050a14;
+}
+
+.nexo-map-panel.cinema-mode .nexo-map-toolbar {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  left: 14px;
+  z-index: 800;
+  padding: 8px 12px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 12px;
+  background: rgba(7, 13, 24, 0.9);
+  backdrop-filter: blur(10px);
+}
+
+.nexo-map-panel.cinema-mode .nexo-toggle-chip,
+.nexo-map-panel.cinema-mode .nexo-select-sm,
+.nexo-map-panel.cinema-mode .nexo-btn-xs {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+}
+
+.nexo-map-panel.cinema-mode .nexo-map-stage,
+.nexo-map-panel.cinema-mode .nexo-predictive-map {
+  height: 100vh;
+  border: 0;
+  border-radius: 0;
+}
+
+.nexo-map-panel.cinema-mode .nexo-map-hud {
+  top: 74px;
+  right: 16px;
+}
+
+.nexo-cinema-timeline {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  z-index: 750;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(860px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 14px;
+  background: rgba(7, 13, 24, 0.92);
+  color: #f8fafc;
+  transform: translateX(-50%);
+  backdrop-filter: blur(12px);
+}
+
+.nexo-cinema-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nexo-cinema-timeline .nexo-preset-btn {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+}
+
+.nexo-cinema-timeline .nexo-horizon-ticks {
+  color: #cbd5e1;
+}
+
+/* Marcadores animados sobre o mapa Leaflet */
+@keyframes nexoPulseRing {
+  0% { transform: scale(0.5); opacity: 0.95; }
+  70% { transform: scale(2.4); opacity: 0; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+.iso-pulse-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+}
+
+.iso-pulse-ring {
+  position: absolute;
+  inset: 0;
+  border: 2.5px solid #ef4444;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.22);
+  animation: nexoPulseRing 1.9s infinite;
+}
+
+.iso-pulse-core {
+  position: relative;
+  z-index: 2;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #ef4444;
+}
+
+.cut-badge {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: 2px solid #fef2f2;
+  border-radius: 50%;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.sector-callout {
+  padding: 3px 7px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: 7px;
+  background: rgba(7, 13, 24, 0.9);
+  color: #f8fafc;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sector-callout.callout-crit {
+  border-color: #ef4444;
+  background: rgba(69, 10, 10, 0.92);
+}
+
+@keyframes windDrift {
+  0% { transform: translate(0, 0); opacity: 0.25; }
+  50% { opacity: 0.92; }
+  100% { transform: translate(-10px, -12px); opacity: 0.2; }
+}
+
+.wind-arrow-marker {
+  color: #38bdf8;
+  font-size: 18px;
+  font-weight: 900;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+  animation: windDrift 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.stop-pin {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* Painel de controles da simulação */
+.nexo-scenario-panel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.nexo-scenario-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nexo-preset-bar,
+.nexo-play-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.nexo-preset-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--texto-2);
+}
+
+.nexo-preset-btn {
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--borda);
+  background: #f8fafc;
+  color: var(--tinta);
+}
+
+.nexo-preset-btn:hover {
+  background: var(--azul-100);
+}
+
+.nexo-preset-btn.active {
+  border-color: var(--azul-700);
+  background: var(--azul-700);
+  color: #ffffff;
+}
+
+.nexo-preset-live {
+  border-color: #0284c7;
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.nexo-preset-live.active,
+.nexo-preset-live:hover {
+  border-color: #0369a1;
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.nexo-horizon-bar {
+  display: grid;
+  gap: 6px;
+}
+
+.nexo-horizon-bar input[type="range"],
+.nexo-control-block input[type="range"] {
+  width: 100%;
+  accent-color: var(--azul-700);
+}
+
+.nexo-slider-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.nexo-horizon-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--azul-100);
+  color: var(--azul-900);
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.nexo-horizon-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.nexo-finetune-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borda);
+}
+
+.nexo-control-block {
+  display: grid;
+  gap: 6px;
+}
+
+.nexo-control-block label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+
+.nexo-control-block select {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--borda);
+  border-radius: 7px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.nexo-status-msg {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 7px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nexo-alert-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #f59e0b;
+  border-radius: 9px;
+  background: #fffbeb;
+}
+
+.nexo-alert-suggestion strong {
+  display: block;
+  color: #92400e;
+  font-size: 13.5px;
+}
+
+.nexo-alert-suggestion p {
+  margin: 4px 0 0;
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* Coluna lateral: Isolamento + Setores Críticos / Dossiê */
+.nexo-side-card {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+}
+
+.nexo-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nexo-panel-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--azul-900);
+}
+
+.nexo-panel-subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--texto-2);
+  line-height: 1.35;
+}
+
+.nexo-iso-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nexo-iso-chip {
+  padding: 4px 9px;
+  border: 1px solid #fecaca;
+  border-radius: 999px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nexo-iso-chip-ok {
+  padding: 4px 10px;
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nexo-blocked-summary {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-2);
+  line-height: 1.45;
+}
+
+.nexo-mini-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #eef3f9;
+}
+
+.nexo-mini-tab {
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--texto-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nexo-mini-tab.active {
+  background: #ffffff;
+  color: var(--azul-900);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.nexo-hotspot-list {
+  display: grid;
+  gap: 7px;
+  max-height: 410px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.nexo-hotspot-item {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--azul-700);
+  border-radius: 8px;
+  background: #ffffff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.nexo-hotspot-item.risk-muito-alto {
+  border-left-color: #dc2626;
+}
+
+.nexo-hotspot-item.selected {
+  border-color: var(--azul-700);
+  background: #eff6ff;
+}
+
+.nexo-hotspot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nexo-hotspot-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tinta);
+}
+
+.nexo-hotspot-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.nexo-prio-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.nexo-prio-pill.st-critical { background: #fee2e2; color: #991b1b; }
+.nexo-prio-pill.st-high { background: #ffedd5; color: #9a3412; }
+.nexo-prio-pill.st-medium { background: #fef3c7; color: #92400e; }
+.nexo-prio-pill.st-low { background: #dcfce7; color: #166534; }
+
+.nexo-dossier {
+  display: grid;
+  gap: 10px;
+}
+
+.nexo-dossier-title {
+  font-size: 14px;
+  color: var(--azul-900);
+}
+
+.nexo-insp-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nexo-insp-stat {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 7px;
+  background: #f8fafc;
+}
+
+.nexo-insp-stat span {
+  font-size: 11px;
+  color: var(--texto-2);
+}
+
+.nexo-insp-stat strong {
+  font-size: 13px;
+  color: var(--azul-900);
+  font-variant-numeric: tabular-nums;
+}
+
+.nexo-insp-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--texto-2);
+  line-height: 1.5;
+}
+
+.nexo-public-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nexo-public-counts > div {
+  display: grid;
+  padding: 8px;
+  border: 1px solid var(--borda);
+  border-radius: 7px;
+  background: #f8fafc;
+  text-align: center;
+}
+
+.nexo-public-counts strong {
+  font-size: 18px;
+  color: var(--azul-900);
+}
+
+.nexo-public-counts span {
+  font-size: 11px;
+  color: var(--texto-2);
+}
+
+/* Painel IA Campeã (Hurdle + ExtraTrees + CQR + XAI) */
+.nexo-ai-impact-panel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.nexo-ai-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.nexo-ai-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.nexo-ai-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--azul-900);
+}
+
+.nexo-ai-big {
+  font-size: 25px;
+  font-weight: 800;
+  color: var(--azul-900);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.nexo-ai-big span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+
+.nexo-ai-band {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1d4ed8;
+  font-variant-numeric: tabular-nums;
+}
+
+.nexo-ai-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-2);
+  line-height: 1.45;
+}
+
+.nexo-xai-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.nexo-xai-row {
+  display: grid;
+  gap: 3px;
+}
+
+.nexo-xai-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--tinta);
+}
+
+.nexo-xai-track {
+  height: 7px;
+  border-radius: 999px;
+  background: #dbe5f1;
+  overflow: hidden;
+}
+
+.nexo-xai-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0284c7, #7c3aed);
+}
+
+/* Gráficos analíticos SVG */
+.nexo-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.nexo-chart-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+
+.nexo-chart-readout {
+  font-size: 12.5px;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.nexo-readout-p50 {
+  color: #7c3aed;
+}
+
+.nexo-svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.nexo-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 230px;
+}
+
+.nexo-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--texto-2);
+}
+
+.nexo-chart-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+@media (max-width: 1180px) {
+  .nexo-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nexo-map-layout,
+  .nexo-ai-grid,
+  .nexo-charts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nexo-finetune-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .nexo-kpi-strip,
+  .nexo-finetune-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nexo-predictive-map {
+    height: 400px;
+  }
+}

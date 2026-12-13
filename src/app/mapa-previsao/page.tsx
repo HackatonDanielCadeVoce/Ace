@@ -1,42 +1,41 @@
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { DashboardFrame } from "@/components/dashboard/frame";
-import { ForecastTable } from "@/components/dashboard/map/forecast-table";
-import { MapPanel } from "@/components/dashboard/map/map-panel";
-import { RegionalPredictions } from "@/components/dashboard/map/regional-predictions";
+import { PredictiveWorkspace } from "@/components/dashboard/map/predictive-workspace";
 import { StatusBadge } from "@/components/dashboard/ui";
-import { obterPrevisao72hEngine } from "@/lib/engine-client";
+import {
+  obterContextoPreditivoEngine,
+  obterPrevisao72hEngine,
+} from "@/lib/engine-client";
 import { requireOperator } from "@/lib/operator-auth";
 import { getPublicMapData } from "@/lib/public-map";
 
+export const dynamic = "force-dynamic";
+
 export default async function MapForecastPage() {
   const operator = await requireOperator("map");
-  const data = await getPublicMapData(operator);
-  const liveForecast = await obterPrevisao72hEngine();
+  const [data, initialContext, liveForecast] = await Promise.all([
+    getPublicMapData(operator),
+    obterContextoPreditivoEngine(),
+    obterPrevisao72hEngine(),
+  ]);
 
   return (
     <DashboardFrame activeItem="map">
       <DashboardHeader
-        action={<StatusBadge variant="info">Antes</StatusBadge>}
-        description="Antes do desastre · alertas, áreas e abrigos publicados"
+        action={<StatusBadge variant="info">Antes · Motor NEXO</StatusBadge>}
+        description="Simulação territorial (DEM + TWI urbano), malha viária OSM 10×, Monte Carlo 72h, IA (Hurdle + ExtraTrees + CQR + XAI) e projeções oficiais"
         title="Mapa e previsão"
       />
-      <p className="map-demo-notice">
-        {liveForecast
-          ? `Dados publicados e válidos consultados no servidor. Previsão experimental de 72 h via Motor NEXO (${liveForecast.source_label}); não substitui boletins oficiais da Defesa Civil.`
-          : "Dados publicados e válidos consultados no servidor. A previsão está indisponível até integrar uma fonte autorizada."}
-      </p>
       {data.simulated && (
         <p className="map-demo-notice">
-          A sessão simulada não carrega dados operacionais.
+          A sessão simulada não carrega projeções oficiais do PostgreSQL.
         </p>
       )}
-      <div className="map-dashboard-grid">
-        <MapPanel data={data} />
-        <div className="map-side-column">
-          <ForecastTable liveForecast={liveForecast} />
-          <RegionalPredictions data={data} />
-        </div>
-      </div>
+      <PredictiveWorkspace
+        initialContext={initialContext}
+        initialForecast={liveForecast}
+        publicData={data}
+      />
     </DashboardFrame>
   );
 }
