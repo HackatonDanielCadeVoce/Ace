@@ -1,3 +1,8 @@
+export type WhatsAppReportPhoto = {
+  label: string;
+  url?: string;
+};
+
 export type WhatsAppReport = {
   id: string;
   receivedAt: string;
@@ -16,6 +21,7 @@ export type WhatsAppReport = {
   vulnerabilityDetails: string;
   cadUnico: string;
   photos: string[];
+  photoItems?: WhatsAppReportPhoto[];
 };
 
 export const reportFilters = [
@@ -47,6 +53,11 @@ export const whatsappReportsDemo: WhatsAppReport[] = [
     vulnerabilityDetails: "Idoso de 78 anos · pessoa com deficiência",
     cadUnico: "Cadastro atualizado em 03/2026 · recebe Bolsa Família",
     photos: ["Telhado", "Quarto", "Quintal"],
+    photoItems: [
+      { label: "Telhado", url: "/mock-relatos/wa-001-telhado.jpg" },
+      { label: "Quarto", url: "/mock-relatos/wa-001-quarto.jpg" },
+      { label: "Quintal", url: "/mock-relatos/wa-004-enchente.jpg" },
+    ],
   },
   {
     id: "W-1286",
@@ -66,6 +77,10 @@ export const whatsappReportsDemo: WhatsAppReport[] = [
     vulnerabilityDetails: "Duas crianças na família",
     cadUnico: "Cadastro localizado",
     photos: ["Telhado", "Sala"],
+    photoItems: [
+      { label: "Telhado", url: "/mock-relatos/wa-001-telhado.jpg" },
+      { label: "Sala", url: "/mock-relatos/wa-002-sala.jpg" },
+    ],
   },
   {
     id: "W-1285",
@@ -85,6 +100,7 @@ export const whatsappReportsDemo: WhatsAppReport[] = [
     vulnerabilityDetails: "Pessoa idosa na família",
     cadUnico: "Aguardando consulta",
     photos: ["Interior da casa"],
+    photoItems: [{ label: "Interior da casa", url: "/mock-relatos/wa-003-interior.jpg" }],
   },
   {
     id: "W-1284",
@@ -104,6 +120,7 @@ export const whatsappReportsDemo: WhatsAppReport[] = [
     vulnerabilityDetails: "Nenhuma informada",
     cadUnico: "Não localizado",
     photos: ["Móveis danificados"],
+    photoItems: [{ label: "Móveis danificados", url: "/mock-relatos/wa-004-enchente.jpg" }],
   },
   {
     id: "W-1283",
@@ -123,6 +140,7 @@ export const whatsappReportsDemo: WhatsAppReport[] = [
     vulnerabilityDetails: "Gestante",
     cadUnico: "Cadastro localizado",
     photos: ["Telhado"],
+    photoItems: [{ label: "Telhado", url: "/mock-relatos/wa-005-cumeeira.jpg" }],
   },
   {
     id: "W-1282",
@@ -142,6 +160,7 @@ export const whatsappReportsDemo: WhatsAppReport[] = [
     vulnerabilityDetails: "Nenhuma informada",
     cadUnico: "Aguardando consulta",
     photos: ["Fachada"],
+    photoItems: [{ label: "Fachada", url: "/mock-relatos/wa-006-incendio.jpg" }],
   },
   {
     id: "W-1281",
@@ -161,5 +180,6 @@ export const whatsappReportsDemo: WhatsAppReport[] = [
     vulnerabilityDetails: "Nenhuma informada",
     cadUnico: "Não consultado",
     photos: ["Muro"],
+    photoItems: [{ label: "Muro", url: "/mock-relatos/wa-007-arvore.jpg" }],
   },
 ];

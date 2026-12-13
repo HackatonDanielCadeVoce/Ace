@@ -182,7 +182,7 @@ export async function listarRelatosWhatsApp(
         vulnerabilidades: string[];
         cad_resultado: string | null;
         cad_resumo: string | null;
-        fotos: string[];
+        fotos: Array<{ label: string; chave: string }>;
       }>(
         `SELECT
            o.id::text,
@@ -262,12 +262,18 @@ export async function listarRelatosWhatsApp(
            ) AS cad_resumo,
            coalesce(
              (
-               SELECT array_agg(coalesce(oa.legenda, arq.nome_original) ORDER BY arq.recebido_em)
+               SELECT json_agg(
+                 json_build_object(
+                   'label', coalesce(oa.legenda, arq.nome_original),
+                   'chave', arq.chave_armazenamento
+                 )
+                 ORDER BY arq.recebido_em
+               )
                FROM dc.ocorrencia_arquivo oa
                JOIN dc.arquivo arq ON arq.id = oa.arquivo_id
                WHERE oa.ocorrencia_id = o.id AND arq.situacao <> 'removido'
              ),
-             '{}'
+             '[]'::json
            ) AS fotos
          FROM dc.ocorrencia o
          JOIN dc.tipo_ocorrencia tipo ON tipo.id = o.tipo_ocorrencia_id
@@ -299,7 +305,11 @@ export async function listarRelatosWhatsApp(
               ? row.vulnerabilidades.join(" · ")
               : "Nenhuma condição declarada",
           cadUnico: formatCadUnico(row.cad_resultado, row.cad_resumo),
-          photos: row.fotos,
+          photos: row.fotos.map((item) => item.label),
+          photoItems: row.fotos.map((item) => ({
+            label: item.label,
+            url: item.chave.startsWith("/mock-relatos/") ? item.chave : undefined,
+          })),
         };
       });
 
@@ -696,3 +706,4 @@ export async function ingerirRelatoChatbot(
     },
   );
 }
+

@@ -1,4 +1,11 @@
-import type { WhatsAppReport } from "@/data/whatsapp-reports-demo";
+"use client";
+
+import { useState } from "react";
+
+import type {
+  WhatsAppReport,
+  WhatsAppReportPhoto,
+} from "@/data/whatsapp-reports-demo";
 
 import { DashboardIcon } from "../icon";
 import { DashboardButton, StatusBadge } from "../ui";
@@ -10,6 +17,10 @@ interface WhatsAppReportDetailsProps {
 export function WhatsAppReportDetails({
   report,
 }: WhatsAppReportDetailsProps) {
+  const [previewPhoto, setPreviewPhoto] = useState<WhatsAppReportPhoto | null>(
+    null,
+  );
+
   if (!report) {
     return (
       <section
@@ -20,6 +31,11 @@ export function WhatsAppReportDetails({
       </section>
     );
   }
+
+  const photoItems: WhatsAppReportPhoto[] =
+    report.photoItems && report.photoItems.length > 0
+      ? report.photoItems
+      : report.photos.map((label) => ({ label }));
 
   const categoryLabel =
     report.category === "natural" ? "Desastre natural" : "Desastre individual";
@@ -83,13 +99,73 @@ export function WhatsAppReportDetails({
       </div>
 
       <section aria-labelledby="report-photos-title" className="report-photos">
-        <h3 id="report-photos-title">Fotos enviadas ({report.photos.length})</h3>
-        <ul>
-          {report.photos.map((photo) => (
-            <li key={photo}>{photo}</li>
-          ))}
-        </ul>
+        <h3 id="report-photos-title">Fotos enviadas ({photoItems.length})</h3>
+        {photoItems.length === 0 ? (
+          <p className="report-photos-empty">Nenhuma foto anexada neste relato.</p>
+        ) : (
+          <ul>
+            {photoItems.map((photo, index) => (
+              <li
+                className={photo.url ? "report-photo-item has-image" : "report-photo-item"}
+                key={`${photo.label}-${index}`}
+              >
+                {photo.url ? (
+                  <button
+                    aria-label={`Ampliar foto: ${photo.label}`}
+                    className="report-photo-trigger"
+                    onClick={() => setPreviewPhoto(photo)}
+                    type="button"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      alt={`${photo.label} — ${report.loss} (${report.neighborhood})`}
+                      loading="lazy"
+                      src={photo.url}
+                    />
+                    <span>{photo.label}</span>
+                  </button>
+                ) : (
+                  <span>{photo.label}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
+
+      {previewPhoto?.url ? (
+        <div
+          aria-label={`Visualização ampliada: ${previewPhoto.label}`}
+          aria-modal="true"
+          className="report-photo-lightbox"
+          onClick={() => setPreviewPhoto(null)}
+          role="dialog"
+        >
+          <div
+            className="report-photo-lightbox-panel"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="report-photo-lightbox-header">
+              <strong>
+                {previewPhoto.label} · {report.loss} ({report.neighborhood})
+              </strong>
+              <button
+                aria-label="Fechar visualização da foto"
+                className="report-photo-lightbox-close"
+                onClick={() => setPreviewPhoto(null)}
+                type="button"
+              >
+                Fechar
+              </button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              alt={`${previewPhoto.label} — ${report.loss} (${report.neighborhood})`}
+              src={previewPhoto.url}
+            />
+          </div>
+        </div>
+      ) : null}
 
       <div className="report-detail-actions">
         <DashboardButton
