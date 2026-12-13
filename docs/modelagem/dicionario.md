@@ -4,7 +4,7 @@
 
 Modelo lógico: os tipos abaixo não constituem DDL. `ID` representa identificador interno UUID; `texto`, `inteiro`, `decimal`, `booleano`, `data`, `instante` e `geometria` indicam tipos conceituais. Instantes têm fuso horário. Quantidades usam decimal exato, nunca ponto flutuante.
 
-Todas as entidades têm `id: ID` como PK e `criado_em: instante`, obrigatórios, inclusive tabelas associativas. `?` indica campo opcional; os demais são obrigatórios. Campos terminados em `_id` são FKs para a entidade correspondente, salvo `ator_externo_id`, que é um identificador textual externo. As exceções de nomes estão explicitadas. Cada referência de FK aceita um único registro; a cardinalidade inversa é muitos, exceto quando houver unicidade indicada.
+No modelo de base, as entidades têm `id: ID` como PK e `criado_em: instante`, obrigatórios, inclusive tabelas associativas. `?` indica campo opcional; os demais são obrigatórios. Campos terminados em `_id` são FKs para a entidade correspondente, salvo `ator_externo_id`, que é um identificador textual externo. As exceções de nomes estão explicitadas. Cada referência de FK aceita um único registro; a cardinalidade inversa é muitos, exceto quando houver unicidade indicada.
 
 Entidades mutáveis também têm `atualizado_em: instante`. Registros históricos não são sobrescritos: correções geram novos registros ou eventos de auditoria. O catálogo de estados e as exigências condicionais estão nas [regras](regras.md).
 
@@ -118,3 +118,18 @@ O payload bruto e a resposta cadastral são referências privadas, não campos p
 ## Índices lógicos previstos
 
 Além de PKs e unicidades, prever índices para FKs, protocolo por situação/responsável/data, ocorrência por evento/tipo/data, entrega por protocolo/família, movimentação por depósito/data, importação por situação e registros externos, e acolhimentos abertos. Geometrias de locais, áreas, observações e previsões precisam de índice espacial. A escolha final de índices compostos depende das consultas da aplicação e será validada na implementação física.
+
+## Extensões físicas do Minuano
+
+As tabelas abaixo usam suas próprias chaves e convenções de tempo. Para tipos, restrições e ações referenciais, consulte os arquivos em [migrations](../../database/migrations/).
+
+| Tabela em `dc` | Chave primária | Finalidade |
+| --- | --- | --- |
+| `credencial_senha` | `usuario_id` | Hash de senha no cadastro de leitura. |
+| `credencial_local` | `usuario_id` | Login provisionado, hash, tentativas e bloqueio temporário. |
+| `remessa` | `id` | Entrega, depósito, recebedor, situação, hashes de acesso e movimento de saída. |
+| `remessa_item` | `remessa_id, material_id` | Material e quantidade reservada para execução. |
+| `remessa_evento` | `id` | Registro de ações, autoria e informações de acompanhamento. |
+| `notificacao_whatsapp` | `id` | Fila de notificações vinculada aos eventos. |
+| `remessa_tentativa` | `chave` | Contagem de tentativas em uma janela de acesso. |
+| `reenvio_laudo_publico` | `chave` | Hash do corpo, protocolo e instante de recebimento da solicitação. |

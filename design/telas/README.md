@@ -1,6 +1,6 @@
-# Telas do NEXO
+# Telas do Minuano
 
-Exportadas do canvas de design da equipe em 12/12/2026. O desenho oficial continua no canvas: atualize esta pasta quando as telas mudarem.
+Exportações do canvas de 12/12/2026. São desenhos de referência feitos sob a marca de desenvolvimento NEXO, com textos e dados de exemplo. Compare com as [capturas da demonstração](../../docs/imagens/) e o [guia das telas implementadas](../../docs/HANDOFF.md).
 
 ## `png/`
 

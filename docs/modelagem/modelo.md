@@ -1,5 +1,7 @@
 # Modelo conceitual e lógico
 
+> Modelo de base do Minuano. Consulte o [dicionário](dicionario.md), as [regras](regras.md) e as [migrações](../../database/migrations/) para os detalhes físicos.
+
 ## Objetivo e limites
 
 Centralizar relatos do chatbot, famílias atendidas, protocolos, vistorias, recursos, abrigos e informações territoriais da Defesa Civil de Pelotas. O público consulta alertas, áreas e abrigos; a administração acessa os atendimentos conforme suas permissões.
@@ -161,7 +163,23 @@ erDiagram
 
 `VinculoImportacao` referencia explicitamente um destino entre pessoa, família, ocorrência ou arquivo; permite rastrear atualizações posteriores sem substituir a origem inicial desses registros. A autoria de outras entidades é registrada pela auditoria.
 
-## Decisões de implementação futura
+## Extensões implementadas no protótipo
+
+```mermaid
+erDiagram
+    UsuarioInterno ||--o| CredencialSenha : cadastra
+    UsuarioInterno ||--o| CredencialLocal : provisiona
+    Protocolo ||--o{ ReenvioLaudoPublico : identifica
+    Entrega ||--o| Remessa : libera
+    Remessa ||--o{ RemessaItem : reserva
+    Material ||--o{ RemessaItem : compoe
+    Remessa ||--o{ RemessaEvento : registra
+    RemessaEvento ||--o{ NotificacaoWhatsApp : enfileira
+```
+
+As tabelas das migrações 008–012 complementam as entidades originais. A contagem de tentativas por chave é independente de uma remessa válida. Os dados públicos do app passam pela API Next.js. Veja [autorização e instalação](../../database/README.md).
+
+## Decisões de implementação
 
 - Identificadores internos independem de CPF, número de protocolo e identificadores externos.
 - Geometrias usam referência WGS84/SRID 4326; cálculos em metros exigem transformação adequada ou tipo geográfico.

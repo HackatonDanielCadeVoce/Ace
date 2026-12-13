@@ -1,14 +1,16 @@
-# NEXO — Documentação Técnica Completa do Sistema Preditivo (Pelotas / RS)
+# Minuano · Documentação Técnica Completa do Sistema Preditivo (Pelotas / RS)
 
-Este documento consolida **todas as bases de dados, estruturas de arquivos, etapas de pré-processamento, modelos de terreno (MDT/TWI), simulação de incerteza, algoritmos de Machine Learning, grafo viário, previsão meteorológica ao vivo, métricas de benchmark e limites científicos** do motor preditivo do **NEXO — Sistema Integrado de Resiliência Climática** aplicado ao município de **Pelotas (RS — código IBGE `4314407`)**.
+> [Índice dos estudos](README.md) · [Guia de execução atual](../execucao.md). Registro experimental de Pelotas. Execute os comandos a partir da raiz do repositório.
 
-> **Princípio de custos:** **100% das APIs, bases geográficas, séries climáticas e algoritmos utilizados são gratuitos e de código aberto** (`paid_apis_used = false`), sem dependência de chaves comerciais.
+Este documento consolida **todas as bases de dados, estruturas de arquivos, etapas de pré-processamento, modelos de terreno (MDT/TWI), simulação de incerteza, algoritmos de Machine Learning, grafo viário, previsão meteorológica ao vivo, métricas de benchmark e limites científicos** do motor preditivo do **Minuano — Sistema Integrado de Resiliência Climática** aplicado ao município de **Pelotas (RS — código IBGE `4314407`)**.
+
+> O motor local roda sem chave comercial. Serviços e bases externas têm [termos próprios](../referencias.md).
 
 ---
 
 ## 1. Arquitetura Geral do Motor Preditivo
 
-O fluxo completo de predição executa em **`~183 ms`** por chamada (`POST /api/engine/simulate`) e integra dados estáticos em cache, previsão meteorológica real de 72h, física de terreno, ensemble estocástico, Machine Learning supervisionado com calibração conformal e teoria dos grafos:
+Em uma execução local de referência, o fluxo de predição levou **`~183 ms`** por chamada (`POST /api/engine/simulate`) e integra dados estáticos em cache, previsão meteorológica real de 72h, física de terreno, ensemble estocástico, Machine Learning supervisionado com calibração conformal e teoria dos grafos:
 
 ```mermaid
 flowchart TD
@@ -89,7 +91,7 @@ Definido em `prediction_engine/models/impact_ml.py` e validado por ablação con
 
 1. **Índice de Precipitação Antecedente com Decaimento Exponencial (`api_085`):**
    $$\text{API}_t = \sum_{k=1}^{t} P_{t-k} \cdot (0{,}85)^{k-1}$$
-   Captura a **saturação real do solo** (chuva recente pesa exponencialmente mais do que chuva antiga).
+   Aproxima a **saturação do solo** (chuva recente pesa exponencialmente mais do que chuva antiga).
 2. **Pico Diário Recente (`rain_max_1d_in_7d`):** maior chuva diária nos 7 dias anteriores (captura eventos convectivos/alagamento relâmpago).
 3. **Acumulado Local 30 Dias (`rain_prev_30d_mm`):** memória hídrica mensal local.
 4. **Forçante Espacial da Bacia — Região 4302 (`basin_rain_15d`, `basin_rain_30d`):** média espacial diária de precipitação sobre os **24 municípios** da Região Intermediária IBGE 4302 acumulada em 15 e 30 dias.
@@ -155,13 +157,13 @@ Implementada em `prediction_engine/simulation/scenarios.py`:
 
 Implementados em `prediction_engine/models/impact_ml.py` (validados em `scripts/benchmark_predicao_ia.py` e `scripts/benchmark_predicao_r2.py`):
 
-### 6.1. Protocolo Rigoroso de Validação (Zero Vazamento)
+### 6.1. Partição temporal e territorial
 - **Treino:** `2013-01-01` a `2022-11-30` (exigindo também `Data_Registro < 2022-12-01`) sobre os outros **21 municípios** da Região Intermediária IBGE 4302 (**Pelotas 100% excluída do treino**).
 - **Embargo temporal:** `1` mês (`dez/2022`).
 - **Teste (Holdout):** `2023-01-01` a `2025-12-31` (`80` eventos na região + `4` eventos em Pelotas, incluindo Maio/2024).
 - **Validação interna:** *Walk-Forward* `TimeSeriesSplit` (4 folds temporais dentro do treino).
 
-### 6.2. Arquitetura Campeã em Produção (Alvos Sempre Separados)
+### 6.2. Modelos experimentais selecionados (Alvos Sempre Separados)
 
 1. **`DH_DESABRIGADOS` (Pessoas que precisam de abrigo público):**
    - **Modelo pontual — Hurdle em 2 Estágios:**
@@ -206,7 +208,7 @@ Implementada em `prediction_engine/models/live_forecast.py` (`GET /api/forecast/
 
 Extraídos diretamente de `reports/pelotas/benchmark_ia.json` e `reports/pelotas/benchmark_ia_r2.json` (holdout `2023–2025`, Pelotas fora do treino):
 
-| Dimensão / Métrica | Baseline Anterior | Arquitetura Atual (Campeã) | Ganho Verificado |
+| Dimensão / Métrica | Baseline Anterior | Modelo avaliado | Ganho Verificado |
 | :--- | :---: | :---: | :---: |
 | **Desalojados — Pelotas MAE (`n=4`)** | `563,2` (`RF linear`) | **`152,6`** (`ExtraTrees compacto sqrt`) | **`-72,9%` de erro** |
 | **Desalojados — Pelotas Viés** | `+563,2` | **`-22,0`** | **`-96,1%` de viés** |
@@ -215,10 +217,10 @@ Extraídos diretamente de `reports/pelotas/benchmark_ia.json` e `reports/pelotas
 | **Desabrigados — Pelotas MAE / RMSLE** | `190,1` / `1,926` | **`178,7` / `1,592`** (`Hurdle + Gamma GLM`) | **Melhor RMSLE (`-17,3%`)** |
 | **Calibração Conformal Hurdle-CQR (meta `80%`)** | Não existia | **`78,6%`** (Desal.) · **`76,2%`** (Desab.) | **Faixas calibradas reais** |
 | **TWI Urbano + EDT + SGB vs. Polígonos SGB 2025** | `F1 0,131` / `IoU 0,070` | **`F1 0,210` / `IoU 0,117`** *(Zero manual: `0,183`)* | **`+60%` F1 / `+67%` IoU** |
-| **Correlação Índice Físico vs. HidroSens Mai/24 (Laranjal)** | `r = 0,715` (`chuva 7d`) | **`r = 0,796` / `ρ = 0,807`** | **Sinal físico `> 0,80`** |
-| **Correlação Índice Físico vs. HidroSens Mai/24 (S. Gonçalo)** | `r = 0,320` (`chuva 7d`) | **`ρ = 0,688`** | **`+115%` de sinal** |
+| **Correlação Índice Físico vs. HidroSens Mai/24 (Laranjal)** | `r = 0,715` (`chuva 7d`) | **`r = 0,796` / `ρ = 0,807`** | Correlação de postos em maio de 2024 |
+| **Correlação Índice Físico vs. HidroSens Mai/24 (S. Gonçalo)** | `r = 0,320` (`chuva 7d`) | **`ρ = 0,688`** | Coeficientes distintos, sem comparação percentual |
 | **Grafo Viário — Escala e Latência** | `17` nós / `18` arestas (`0,25 ms`) | **`213` nós / `292` arestas (`0,81 ms`)** | **>12× detalhe em `< 1 ms`** |
-| **Latência Simulação Completa (`POST /api/engine/simulate`)** | `~18 ms` (sem ML/TWI/10×) | **`~183 ms`** *(MDT+TWI+MC+Grafo 213n+ML+CQR+XAI)* | **Tempo real interativo** |
+| **Latência Simulação Completa (`POST /api/engine/simulate`)** | `~18 ms` (sem ML/TWI/10×) | **`~183 ms`** *(MDT+TWI+MC+Grafo 213n+ML+CQR+XAI)* | Medição local, dependente do ambiente |
 
 ---
 

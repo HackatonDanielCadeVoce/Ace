@@ -1,6 +1,8 @@
-# Banco de dados — Defesa Civil de Pelotas
+# Minuano · PostgreSQL e PostGIS
 
-Implementação das 63 entidades do [modelo lógico](../docs/modelagem/modelo.md), da tabela de credenciais locais e das cinco tabelas de execução de remessas, em PostgreSQL 18 com PostGIS 3.7. As tabelas privadas ficam em `dc`; as projeções públicas ficam em `publico`; o controle de migrações fica em `public.schema_migrations`.
+Para testar com os dados da banca, siga o [guia de execução](../docs/execucao.md). A configuração manual abaixo explica como preparar um banco dedicado.
+
+O banco com as 15 migrações aplicadas contém 71 tabelas em `dc`. O [modelo lógico](../docs/modelagem/modelo.md) descreve as 63 entidades de base. As extensões incluem duas tabelas de credenciais, cinco para remessas e uma para reenvio de laudos. As projeções públicas ficam em `publico` e o controle de migrações em `public.schema_migrations`.
 
 ## Conteúdo
 
@@ -13,17 +15,18 @@ Implementação das 63 entidades do [modelo lógico](../docs/modelagem/modelo.md
 | `migrations/005_catalogos.sql` | Tipos iniciais de ocorrência, vulnerabilidades, perfis e permissões |
 | `migrations/006_consistencia_complementar.sql` | Validação das referências após mudanças e proteção de dados históricos |
 | `migrations/007_periodos_excedentes.sql` | Períodos residenciais sem duplicação e justificativa de excedentes em abrigos |
-| `migrations/008_login_local.sql` | Credenciais locais com hash de senha e bloqueio temporário após falhas |
-| `migrations/009_permissao_cadastros.sql` | Permissão para eventos, fontes e cadastros operacionais |
+| `migrations/008_credenciais_senha.sql` | Senhas dos usuários do cadastro aberto |
+| `migrations/008_login_local.sql` | Credencial administrativa e bloqueio temporário |
+| `migrations/009_cadastro_leitura.sql` | Órgão de testes e perfil de leitura |
+| `migrations/009_permissao_cadastros.sql` | Permissão dos cadastros administrativos |
+| `migrations/010_cadastro_leitura_funcao.sql` | Cadastro restrito ao perfil de leitura |
 | `migrations/010_remessas.sql` | Execução por código, reservas, histórico e fila de WhatsApp |
-| `migrations/011_coordenacao_sem_equipes.sql` | Coordenação de vistorias sem equipes e notificações por papel |
-| `migrations/008_credenciais_senha.sql` | Credenciais locais com senha armazenada em hash e vínculo a operador interno |
-| `migrations/009_cadastro_leitura.sql` | Organização de testes e perfil de cadastro somente leitura |
-| `migrations/010_cadastro_leitura_funcao.sql` | Função de cadastro restrita ao perfil de leitura e grants mínimos |
+| `migrations/011_coordenacao_sem_equipes.sql` | Coordenação de vistorias e notificações por papel |
+| `migrations/012_reenvio_laudo_publico.sql` | Chave de reenvio vinculada ao protocolo |
 | `manage.py` | Aplicação transacional de migrações com lock e checksum SHA-256; execução dos testes SQL |
 | `tests/` | Testes de integridade, acesso, concorrência e controle de migrações |
 
-Não há dados reais ou credenciais nos scripts. IDs são UUIDs, instantes usam `timestamptz`, quantidades usam `numeric(18,3)` e geometrias usam SRID 4326. Os arquivos binários e payloads privados permanecem em armazenamento externo.
+As cargas de demonstração incluem locais e referências históricas de Pelotas e atendimentos fictícios. IDs são UUIDs, instantes usam `timestamptz`, quantidades usam `numeric(18,3)` e geometrias usam SRID 4326. Os arquivos binários e payloads privados permanecem em armazenamento externo.
 
 ## Preparar o servidor
 
@@ -49,13 +52,17 @@ A configuração do Compose segue a [imagem oficial do projeto Docker PostGIS](h
 
 ## Aplicar as migrações
 
-Exemplo para o servidor do Compose:
+O papel PostgreSQL `nexus_app` deve existir **antes** das migrações 010 e 012. Em um cluster novo, crie o papel uma vez e informe uma senha exclusiva pelo prompt. Se já existir, valide-o com o administrador do cluster e pule os dois comandos `psql`. O executor ordena pelo nome completo, incluindo os arquivos que compartilham os prefixos 008, 009 e 010.
+
+Exemplo em PowerShell para o servidor do Compose, com a senha do proprietário já configurada em `PGPASSFILE`:
 
 ```powershell
 $env:PGHOST = '127.0.0.1'
 $env:PGPORT = '5433'
 $env:PGUSER = 'defesa_civil'
 $env:PGDATABASE = 'defesa_civil'
+psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE nexus_app LOGIN"
+psql -X -c "\password nexus_app"
 python database/manage.py migrate
 ```
 
@@ -72,7 +79,15 @@ psql -v ON_ERROR_STOP=1 -f database/grants_publico_mobile.sql
 psql -v ON_ERROR_STOP=1 -f database/grants_web_integracao.sql
 ```
 
+Para uma **demonstração isolada**, complete com `psql -X -v ON_ERROR_STOP=1 -f database/grants_demo.sql`. Esse script acrescenta permissões para estoque, cadastros, remessas, danos e alertas. Revise cada concessão por serviço em ambientes com dados pessoais. O papel da aplicação acessa inclusive colunas pessoais necessárias ao recebimento de pedidos.
+
 O segundo script habilita os caminhos de login local, leitura de abrigos e gestão de protocolos e laudos. A migração 012 registra a chave de reenvio do app na mesma transação do protocolo. Clientes antigos continuam aceitos. A deduplicação só se aplica a envios que carregam essa chave.
+
+## Contas e dados de exemplo
+
+O login do PostgreSQL é diferente da conta do operador no painel. Configure `.env.local` a partir de [`.env.example`](../.env.example) com o login `nexus_app`, uma chave `AUTH_SECRET` exclusiva, a URL do painel e `AUTH_LOCAL_LOGIN=true`. Para provisionar um operador administrativo, execute `node scripts/create-admin.mjs banca` com uma conexão de manutenção em `DATABASE_URL` **somente para esse processo**. Passe a senha pela entrada padrão. Repetir o comando redefine a senha e reativa a conta.
+
+O cadastro aberto em `/cadastro` recebe apenas `ocorrencia.ler`. O perfil administrativo criado pelo comando recebe as permissões cadastradas. O [script de demonstração](../scripts/preparar-demo.sh) mostra a sequência das sete cargas opcionais. Crie o operador antes delas. Aplique relatos antes de protocolos e estoque. Os exemplos criam atendimentos e um aviso publicado na base local. Nunca execute essas cargas em um banco operacional.
 
 ## Escrever dados com integridade
 
@@ -99,7 +114,7 @@ Regras operacionais principais:
 
 - Cadastre família e membros antes de confirmar o responsável. Não é necessário CPF para receber um relato.
 - Insira cabeçalho e itens de uma movimentação **na mesma transação**, em `READ COMMITTED`. Movimentações não aceitam edição nem novos itens em transações posteriores.
-- Para realizar entrega, grave recebedor na ocorrência, saída, itens e comprovante disponível; quantidades da saída e da entrega devem corresponder. A entrega parcial preserva a quantidade planejada; complementação cria outra entrega.
+- Para entregas sem remessa, grave recebedor na ocorrência, saída, itens e comprovante disponível; quantidades da saída e da entrega devem corresponder. Na [remessa por código](../docs/remessas.md), a retirada registra a saída e a conclusão usa a confirmação digital. A entrega parcial no fluxo anterior preserva a quantidade planejada; complementação cria outra entrega.
 - Devolução é uma nova movimentação e não pode exceder a quantidade efetivamente entregue, descontadas devoluções anteriores. Ajustes compensatórios não substituem devolução de material distribuído.
 - O saldo é consultado em `dc.saldo_estoque`. Escritas de estoque são serializadas por um lock transacional global nesta versão; isso evita saldo negativo com requisições simultâneas, mas limita o volume de escrita.
 - Abrigos exigem vínculo familiar e períodos compatíveis. `dc.ocupacao_abrigos` informa ocupação e excedente. Capacidade excedida não impede registrar acolhimento real; o operador deve informar o motivo em `app.motivo`.
@@ -134,7 +149,7 @@ O primeiro comando executa fixtures sintéticas e desfaz tudo com rollback. A su
 
 O segundo exige `CREATEDB` e permissão para instalar extensões. Cria um banco temporário com nome aleatório, aplica as migrações, testa duas conexões simultâneas e remove esse banco ao terminar. Verifica saída concorrente, CPF concorrente, reexecução idempotente e recusa de checksum divergente. Nunca escolhe o banco de destino da remoção a partir de entrada externa.
 
-Validação desta entrega realizada em PostgreSQL 18.7 e PostGIS 3.7.0, em instância temporária isolada no Windows. O Compose não foi executado neste ambiente, que não possui Docker.
+Na revisão do HACKAPEL 2026, as duas suítes passaram em um contêiner isolado da imagem `postgis/postgis:18-3.7`, inclusive a reexecução das migrações e o teste de checksum.
 
 ## Limites da camada de banco
 

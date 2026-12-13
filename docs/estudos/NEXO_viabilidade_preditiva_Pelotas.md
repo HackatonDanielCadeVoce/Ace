@@ -1,4 +1,6 @@
-# NEXO — Viabilidade preditiva em Pelotas: auditoria e teste com dados reais
+# Minuano · Viabilidade preditiva em Pelotas: auditoria e teste com dados reais
+
+> [Índice dos estudos](README.md) · [Guia de execução atual](../execucao.md). Registro experimental de Pelotas. Execute os comandos a partir da raiz do repositório.
 
 Análise executada em 12/12/2026, a partir de [Motor preditivo](NEXO_motor_preditivo.md) e [Dados históricos e impactos](NEXO_dados_historicos_impactos.md). Código e resultados são locais e reproduzíveis; nenhum registro sintético foi utilizado.
 
@@ -21,7 +23,7 @@ Este documento registra o primeiro experimento, sem variáveis ambientais. A eta
 
 Fontes: [Atlas e downloads oficiais](https://atlasdigital.mdr.gov.br/paginas/downloads.xhtml), [IBGE Localidades](https://servicodados.ibge.gov.br/api/v1/localidades/estados/43/municipios), [Censo 2022 — SIDRA 4714](https://sidra.ibge.gov.br/tabela/4714), [Censo 2010 — SIDRA 202](https://sidra.ibge.gov.br/tabela/202), [área de 2010 — SIDRA 1301](https://sidra.ibge.gov.br/tabela/1301), [SGB — cartografia de Pelotas](https://rigeo.sgb.gov.br/handle/doc/25531) e [serviço vetorial SGB](https://geoportal.sgb.gov.br/server/rest/services/gestaoterritorial/risco/MapServer/0).
 
-Os arquivos brutos, URLs, horários de aquisição e hashes SHA-256 estão no [manifesto](data/raw/pelotas/manifest.json). A licença específica de reutilização de cada fonte ainda não foi auditada. O download do Atlas usa separador `;`, codificação Windows-1252 e decimais com ponto. A descrição da página de downloads e o manual têm referências de versões anteriores; para esta análise prevalecem o arquivo efetivamente adquirido e seu esquema.
+Os arquivos brutos, URLs, horários de aquisição e hashes SHA-256 estão no [manifesto](../../data/raw/pelotas/manifest.json). A licença específica de reutilização de cada fonte ainda não foi auditada. O download do Atlas usa separador `;`, codificação Windows-1252 e decimais com ponto. A descrição da página de downloads e o manual têm referências de versões anteriores; para esta análise prevalecem o arquivo efetivamente adquirido e seu esquema.
 
 ## 2. O que os registros de Pelotas mostram
 
@@ -64,7 +66,7 @@ Sete registros contêm listas de códigos de setores censitários:
 | 14/05/2024 | Chuvas intensas | 65 |
 | 09/12/2025 | Chuvas intensas | 83 |
 
-Os códigos extraídos têm 15 dígitos, prefixo de Pelotas e não se repetem dentro de cada registro. Foram exportados em [vínculos evento–setor](data/processed/pelotas/vinculos_evento_setor_declarados.csv), com população afetada local e versão da malha deixadas desconhecidas.
+Os códigos extraídos têm 15 dígitos, prefixo de Pelotas e não se repetem dentro de cada registro. Foram exportados em [vínculos evento–setor](../../data/processed/pelotas/vinculos_evento_setor_declarados.csv), com população afetada local e versão da malha deixadas desconhecidas.
 
 Essa é uma oportunidade concreta de evolução: identificar a malha compatível, cruzar os códigos com polígonos e confrontar a declaração com satélite e levantamentos locais. A presença do código não prova que todo o setor inundou; a ausência não é rótulo negativo. Não distribuir o total municipal de afetados por esses setores como se houvesse contagem observada em cada um. Os setores declarados após o desastre não podem entrar como preditores de uma previsão emitida antes dele.
 
@@ -88,9 +90,9 @@ Em todos os setores, `num_pess = 4 × num_domi`. O padrão é consistente com um
 
 O serviço traz datas entre 17/03/2025 e 26/04/2025; um setor tem data posterior ao intervalo de campo informado no resumo do relatório. Essa diferença fica registrada para conferência de versão.
 
-![Territórios de risco de inundação em Pelotas, SGB 2025](reports/pelotas/territorio_pelotas.png)
+![Territórios de risco de inundação em Pelotas, SGB 2025](../../reports/pelotas/territorio_pelotas.png)
 
-Os [atributos dos setores](data/processed/pelotas/setores_risco_sgb_2025.csv) permitem priorização territorial descritiva. Esses polígonos foram mantidos fora do experimento histórico, pois são posteriores a 2024. Para estimar exposição a um novo cenário, será necessário cruzar a ameaça prevista com população espacializada; a simples pertença a um setor de risco não fornece probabilidade calibrada nem número futuro de afetados.
+Os [atributos dos setores](../../data/processed/pelotas/setores_risco_sgb_2025.csv) permitem priorização territorial descritiva. Esses polígonos foram mantidos fora do experimento histórico, pois são posteriores a 2024. Para estimar exposição a um novo cenário, será necessário cruzar a ameaça prevista com população espacializada; a simples pertença a um setor de risco não fornece probabilidade calibrada nem número futuro de afetados.
 
 ## 4. Experimento executado
 
@@ -140,7 +142,7 @@ No teste fora de Pelotas, o MAE de desabrigados foi 84,1 na mediana por tipo e 8
 
 Uma repetição excluiu registros com todos os campos humanos zerados: restaram 179 registros de treino e 1.297 de teste, mantendo quatro em Pelotas. Na floresta de contagens com região e território, os MAEs locais foram 221,8 desabrigados e 187.238,1 outros afetados. A alteração não resolveu o erro elevado. Excluir esses registros muda a população avaliada e pode introduzir seleção por impacto; é uma análise de sensibilidade, não correção comprovada da base.
 
-As [métricas completas](reports/pelotas/metricas.csv), [saídas locais por evento](reports/pelotas/predicoes_pelotas.csv) e [configuração do experimento](reports/pelotas/experimento.json) preservam todos os modelos e as duas políticas de zeros.
+As [métricas completas](../../reports/pelotas/metricas.csv), [saídas locais por evento](../../reports/pelotas/predicoes_pelotas.csv) e [configuração do experimento](../../reports/pelotas/experimento.json) preservam todos os modelos e as duas políticas de zeros.
 
 ## 5. O que o teste permite concluir
 
@@ -178,6 +180,6 @@ python scripts/pelotas_viabilidade.py
 python scripts/pelotas_viabilidade.py --download
 ```
 
-O [script](scripts/pelotas_viabilidade.py) verifica os hashes dos snapshots, valida junções e geometrias, extrai os vínculos declarados de setores, gera o mapa e executa os experimentos. Arquivos grandes ficam disponíveis localmente, fora do versionamento. Se uma fonte mudar, o hash divergente interrompe a execução; uma atualização exige novo snapshot e manifesto explícito.
+O [script](../../scripts/pelotas_viabilidade.py) verifica os hashes dos snapshots, valida junções e geometrias, extrai os vínculos declarados de setores, gera o mapa e executa os experimentos. Arquivos grandes ficam disponíveis localmente, fora do versionamento. Se uma fonte mudar, o hash divergente interrompe a execução; uma atualização exige novo snapshot e manifesto explícito.
 
-Resultados adicionais: [auditoria](reports/pelotas/auditoria.json), [geometria e população em risco](reports/pelotas/territorio.json), [ambiente utilizado](reports/pelotas/ambiente.json), [eventos de Pelotas](data/processed/pelotas/eventos_pelotas.csv) e [dataset do experimento](data/processed/pelotas/dataset_impactos_rs.csv).
+Resultados adicionais: [auditoria](../../reports/pelotas/auditoria.json), [geometria e população em risco](../../reports/pelotas/territorio.json), [ambiente utilizado](../../reports/pelotas/ambiente.json), [eventos de Pelotas](../../data/processed/pelotas/eventos_pelotas.csv) e [dataset do experimento](../../data/processed/pelotas/dataset_impactos_rs.csv).

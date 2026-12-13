@@ -1,4 +1,4 @@
-# Entregas por código
+# Minuano · Entregas por código
 
 O menu **Cadastrar** reúne eventos, fontes, depósitos, materiais, fornecedores, órgãos, abrigos e tipos de ocorrência. Equipes e membros deixam de ser cadastrados ou selecionados. Os vínculos anteriores continuam no banco para preservar o histórico; usuários internos representam operadores administrativos, não um cadastro dos trabalhadores que fazem o transporte. Vistorias novas ficam sob coordenação do operador que as agenda.
 
@@ -10,7 +10,7 @@ O menu **Cadastrar** reúne eventos, fontes, depósitos, materiais, fornecedores
 4. No mobile, o trabalhador abre **Realizar entrega**, informa o código e toca em **Assumir remessa**. Não é criada uma conta de trabalhador. Ao assumir, o código é consumido e a execução fica vinculada à sessão daquele aparelho.
 5. **Confirmar retirada e iniciar transporte** registra uma única saída no depósito e libera a reserva correspondente. O saldo mostra quantidade física, reservada e disponível separadamente.
 6. **Concluir entrega** exige uma declaração de recebimento e a confirmação de que todos os materiais foram recebidos. A confirmação digital fica vinculada à entrega. A conclusão não gera outra saída de estoque.
-7. O cidadão abre **Acompanhar meus pedidos**, informa seu código e recebe a linha do tempo da entrega. Esse acesso permite somente consulta e não depende do login gov.br demonstrativo. Até dez entregas podem ficar vinculadas por cookies privados naquele aparelho. As sessões duram 24 horas; o código do cidadão permite reabertura dentro da validade.
+7. O cidadão abre **Meus pedidos → Acompanhar entregas de recursos**, informa seu código e recebe a linha do tempo da entrega. Esse acesso permite somente consulta e não depende do login gov.br demonstrativo. Até dez entregas podem ficar vinculadas por cookies privados naquele aparelho. As sessões duram 24 horas; o código do cidadão permite reabertura dentro da validade.
 
 As etapas chegam ao mobile por SSE, com reconexão automática e consulta ao banco a cada dois segundos no servidor. O painel e o estoque atualizam a cada três segundos enquanto estiverem visíveis. Sem conexão, o trabalhador não confirma etapas: elas precisam ser aceitas pelo servidor para evitar execução duplicada e inconsistências de estoque. As APIs privadas não usam cache do service worker; o cache de API anterior é removido.
 
@@ -30,8 +30,8 @@ O cidadão vê situação, materiais, previsão e histórico público da sua ent
 O chatbot existente deve disponibilizar um conector de saída. Configure exclusivamente no backend:
 
 ```dotenv
-MOBILE_APP_URL=https://app.exemplo.rs.gov.br
-WHATSAPP_DISPATCH_URL=https://chatbot.exemplo.rs.gov.br/dispatch
+MOBILE_APP_URL=https://app.example.org
+WHATSAPP_DISPATCH_URL=https://chatbot.example.org/dispatch
 WHATSAPP_DISPATCH_TOKEN=segredo-do-conector
 ```
 
@@ -51,26 +51,27 @@ Em produção, publique `/api/mobile/remessas` e seu stream na mesma origem do m
 
 As migrações `010_remessas.sql` e `011_coordenacao_sem_equipes.sql` acrescentam remessa, itens reservados, eventos imutáveis, fila de WhatsApp, limitação de tentativas, confirmação digital da entrega e coordenação administrativa de vistoria. `dc.reserva_remessa` deriva as reservas ativas. Saídas de outros fluxos não podem consumir materiais reservados. Operações usam o mesmo lock transacional de estoque existente e transações READ COMMITTED.
 
-Após as migrações, conceda os acessos necessários à role da aplicação conforme a instalação:
+O [guia do banco](../database/README.md) explica a ordem das migrações e permissões. O [script de demonstração](../database/grants_demo.sql) inclui as concessões das remessas. O worker precisa ler os eventos e atualizar a fila. O conector de saída é independente da [entrada dos relatos](../src/lib/whatsapp-ingestion.ts). Deixe o worker desligado durante a demonstração com dados fictícios.
 
-```sql
-GRANT SELECT,INSERT,UPDATE ON dc.remessa TO nexus_app;
-GRANT SELECT,INSERT ON dc.remessa_item,dc.remessa_evento TO nexus_app;
-GRANT SELECT,INSERT,UPDATE ON dc.notificacao_whatsapp,dc.remessa_tentativa TO nexus_app;
-GRANT SELECT ON dc.reserva_remessa TO nexus_app;
--- Para instalações que usam grants por coluna, acrescente as novas colunas:
-GRANT SELECT,UPDATE(confirmacao_remessa_id) ON dc.entrega TO nexus_app;
-GRANT SELECT,INSERT(responsavel_id) ON dc.vistoria TO nexus_app;
-```
-
-Os grants operacionais de estoque, pessoas, entrega e auditoria já documentados no projeto continuam necessários. O worker precisa ler/atualizar a fila e ler os eventos. No ambiente local as duas migrações e os grants já foram aplicados.
-
-Continuam necessários os fluxos de ingresso de ocorrências, famílias e pedidos reais: esta alteração não importa os relatos do WhatsApp nem cria famílias fictícias no banco de uso. A tela existente de laudos continua usando o fluxo anterior; o acompanhamento de recursos é identificado por código emitido pela administração.
+Para o fluxo de códigos, prefira o app no navegador com o proxy do Vite. No APK, configurar apenas a URL das APIs públicas não encaminha o stream e os cookies das remessas.
 
 ## Verificação
 
 `scripts/test-remessas.cjs` exige `TEST_DATABASE_URL` em um banco descartável cujo nome comece com `nexo_test_remessas_`, com todas as migrações aplicadas. Nunca aponte o teste para o banco de uso.
 
-Foram exercitados reserva e saldo disponível, dois executores tentando assumir simultaneamente, consumo do código, sessão do cidadão somente para consulta, sigilo de relatos internos, retirada e conclusão repetidas sem baixa dupla, cancelamento, reemissão em transporte, revogação e devolução integral. Um conector HTTP local verificou decifragem no envio, autenticação, falha 503, nova tentativa e reaproveitamento de `Idempotency-Key`. Os bancos descartáveis foram removidos após os testes.
+Com as variáveis `PG*` configuradas para o servidor de testes e o papel `nexus_app` já criado, o exemplo Bash abaixo cria uma base descartável com nome único. O usuário de teste deve poder criar o banco e instalar extensões. Use a credencial aleatória hexadecimal da demonstração.
 
-TypeScript do web e do mobile, ESLint dos arquivos alterados e build do mobile passaram. As telas administrativas e mobile foram abertas no navegador, sem erros JavaScript ou transbordamento horizontal em 390 px. O envio pelo conector real depende da configuração acima.
+```bash
+(
+  set -e
+  source .local/minuano-db.env
+  export PGHOST=127.0.0.1 PGPORT="$POSTGRES_PORT" PGUSER=defesa_civil
+  export PGDATABASE="nexo_test_remessas_$(openssl rand -hex 6)" PGPASSWORD="$POSTGRES_PASSWORD"
+  createdb "$PGDATABASE"
+  python3 database/manage.py migrate
+  TEST_DATABASE_URL="postgresql://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/$PGDATABASE" node scripts/test-remessas.cjs
+  echo "Base de teste para revisão: $PGDATABASE"
+)
+```
+
+A suíte cobre reserva, concorrência entre executores, sigilo, retirada, conclusão, cancelamento, reemissão, devolução e a nova tentativa do conector local. Os testes usam uma conta de manutenção em base separada. O envio por um fornecedor externo continua fora da demonstração.

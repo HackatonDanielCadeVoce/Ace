@@ -1,6 +1,6 @@
-# NEXO · Registro de decisões
+# Minuano · Registro de decisões
 
-> Todas as escolhas de produto, design e tecnologia feitas até 12/12/2026 (Hackapel 2026, equipe Ace), com as opções que foram consideradas e o motivo de cada escolha.
+> Registro de decisões de 12 e 13/12/2026 (Hackapel 2026, equipe Pastel de Belém), com as opções que foram consideradas e o motivo de cada escolha.
 > Cada decisão tem um status: **Decidido**, **Proposto** (precisa de validação do time ou da Defesa Civil) ou **Descartado**.
 
 Documentos relacionados: [`design.md`](../design.md) · [`docs/plano-de-telas.md`](plano-de-telas.md) · [`docs/comunicacao-calma.md`](comunicacao-calma.md) · [`docs/HANDOFF.md`](HANDOFF.md) · [`mobile/DECISAO-STACK.md`](../mobile/DECISAO-STACK.md)
@@ -20,7 +20,7 @@ Documentos relacionados: [`design.md`](../design.md) · [`docs/plano-de-telas.md
 
 ## Produto e escopo
 
-### D01 · O que é o NEXO
+### D01 · O que é o Minuano
 - **Opções:** só um app para a população · só um sistema para a Defesa Civil · os dois.
 - **Escolha:** sistema web para a administração da Defesa Civil de Pelotas, mais uma parte pública (app) para a população.
 - **Por quê:** o desafio pede prevenção, mitigação e transparência. Quem coordena a resposta é a Defesa Civil, e a população precisa de informação e de um canal para pedidos.
@@ -39,7 +39,7 @@ Documentos relacionados: [`design.md`](../design.md) · [`docs/plano-de-telas.md
 
 ### D04 · Onde a população relata perdas
 - **Opções:** formulário próprio no app · chatbot da Defesa Civil no WhatsApp.
-- **Escolha:** **WhatsApp**. O NEXO importa os dados que o chatbot já coleta (localização, pessoas na família, vulnerabilidade, CPF, nome, contato e fotos). A tela A04 só explica o que ter em mãos e abre o WhatsApp.
+- **Escolha:** **WhatsApp**. O desenho prevê importar os dados que o chatbot coleta (localização, pessoas na família, vulnerabilidade, CPF, nome, contato e fotos). A tela A04 orienta o morador. A abertura da conversa depende da configuração do número oficial.
 - **Por quê:** o chatbot já existe e já é o canal principal com a população. Um segundo formulário duplicaria dados e confundiria as pessoas.
 - **Histórico:** a primeira versão tinha um formulário "Relatar situação" no app. Ele foi removido quando o escopo foi definido.
 - **Status:** Decidido.
@@ -55,9 +55,9 @@ Documentos relacionados: [`design.md`](../design.md) · [`docs/plano-de-telas.md
 - **Escolha:** a população pode pedir um laudo que comprova moradia em área de risco ou irregular, para entrar em programas habitacionais. O pedido vira um protocolo de desastre individual.
 - **Status:** Decidido.
 
-### D07 · Cruzamento com o Cadastro Único
-- **Escolha:** os relatos e pedidos são cruzados com o CadÚnico para dar prioridade a famílias em situação de vulnerabilidade.
-- **Status:** Decidido. A forma de acesso ao CadÚnico depende de acordo com os órgãos responsáveis (ver decisões em aberto).
+### D07 · Cadastro Único
+- **Proposta** de consulta institucional para subsidiar atendimento de famílias em situação de vulnerabilidade.
+- **Situação atual** de consentimento local e exemplos de consulta. O acesso ao serviço governamental está pendente.
 
 ---
 
@@ -73,7 +73,7 @@ Documentos relacionados: [`design.md`](../design.md) · [`docs/plano-de-telas.md
 - **Opções:** Rawline (padrão gov.br) · Inter · Atkinson Hyperlegible Next.
 - **Escolha:** **Atkinson Hyperlegible Next**, empacotada no app.
 - **Por quê:** foi desenhada pelo Braille Institute para baixa visão, é livre e tem letras que não se confundem (I, l, 1 e 0, O). A Rawline não está no Google Fonts.
-- **Plano B:** se a Prefeitura exigir o padrão gov.br, trocar por Rawline sem mudar a escala tipográfica.
+- **Atualização de 13/12.** O tema usa Rawline local no painel e no app. Atkinson segue empacotada no app.
 - **Status:** Decidido.
 
 ### D10 · Paleta e contraste
@@ -212,7 +212,7 @@ Documentos relacionados: [`design.md`](../design.md) · [`docs/plano-de-telas.md
 - **Escolha:** **PWA com Vite + Preact + TypeScript**, com `vite-plugin-pwa` (Workbox), Leaflet + OpenStreetMap carregado só ao abrir o mapa, `lucide-preact` e a fonte empacotada.
 - **Por quê:**
   - Instala pelo QR code, sem loja.
-  - É o menor download: cerca de 28 kB de JavaScript inicial comprimido, contra 15 a 40 MB de um instalador nativo.
+  - Permite carregar o mapa separadamente e instalar a interface no navegador.
   - É o mais rápido de fazer, porque as telas já são HTML.
   - O HTML semântico funciona direto com o leitor de tela.
 - **Limitações aceitas:**
@@ -229,26 +229,26 @@ Documentos relacionados: [`design.md`](../design.md) · [`docs/plano-de-telas.md
 
 ### D31 · Funcionar sem internet
 - **Escolha:**
-  - Um service worker guarda o app, a fonte e os dados.
+  - O service worker da PWA guarda os recursos estáticos. No APK, os recursos vêm no pacote e o app remove caches legados. Os dados ficam no armazenamento da aplicação.
   - O app mostra "Sem internet · mostrando dados de 14h32".
   - Os pedidos de laudo ficam numa fila no aparelho e são enviados sozinhos quando a conexão volta.
 - **Status:** Decidido e testado de ponta a ponta.
 
 ### D32 · Armazenamento no aparelho
 - **Opções:** localStorage · IndexedDB.
-- **Escolha:** **localStorage** no protótipo, com até 3 fotos comprimidas por pedido. Se o espaço acabar, o pedido é salvo sem as fotos.
+- **Escolha:** **localStorage** no protótipo, com até 3 fotos comprimidas por pedido. Se o espaço acabar, a gravação é interrompida e o app orienta a liberar espaço.
 - **Status:** Decidido para o protótipo. Trocar por IndexedDB se houver muitos pedidos.
 
 ### D33 · Backend do app
-- **Escolha:** um arquivo `src/api.ts` isola o backend. Hoje ele usa dados de exemplo; para ligar a API real basta definir `VITE_API_URL`. A fonte prevista são as views públicas do banco da equipe (`publico.alertas`, `publico.abrigos`, `publico.areas`).
-- **Status:** Decidido. A API real está pendente.
+- A [API do app](../mobile/src/api.ts) consome as rotas públicas do Next.js e consulta clima na Open-Meteo. Pedidos usam uma chave de reenvio por solicitação.
+- O Vite usa o proxy local. A compilação nativa depende de `VITE_API_URL` para sincronizar com o servidor.
 
 ### D34 · Login gov.br no código
 - **Escolha:** simulado no protótipo. A integração real descrita no código é OpenID Connect com PKCE, com a troca do código feita no backend. O app nunca recebe a senha.
 - **Status:** Proposto.
 
-### D35 · Stack do sistema web da Defesa Civil
-- **Status:** **Em aberto.** As telas W01 a W08 estão desenhadas, mas a stack ainda não foi escolhida. Reaproveitar Vite + Preact + TypeScript manteria uma só base de conhecimento no time.
+### D35 · Sistema web da Defesa Civil
+- Next.js, React, TypeScript e Auth.js com PostgreSQL/PostGIS. O motor em FastAPI atende simulações e logística. Consulte a [arquitetura](README.md).
 
 ---
 
@@ -258,30 +258,18 @@ Documentos relacionados: [`design.md`](../design.md) · [`docs/plano-de-telas.md
 - **Escolha:** o desenho oficial fica no canvas de design da equipe. O repositório guarda imagens PNG no tamanho real e o código das telas em `design/telas/`, para referência.
 - **Status:** Decidido. É preciso exportar de novo quando as telas mudarem.
 
-### D37 · Branches
-- **Escolha:**
-  - `design/telas` para documentos e telas; já foi levada para a `main` por avanço direto, sem alterar o trabalho do banco de dados.
-  - `mobile/app` para o app, partindo da `main`.
-  - A primeira branch de design (`design/telas-iniciais`) foi criada sem ligação com a `main`, porque o repositório estava vazio, e foi apagada.
-- **Status:** Decidido.
+### D37 · Integração
+A entrega está em `main`. O [workflow Android](../.github/workflows/apk-android.yml) gera o APK de teste.
 
-### D38 · Revisão automática das telas
-- **Opções:**
-  - GitHub Action com o Codex comentando cada pull request.
-  - Script local chamando o Codex e o agy.
-  - Revisor automático do Claude.
-- **Escolha:** **nenhuma.** A automação chegou a ser preparada com GitHub Actions e foi removida a pedido da equipe.
-- **Status:** Descartado.
+### D38 · Revisão automática
+A equipe descartou a revisão automática de cada pull request. O [guia de execução](execucao.md) reúne as verificações locais.
 
 ### D39 · Pesquisa sobre comunicação calma
 - **Escolha:** feita numa conversa separada. Depois, as quatro fontes principais foram abertas e conferidas antes de serem aplicadas nas telas.
 - **Status:** Decidido. As fontes conferidas estão marcadas em `docs/comunicacao-calma.md`.
 
-### D40 · Foto do abrigo
-- **Opções:** imagem gerada por IA (agy) · foto real.
-- **Escolha:** **foto real**, com um espaço reservado no canvas e no app.
-- **Por quê:** a geração de imagens do agy não estava disponível nesta sessão. Além disso, uma imagem inventada de um prédio real poderia confundir a população.
-- **Status:** Pendente: falta a foto, que precisa ser própria ou ter autorização de uso.
+### D40 · Fotos dos abrigos
+A interface usa registros de arquivo da Prefeitura com data e crédito. A foto não confirma operação atual do abrigo. Consulte as [fontes e restrições de uso](referencias.md).
 
 ---
 
@@ -296,6 +284,5 @@ Documentos relacionados: [`design.md`](../design.md) · [`docs/plano-de-telas.md
 | A5 | Como é o laudo hoje e quem assina? | Defesa Civil | W08, A08 |
 | A6 | Quais sistemas de previsão a equipe já usa? | Defesa Civil | W02 |
 | A7 | Como a zona rural é atendida? | Defesa Civil | próximas telas |
-| A8 | Qual a stack do sistema web? | Equipe | D35 |
 | A9 | Login gov.br real: a Prefeitura já tem credenciais de integração? | Prefeitura | D34 |
 | A10 | Fluxo de atualização da ocupação dos abrigos (D22): por tela, WhatsApp ou ambos? | Equipe e Defesa Civil | A02, A03, W01 |

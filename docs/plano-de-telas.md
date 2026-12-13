@@ -1,12 +1,14 @@
-# NEXO · Plano de telas
+# Minuano · Plano de telas
 
 > Baseado no escopo definido pela equipe e no [`design.md`](../design.md).
 > Hackapel 2026 · maratona de 12/12 (sáb., 8h) a 13/12 (dom., 20h).
-> As telas estão desenhadas no canvas de design da equipe: https://claude.ai/artifact/XWBz4N2HpWZkaGBRUhhnCE
+> [Desenhos originais](../design/telas/README.md) · [Telas na versão atual](HANDOFF.md)
+>
+> Este plano documenta hipóteses do início da maratona. Os fluxos de WhatsApp, gov.br e CadÚnico ilustram a experiência pretendida. A [demonstração](avaliacao.md) usa dados fictícios e serviços locais.
 
 ## 1. Escopo
 
-O NEXO é um **sistema web para a administração da Defesa Civil de Pelotas**, com uma parte pública para a população.
+O Minuano é um **sistema web para a administração da Defesa Civil de Pelotas**, com uma parte pública para a população.
 
 ### Dois tipos de desastre
 
@@ -25,18 +27,7 @@ O NEXO é um **sistema web para a administração da Defesa Civil de Pelotas**, 
 
 ### De onde vêm os dados da população
 
-O **relato de perdas já é feito pelo chatbot da Defesa Civil no WhatsApp**. O NEXO **não refaz esse formulário**: ele importa o que o chatbot coletou e centraliza no sistema, para a administração e para a predição.
-
-Dados recebidos de cada relato: localização, quantidade de pessoas na família, vulnerabilidade (idoso, pessoa com deficiência etc.), CPF, nome, contato e imagens da perda. O sistema **cruza esses dados com o CadÚnico** do governo federal para priorizar famílias vulneráveis.
-
-### O que a população faz no app (ou site)
-
-- Ver alertas, previsão e o mapa com os modos.
-- Ser levada ao WhatsApp da Defesa Civil para relatar perdas.
-- **Pedir laudo** que comprova que mora em área de risco ou local irregular, para entrar com processo em programas habitacionais.
-- Acompanhar os próprios pedidos e protocolos.
-
----
+O fluxo planejado aproveita os relatos do chatbot municipal, com dados de localização, situação familiar e danos. A API interna já aceita registros. O acesso ao chatbot e a consulta governamental dependem de acordos e conectores. O [guia de cadastros](cobertura-cadastros.md) detalha as operações disponíveis.
 
 ## 2. Telas desenhadas
 

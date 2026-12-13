@@ -1,4 +1,6 @@
-# NEXO — Resumo geral dos estudos e entregáveis
+# Minuano · Resumo geral dos estudos e entregáveis
+
+> [Índice dos estudos](README.md) · [Guia de execução atual](../execucao.md). Registro experimental de Pelotas. Execute os comandos a partir da raiz do repositório.
 
 **Data da consolidação:** 12/12/2026.  
 **Município piloto:** Pelotas/RS — código IBGE `4314407`.
@@ -50,7 +52,7 @@ Sete registros contêm códigos de setores censitários, incluindo **65 setores 
 
 Os 11 setores do SGB compreendem seis áreas de risco alto e cinco de risco muito alto. As estimativas somam **11.687 domicílios e 46.748 pessoas**. Em todos os setores, a estimativa de pessoas corresponde a quatro vezes o número de domicílios.
 
-As geometrias são válidas e sua união ocupa aproximadamente 9,592 km². Foi produzido um [mapa dos setores de risco](reports/pelotas/territorio_pelotas.png). Esses números descrevem o mapeamento de 2025 e não representam atingidos observados na enchente de 2024.
+As geometrias são válidas e sua união ocupa aproximadamente 9,592 km². Foi produzido um [mapa dos setores de risco](../../reports/pelotas/territorio_pelotas.png). Esses números descrevem o mapeamento de 2025 e não representam atingidos observados na enchente de 2024.
 
 ## 4. Primeiro experimento: região e características municipais
 
@@ -131,9 +133,9 @@ Além dos estudos, a consolidação encontrou e inspecionou código de um protó
 - Geração de links WhatsApp/SMS e fila de mensagens; links não comprovam envio ou entrega.
 - Script de aquisição de grade altimétrica e suíte de testes da plataforma.
 
-Referências: [API](backend/api.py), [orquestrador](prediction_engine/orchestrator.py), [dashboard](dashboard/index.html), [interface móvel](dashboard/mobile/index.html) e [testes da plataforma](tests/test_nexo_platform.py).
+Referências: [API](../../backend/api.py), [orquestrador](../../prediction_engine/orchestrator.py), [dashboard](../../dashboard/index.html), [interface móvel](../../dashboard/mobile/index.html) e [testes da plataforma](../../tests/test_nexo_platform.py).
 
-**Esta seção é um inventário do código presente.** A plataforma não foi reexecutada, implantada ou revalidada durante a elaboração deste resumo. A presença de simuladores e testes não constitui validação científica de suas saídas; cenários, parâmetros e dados demonstrativos precisam permanecer identificados.
+**Inventário do protótipo Python em 12/12/2026.** A plataforma não foi reexecutada, implantada ou revalidada durante a elaboração deste resumo. A presença de simuladores e testes não constitui validação científica de suas saídas; cenários, parâmetros e dados demonstrativos precisam permanecer identificados.
 
 ## 9. Entregáveis e reprodução dos estudos
 
@@ -143,11 +145,11 @@ Referências: [API](backend/api.py), [orquestrador](prediction_engine/orchestrat
 | Fontes históricas e definições de impactos | [NEXO_dados_historicos_impactos.md](NEXO_dados_historicos_impactos.md) |
 | Primeiro estudo e resultados | [NEXO_viabilidade_preditiva_Pelotas.md](NEXO_viabilidade_preditiva_Pelotas.md) |
 | Cruzamento ambiental e resultados | [NEXO_chuva_inundacao_seca_impactos.md](NEXO_chuva_inundacao_seca_impactos.md) |
-| Auditoria e primeiro experimento | [pelotas_viabilidade.py](scripts/pelotas_viabilidade.py) |
-| Aquisição ambiental e segundo experimento | [pelotas_ambiente_impactos.py](scripts/pelotas_ambiente_impactos.py) |
-| Dados de Pelotas cruzados com ambiente | [eventos_pelotas_ambiente_impactos.csv](data/processed/pelotas/ambiental/eventos_pelotas_ambiente_impactos.csv) |
-| Métricas dos experimentos | [Primeiro](reports/pelotas/metricas.csv) e [ambiental](reports/pelotas/ambiental/metricas_impactos.csv) |
-| Reconstrução de maio de 2024 | [Gráfico](reports/pelotas/ambiental/reconstrucao_maio2024.png) |
+| Auditoria e primeiro experimento | [pelotas_viabilidade.py](../../scripts/pelotas_viabilidade.py) |
+| Aquisição ambiental e segundo experimento | [pelotas_ambiente_impactos.py](../../scripts/pelotas_ambiente_impactos.py) |
+| Dados de Pelotas cruzados com ambiente | [eventos_pelotas_ambiente_impactos.csv](../../data/processed/pelotas/ambiental/eventos_pelotas_ambiente_impactos.csv) |
+| Métricas dos experimentos | [Primeiro](../../reports/pelotas/metricas.csv) e [ambiental](../../reports/pelotas/ambiental/metricas_impactos.csv) |
+| Reconstrução de maio de 2024 | [Gráfico](../../reports/pelotas/ambiental/reconstrucao_maio2024.png) |
 
 Com os snapshots locais disponíveis:
 

@@ -1,10 +1,7 @@
-# Referência visual municipal
+# Identidade do Minuano
 
-Elementos consultados e obtidos em 12/12/2026 para o tema do painel administrativo, a pedido da equipe:
+O [logotipo escuro](minuano-logo.svg), a [versão para fundo escuro](minuano-logo-light.svg) e o [símbolo](minuano-mark.svg) são usados na apresentação do projeto. O aplicativo mantém os recursos locais em [mobile/public/identity](../../mobile/public/identity/).
 
-- Portal de referência: https://www.pelotas.com.br/
-- Marca: https://cdn.coinpel.com.br/images/logo-prefeitura.svg
-- Tipografia Rawline: https://www.pelotas.com.br/fonts/Rawline/ (`rawline-400.ttf`, `rawline-600.ttf`, `rawline-700.ttf`, `rawline-800.ttf`).
-- Paleta e detalhes gráficos observados no portal: azul, superfícies claras e composição geométrica multicolorida. Os tokens de ações usam um azul mais escuro para contraste; cores semânticas de alerta são mantidas.
+O [portal de Pelotas](https://www.pelotas.com.br/) serviu de referência para a paleta e a família Rawline. O arquivo `pelotas.svg` preserva a [referência municipal original](https://cdn.coinpel.com.br/images/logo-prefeitura.svg). O Minuano é um protótipo da equipe no HACKAPEL 2026.
 
-Os arquivos são servidos localmente, sem depender de carregamento do CDN para a identidade visual. O tema está em `src/app/municipal-theme.css` e é limitado ao painel administrativo e à tela de acesso.
+Os pesos Rawline 400, 600, 700 e 800 são servidos localmente. O aviso dos arquivos TTF atribui os direitos a The Raleway Project Authors sob [SIL Open Font License 1.1](OFL.txt). Veja os estilos do [painel](../../src/app/municipal-theme.css), do [app](../../mobile/src/tema-municipal.css) e os [demais créditos](../../docs/referencias.md).

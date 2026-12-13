@@ -1,8 +1,8 @@
 /* Identidade do portal da Prefeitura de Pelotas (pelotas.com.br), alinhada ao incremento municipal e à acessibilidade WCAG. */
-@font-face { font-family: 'Rawline Local'; src: url('../public/identity/rawline-400.ttf') format('truetype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Rawline Local'; src: url('../public/identity/rawline-600.ttf') format('truetype'); font-weight: 600; font-display: swap; }
-@font-face { font-family: 'Rawline Local'; src: url('../public/identity/rawline-700.ttf') format('truetype'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Rawline Local'; src: url('../public/identity/rawline-800.ttf') format('truetype'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Rawline Local'; src: url('/identity/rawline-400.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Rawline Local'; src: url('/identity/rawline-600.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Rawline Local'; src: url('/identity/rawline-700.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Rawline Local'; src: url('/identity/rawline-800.ttf') format('truetype'); font-weight: 800; font-display: swap; }
 
 :root {
   --azul-900: #18386b;

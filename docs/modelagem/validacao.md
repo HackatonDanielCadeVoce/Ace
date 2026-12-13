@@ -1,6 +1,6 @@
 # Cenários de validação da modelagem
 
-Esta matriz revisa a capacidade do modelo e orienta testes de integração quando houver implementação física. Não são testes executáveis de um banco existente.
+Esta matriz descreve cenários conceituais. A implementação física tem [testes SQL e de concorrência](../../database/tests/). O cenário V02 avalia o domínio de dados. O formulário público do app exige um CPF válido.
 
 | ID | Cenário e dados de exemplo | Resultado esperado |
 |---|---|---|
@@ -39,6 +39,14 @@ Esta matriz revisa a capacidade do modelo e orienta testes de integração quand
 - Há definição explícita para ausência de CPF, localização incompleta, reenvios, entrega parcial, devolução e falha de integração.
 - Diagramas e documentos não pressupõem implementação de previsão própria ou acesso garantido ao CadÚnico.
 
-## Verificação futura do banco
+## Verificação da implementação
 
-Na implementação física, converter V06–V08, V11–V14, V16, V21 e V23 em testes transacionais com um PostgreSQL/PostGIS real, incluindo sessões concorrentes nos casos indicados. Testar V19/V24 na camada de autorização e V18 nas consultas temporais. Validar índices com consultas representativas; não substituir testes de integridade por simples conferência do diagrama.
+| Cobertura | Como conferir |
+| --- | --- |
+| Integridade, estoque, alertas, publicação e acesso | `python3 database/manage.py test` |
+| CPF, saldo, reaplicação e checksum | `python3 database/tests/concurrency.py` |
+| Reserva, retirada, conclusão e devolução | [Teste de remessas](../remessas.md#verificação) em banco separado |
+| Pedido sem sinal, confirmação e consulta | [Roteiro de avaliação](../avaliacao.md) |
+| Reenvio do pedido | Repetir o mesmo corpo e `chaveEnvio` em `POST /api/publico/laudos`. O número de protocolo deve ser igual nas duas respostas. |
+
+Consulte o [ambiente de testes](../execucao.md#verificações). A matriz inclui requisitos para futuras integrações e não representa uma declaração de cobertura automatizada de todos os cenários.

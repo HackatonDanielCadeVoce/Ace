@@ -1,13 +1,13 @@
 # Comunicação que acalma sem esconder o risco
 
-> Técnicas com base em pesquisa para as telas de alerta, abrigo e laudo do NEXO.
+> Técnicas com base em pesquisa para as telas de alerta, abrigo e laudo do Minuano.
 > Levantamento feito em 12/12/2026. Marquei com ✔ as fontes que conferi diretamente e com ○ as que vieram da pesquisa, mas que não reabri.
 
 ## O que a pesquisa diz
 
-### 1. Pânico em massa é mito
-Avisar não causa pânico. Mileti & Peek (2000) afirmam que o público não entra em pânico diante de avisos de desastres iminentes. O que costuma ser chamado de pânico é estresse elevado, que é outra coisa. O pânico real só aparece em situações muito específicas, como ficar preso num lugar fechado com saída insuficiente. ✔
-**Consequência para o NEXO:** não esconder nem suavizar o risco. Falar com clareza.
+### 1. A resposta do público depende do contexto
+Mileti & Peek (2000) afirmam que o público não entra em pânico diante de avisos de desastres iminentes. O que costuma ser chamado de pânico é estresse elevado, que é outra coisa. O pânico real só aparece em situações muito específicas, como ficar preso num lugar fechado com saída insuficiente. ✔
+**Consequência para o Minuano:** não esconder nem suavizar o risco. Falar com clareza.
 
 ### 2. Risco sempre acompanhado de uma ação possível
 Numa meta-análise, Witte & Allen (2000) mostraram que um aviso forte acompanhado de uma ação que a pessoa se sente capaz de fazer gera a maior mudança de comportamento. O mesmo aviso sem ação viável gera a maior reação defensiva: a pessoa nega ou ignora. ✔
@@ -27,12 +27,12 @@ Hobfoll et al. (2007) propõem cinco elementos para intervenções logo após de
 
 ### 6. As pessoas confirmam antes de agir
 Antes de agir, as pessoas procuram confirmar o aviso com outras fontes. Facilitar essa confirmação acelera a ação (National Academies, 2018). ○
-**Consequência:** o texto do app é o mesmo do SMS 40199; há um botão "Aviso oficial" e outro para avisar a família.
+**Consequência:** a interface oferece o texto do aviso e a opção de compartilhamento. O protótipo não confirma equivalência com mensagens enviadas pelo serviço de SMS.
 
 ### 7. Orientação de primeiros cuidados psicológicos
 A OMS orienta não fazer promessas nem dar garantias falsas a quem está em crise (Primeiros Cuidados Psicológicos, 2011). ○
 
-## Regras aplicadas nas telas
+## Critérios de design para revisão das telas
 
 1. "O que fazer agora", com 3 ações, logo abaixo do título do alerta.
 2. Ordem fixa: fonte, risco, local, horário, ação.
@@ -40,7 +40,7 @@ A OMS orienta não fazer promessas nem dar garantias falsas a quem está em cris
 4. Honestidade: horário da atualização, incerteza explícita, sem "não se preocupe", sem exagero.
 5. Mostrar quem está cuidando ("A Defesa Civil está de plantão").
 6. Abrigo com foto, distância a pé, horário de funcionamento e o que tem lá.
-7. "Avisar a família" e "Aviso oficial" (mesmo texto do SMS).
+7. "Avisar a família" e "Aviso oficial" com fonte e horário.
 8. Botões de 199 e 193 grandes, fixos e na cor institucional, não em vermelho de alarme.
 9. "Você está aqui" no mapa.
 
@@ -53,7 +53,7 @@ Quase toda a evidência sobre alertas por celular vem dos EUA e da Austrália. N
 - ✔ Mileti, D. & Peek, L. (2000). The social psychology of public response to warnings of a nuclear power plant accident. *Journal of Hazardous Materials*. https://hazards.colorado.edu/uploads/publications/57_2000_Mileti_Peek.pdf
 - ✔ Witte, K. & Allen, M. (2000). A meta-analysis of fear appeals. *Health Education & Behavior*, 27(5), 591–615. https://pubmed.ncbi.nlm.nih.gov/11009129/
 - ✔ Hobfoll, S. et al. (2007). Five essential elements of immediate and mid-term mass trauma intervention. *Psychiatry*, 70(4), 283–315. https://pubmed.ncbi.nlm.nih.gov/18181708/
-- ✔ Bushfire and Natural Hazards CRC. Hazard Note 81: Emergency warning messages — do colours and icons improve readiness? https://www.naturalhazards.com.au/crc-collection/downloads/hazard_note_81_emergency_warning_messages_do_colours_and_icons_improve_readiness.pdf
+- ✔ Bushfire and Natural Hazards CRC. Hazard Note 81: Emergency warning messages — do colours and icons improve readiness? https://naturalhazards.com.au/crc-collection/downloads/hazard_note_81_emergency_warning_messages_do_colours_and_icons_improve_readiness.pdf
 - ○ National Academies of Sciences, Engineering, and Medicine (2018). *Emergency Alert and Warning Systems*. https://www.nationalacademies.org/read/24935/chapter/3
 - ○ OMS (2011). *Psychological First Aid: Guide for field workers*. https://psychiatry.uw.edu/wp-content/uploads/2020/04/1.-WHO_PFA_2011.pdf
 - ○ OMS (2017). *Communicating risk in public health emergencies*. https://www.rsu.lv/sites/default/files/book_download/9789241550208-eng.pdf

@@ -1,4 +1,6 @@
-# NEXO — Chuva intensa, inundação gradual, estiagem e pessoas afetadas
+# Minuano · Chuva intensa, inundação gradual, estiagem e pessoas afetadas
+
+> [Índice dos estudos](README.md) · [Guia de execução atual](../execucao.md). Registro experimental de Pelotas. Execute os comandos a partir da raiz do repositório.
 
 Verificação e cruzamentos executados em 12/12/2026. Complementa o [primeiro estudo de viabilidade](NEXO_viabilidade_preditiva_Pelotas.md).
 
@@ -50,7 +52,7 @@ O sinal de déficit nos três registros recentes de seca é coerente com a hipó
 
 Chover perto da data de um registro de seca não elimina os efeitos de meses de déficit. Da mesma forma, pouca chuva nos três dias anteriores à data administrativa de uma enchente não caracteriza ausência de ameaça: o evento pode ter começado antes, ter contribuição de montante ou outra dinâmica. A janela curta isolada é insuficiente para esses registros.
 
-O [cruzamento completo de Pelotas](data/processed/pelotas/ambiental/eventos_pelotas_ambiente_impactos.csv) preserva 16 registros: dez de chuva/inundação/enxurrada e seis de estiagem/seca. Os zeros declarados continuam identificados, sem imputação de ausência como zero.
+O [cruzamento completo de Pelotas](../../data/processed/pelotas/ambiental/eventos_pelotas_ambiente_impactos.csv) preserva 16 registros: dez de chuva/inundação/enxurrada e seis de estiagem/seca. Os zeros declarados continuam identificados, sem imputação de ausência como zero.
 
 ## 3. Como construir cada previsão
 
@@ -74,9 +76,9 @@ Para pessoas, testar regressão de contagens, por exemplo Poisson ou binomial ne
 
 **Limite atual:** os canais públicos fornecem dados, mas os campos têm rótulos incompletos, e a qualidade precisa ser auditada. O script preserva valores brutos e calcula medianas horárias localmente; não converte a metros nem produz profundidade. Leituras de maio de 2024 não foram usadas para treinar uma previsão de impacto municipal como se fossem vários eventos.
 
-Foram adquiridas 116.967 leituras do São Gonçalo e 25.974 do Laranjal. O maior intervalo entre leituras é de aproximadamente 13,45 e 10,65 horas, respectivamente. No São Gonçalo, o campo chamado `nivel` contém valores brutos entre −480 e 356 e apresenta um salto inicial; no Laranjal, os campos têm nomes genéricos. Esses achados impedem assumir uma série homogênea em metros. A [auditoria dos sensores](reports/pelotas/ambiental/qualidade_hidrosens.json) conserva faixas, cobertura e metadados. As consultas mensais agregadas iniciais foram descartadas da análise por truncamento; a aquisição válida usa janelas diárias com menos de 8.000 leituras e agregação local.
+Foram adquiridas 116.967 leituras do São Gonçalo e 25.974 do Laranjal. O maior intervalo entre leituras é de aproximadamente 13,45 e 10,65 horas, respectivamente. No São Gonçalo, o campo chamado `nivel` contém valores brutos entre −480 e 356 e apresenta um salto inicial; no Laranjal, os campos têm nomes genéricos. Esses achados impedem assumir uma série homogênea em metros. A [auditoria dos sensores](../../reports/pelotas/ambiental/qualidade_hidrosens.json) conserva faixas, cobertura e metadados. As consultas mensais agregadas iniciais foram descartadas da análise por truncamento; a aquisição válida usa janelas diárias com menos de 8.000 leituras e agregação local.
 
-![Reconstrução ambiental de maio de 2024](reports/pelotas/ambiental/reconstrucao_maio2024.png)
+![Reconstrução ambiental de maio de 2024](../../reports/pelotas/ambiental/reconstrucao_maio2024.png)
 
 Há apenas um protocolo municipal correspondente nessa janela. Não se pode repetir “740 desabrigados” em cada hora e tratar essas linhas como amostras humanas independentes. Para prever crescimento dos impactos durante a cheia, precisamos de boletins de pessoas com horário, abrangência e definição constantes.
 
@@ -125,7 +127,7 @@ Fora de Pelotas, acrescentar ambiente altera o MAE de desabrigados de 14,2 para 
 
 As features ambientais do teste terminam em `d−1`, mas provêm de reanálise consolidada posteriormente. O Atlas também é um snapshot revisado em 2026. Portanto, **o teste é retrospectivo e não mede desempenho operacional antecipado**, nem resolve o fato de o episódio físico poder preceder a data do protocolo.
 
-Os [resultados completos](reports/pelotas/ambiental/metricas_impactos.csv), [saídas por evento de Pelotas](reports/pelotas/ambiental/predicoes_pelotas.csv) e [configuração e tamanhos dos recortes](reports/pelotas/ambiental/experimento.json) permitem comparar os modelos e a sensibilidade à exclusão de registros com todos os danos humanos zerados. Registros de municípios vizinhos atingidos por um mesmo episódio são correlacionados; suas contagens não são o tamanho amostral efetivo.
+Os [resultados completos](../../reports/pelotas/ambiental/metricas_impactos.csv), [saídas por evento de Pelotas](../../reports/pelotas/ambiental/predicoes_pelotas.csv) e [configuração e tamanhos dos recortes](../../reports/pelotas/ambiental/experimento.json) permitem comparar os modelos e a sensibilidade à exclusão de registros com todos os danos humanos zerados. Registros de municípios vizinhos atingidos por um mesmo episódio são correlacionados; suas contagens não são o tamanho amostral efetivo.
 
 ## 6. Próximas condições para previsão válida
 
@@ -147,4 +149,4 @@ python scripts/pelotas_ambiente_impactos.py --download
 python scripts/pelotas_ambiente_impactos.py
 ```
 
-O [script](scripts/pelotas_ambiente_impactos.py) mantém snapshots e SHA-256, respeita limites de consulta, verifica continuidade diária e possível truncamento dos sensores, gera os cruzamentos e executa os testes. A [lista de arquivos adquiridos](reports/pelotas/ambiental/fontes_adquiridas.json) registra URLs e datas. Os boletins e o manual foram adquiridos para consulta local; o quadro de [conferência mensal](data/processed/pelotas/ambiental/embrapa_conferencia_mensal.csv) explicita página, método e diferenças de medição.
+O [script](../../scripts/pelotas_ambiente_impactos.py) mantém snapshots e SHA-256, respeita limites de consulta, verifica continuidade diária e possível truncamento dos sensores, gera os cruzamentos e executa os testes. A [lista de arquivos adquiridos](../../reports/pelotas/ambiental/fontes_adquiridas.json) registra URLs e datas. Os boletins e o manual foram adquiridos para consulta local; o quadro de [conferência mensal](../../data/processed/pelotas/ambiental/embrapa_conferencia_mensal.csv) explicita página, método e diferenças de medição.

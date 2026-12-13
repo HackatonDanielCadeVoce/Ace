@@ -1,10 +1,10 @@
-# NEXO · Design
+# Minuano · Design
 
 > **Sistema Integrado de Resiliência Climática de Pelotas**
 > Guia de design das duas interfaces do projeto: o **sistema web da Defesa Civil** e o **app da população**.
-> Hackapel 2026 · equipe Ace · versão 0.2 (12/12/2026)
+> HACKAPEL 2026 · Equipe Pastel de Belém · 13/12/2026
 
-Este documento é a referência para quem desenha e para quem implementa as telas. Ele define **como o NEXO se parece, fala e se comporta**. A lista de telas e a ordem em que vamos construí-las estão em [`docs/plano-de-telas.md`](docs/plano-de-telas.md).
+O guia registra as decisões iniciais de experiência de uso. A versão apresentada usa a [identidade do Minuano](public/identity/README.md) e os temas do [painel](src/app/municipal-theme.css) e do [app](mobile/src/tema-municipal.css). Para comparar o planejamento com a interface, consulte o [guia de telas](docs/HANDOFF.md) e os [protótipos originais](design/telas/README.md).
 
 ---
 
@@ -14,14 +14,14 @@ Pergunta do desafio:
 
 > *Como podemos desenvolver soluções tecnológicas que fortaleçam a resiliência de Pelotas diante dos eventos climáticos, promovendo a prevenção, a mitigação de impactos e a transparência na aplicação dos recursos destinados à recuperação?*
 
-O NEXO é um **sistema web para a administração da Defesa Civil de Pelotas**, com uma parte pública (app ou site) para a população. Ele organiza o trabalho em **dois tipos de desastre**:
+O Minuano é um **sistema web para a administração da Defesa Civil de Pelotas**, com uma parte pública (app ou site) para a população. Ele organiza o trabalho em **dois tipos de desastre**:
 
-| Tipo | O que é | Como o NEXO ajuda |
+| Tipo | O que é | Como o Minuano ajuda |
 |---|---|---|
 | **Desastres naturais** | Enchentes, ciclones, tempestades, vendavais, granizo. Atingem muitas famílias, principalmente as vulneráveis; a perda mais comum é o destelhamento. | **Antes:** informação pública, predição com dados geográficos e meteorológicos, mapa com modos (abrigos, alagamento, ventos fortes). **Durante:** alertas e recebimento dos relatos do WhatsApp. **Depois:** coordenação das entregas de recursos (equipes, órgãos, fornecedores, banco de materiais) e mapeamento dos danos para os próximos eventos. |
 | **Desastres individuais** | Situações isoladas: moradia com risco de desabamento ou em local irregular, incêndio, árvore com risco de queda. | Protocolos com os vários órgãos envolvidos, prazos e andamento. A população pode **pedir laudo** que comprova que mora em área de risco ou irregular, para programas habitacionais. |
 
-O **relato de perdas já é feito pelo chatbot da Defesa Civil no WhatsApp**. O NEXO importa esses dados (localização, pessoas na família, vulnerabilidade, CPF, nome, contato e fotos), **cruza com o CadÚnico** e centraliza tudo para a administração e para a predição. O app não duplica esse formulário: ele leva a pessoa ao WhatsApp.
+O painel permite consultar e tratar relatos de exemplo. O app orienta o acesso ao WhatsApp, cujo número municipal segue sem configuração. A consulta ao CadÚnico depende de integração autorizada.
 
 Restrições que vieram da conversa com a equipe e que o design precisa respeitar:
 
@@ -29,7 +29,7 @@ Restrições que vieram da conversa com a equipe e que o design precisa respeita
 - **Pode faltar energia e internet** durante o evento. Toda tela crítica precisa funcionar com a última informação salva.
 - **A zona rural é mais difícil de alcançar**: comunicação, entrega e logística são mais lentas.
 - **O tom deve acalmar, não assustar.** Informar a previsão do clima também é uma forma de reduzir o pânico.
-- Hoje **não existe memória histórica** organizada dos desastres. O NEXO passa a guardar esse histórico.
+- O Minuano reúne registros de ocorrências e atendimentos para consulta histórica.
 
 ---
 
@@ -60,7 +60,7 @@ Restrições que vieram da conversa com a equipe e que o design precisa respeita
 
 ## 4. Acessibilidade
 
-**Meta: WCAG 2.2 nível AA** nas duas interfaces. É também o caminho exigido para serviços públicos digitais no Brasil (Lei Brasileira de Inclusão, Lei 13.146/2015, art. 63, e o eMAG, que hoje adota a WCAG como modelo).
+A meta das duas interfaces é [WCAG 2.2 nível AA](https://www.w3.org/TR/WCAG22/). A avaliação deve combinar testes automatizados, navegação por teclado e sessões com leitores de tela.
 
 ### Regras obrigatórias
 
@@ -145,11 +145,11 @@ Usadas em etiquetas e na navegação, nunca em fundos grandes, para não competi
 
 ### 5.3 Tipografia
 
-**Atkinson Hyperlegible Next**, fonte livre (SIL OFL) desenhada pelo Braille Institute para pessoas com baixa visão: letras como `I l 1` e `0 O` são bem diferentes entre si. Disponível no Google Fonts.
+O tema atual usa **Rawline Local**. A referência inicial usa **Atkinson Hyperlegible Next**, fonte livre (SIL OFL) desenhada pelo Braille Institute para pessoas com baixa visão: letras como `I l 1` e `0 O` são bem diferentes entre si. Disponível no Google Fonts.
 
 - Pesos: 400 (texto), 600 (rótulos, botões), 700 (títulos).
 - Fallback: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`.
-- Se a Prefeitura exigir o padrão gov.br, trocar por **Rawline**, a fonte do Padrão Digital de Governo, sem mudar a escala abaixo.
+- Ao aplicar **Rawline**, confira a legibilidade e as quebras de linha em cada tamanho da escala.
 
 | Token | Web | Mobile | Altura de linha | Uso |
 |---|---|---|---|---|
@@ -175,7 +175,7 @@ Números em tabelas e indicadores usam `font-variant-numeric: tabular-nums`.
 
 ### 5.5 Ícones
 
-- **[Lucide](https://lucide.dev)** (licença ISC): traço de 2 px, cantos arredondados, consistente com a fonte.
+- **[Lucide](https://lucide.dev)** (licenças ISC e MIT): traço de 2 px, cantos arredondados, consistente com a fonte.
 - Tamanhos: 20 px (inline), 24 px (botões e navegação), 32 px (estado vazio).
 - Ícone nunca aparece sozinho em ação importante. Exceção: barra de ferramentas do mapa, sempre com `aria-label` e dica de ferramenta.
 - Sem emoji na interface.
@@ -352,7 +352,7 @@ Ponto de partida em CSS custom properties, válido para qualquer stack (React, V
   --erro: #A1140F;
 
   /* Tipografia */
-  --fonte: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fonte: "Rawline Local", "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   /* Espaço */
   --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px;
@@ -374,16 +374,7 @@ Ponto de partida em CSS custom properties, válido para qualquer stack (React, V
 }
 ```
 
-Fonte (no `<head>`):
-
-```html
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
-```
-
-> Para o modo offline do app, empacote a fonte junto com o aplicativo em vez de carregá-la do Google Fonts.
-
----
+A tipografia está empacotada localmente. Confira as declarações de [Rawline](src/app/municipal-theme.css) e os pesos de [Atkinson](mobile/src/main.tsx). Os valores de contraste deste guia correspondem à paleta de referência e devem ser recalculados quando o tema mudar.
 
 ## 11. Checklist antes de aprovar uma tela
 

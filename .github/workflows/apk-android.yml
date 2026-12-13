@@ -1,6 +1,6 @@
 # Compila o APK de teste do app da população (mobile/) e publica numa Release.
-# Link fixo para baixar a versão mais recente:
-#   https://github.com/HackatonDanielCadeVoce/ace/releases/latest/download/nexo-teste.apk
+# O nome histórico do arquivo preserva o link de download das versões anteriores.
+#   https://github.com/HackatonDanielCadeVoce/Minuano/releases/latest/download/nexo-teste.apk
 #
 # É um APK de teste (debug), assinado com a chave de depuração do Android.
 # Para instalar, o celular precisa permitir "instalar apps de fontes desconhecidas".
@@ -12,6 +12,7 @@ on:
     branches: [mobile/app, main]
     paths:
       - "mobile/**"
+      - "!mobile/**/*.md"
       - ".github/workflows/apk-android.yml"
   workflow_dispatch:
 
@@ -68,18 +69,19 @@ jobs:
       - name: Guardar o APK na execução
         uses: actions/upload-artifact@v4
         with:
-          name: nexo-teste-apk
+          name: minuano-teste-apk
           path: mobile/nexo-teste.apk
 
       - name: Publicar na Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-teste-${{ github.run_number }}
-          name: "NEXO · APK de teste #${{ github.run_number }}"
+          name: "Minuano · APK de teste #${{ github.run_number }}"
           target_commitish: ${{ github.sha }}
           make_latest: true
           body: |
             APK de teste do app da população (branch `${{ github.ref_name }}`, commit ${{ github.sha }}).
             Versão de depuração: no Android, permita "instalar apps de fontes desconhecidas" para instalar.
-            Dados de exemplo; não usar em emergência real.
+            Protótipo do HACKAPEL 2026. Use apenas dados fictícios. O APK não possui servidor municipal configurado.
+            Para testar pedidos conectados ao painel, siga o [guia de demonstração](https://github.com/HackatonDanielCadeVoce/Minuano/blob/main/docs/execucao.md).
           files: mobile/nexo-teste.apk

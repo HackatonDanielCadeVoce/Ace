@@ -2,7 +2,7 @@
 
 ## 1. Princípios gerais
 
-- IDs internos não dependem de documentos pessoais ou identificadores do chatbot. Número de protocolo é único e imutável; sua formatação será definida pela administração na implementação.
+- IDs internos não dependem de documentos pessoais ou identificadores do chatbot. Número de protocolo é único e imutável; o app distingue a referência provisória do número confirmado pelo servidor.
 - FKs obrigatórias não aceitam referências inexistentes. Exclusão de registros referenciados é restrita; cadastros operacionais são desativados. Uma política futura de retenção poderá prever anonimização ou eliminação controlada, incluindo arquivos e cópias externas.
 - Quantidades e capacidades não são negativas; campos quantitativos desconhecidos são nulos, nunca zero inventado. Intervalos fechados exigem fim >= início. Vínculos temporais usam intervalos [início, fim), com fim nulo indicando vigência.
 - Geometrias devem ser válidas e usar SRID 4326. Precisão é expressa em metros e não negativa. Endereço sem coordenadas pode abrir atendimento; não deve aparecer como ponto exato no mapa.
@@ -102,3 +102,10 @@ ConsultaCadUnico registra alvo, fonte, horários e resultado, inclusive falha e 
 - Não copiar CPF, tokens, payloads brutos, imagens ou respostas cadastrais para logs gerais. Histórico cadastral que necessite valores anteriores fica em HistoricoDado, com acesso restrito e retenção própria; `campos_alterados` indica os nomes. Alteração e histórico são gravados na mesma transação. Consultas desse histórico também são auditadas.
 - Armazenamento de arquivos e payloads exige acesso autenticado, criptografia e referências temporárias quando expostos à aplicação. Remoção por política de retenção preserva apenas metadados permitidos e marca arquivo removido.
 - Essas regras são requisitos técnicos do modelo; política de retenção e autorização de integração precisam de definição institucional antes da produção.
+
+## Regras das extensões
+
+- [Credenciais locais](../../src/lib/local-credentials.ts) e perfis de aplicação são distintos dos papéis PostgreSQL. O cadastro aberto confere leitura. A administração local é provisionada por comando.
+- [Novo pedido de laudo](../../src/lib/publico-db.ts) exige CPF válido do responsável, mesmo que o domínio aceite registros de pessoas sem CPF em outros fluxos. O app usa uma chave por pedido. Com a mesma chave e corpo, a API retorna o protocolo existente. Com a mesma chave e conteúdo diferente, responde com conflito.
+- [Execução da remessa](../remessas.md) usa códigos distintos para entrega e acompanhamento. A reserva reduz a disponibilidade. A retirada registra a saída. A conclusão digital não repete a baixa.
+- A migração [011](../../database/migrations/011_coordenacao_sem_equipes.sql) preserva referências de equipe anteriores e permite vincular um responsável à vistoria. As novas operações do painel são coordenadas pelo operador.

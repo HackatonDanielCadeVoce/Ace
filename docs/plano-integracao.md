@@ -1,8 +1,10 @@
 # Plano de regras de negócio e integração com PostgreSQL
 
+> **Registro histórico do planejamento T00–T12.** As hipóteses de instalação e o estado local abaixo correspondem à etapa inicial do painel. A entrega inclui também as migrações 008–012, o app integrado, as remessas e o motor Python. Consulte [execução](execucao.md), [cadastros atuais](cobertura-cadastros.md) e [permissões](../database/README.md) para reproduzir a versão da banca.
+
 ## 1. Objetivo e limites
 
-Este plano organiza a integração gradual das telas NEXUS com o modelo PostgreSQL/PostGIS existente, define as regras de negócio que a aplicação deverá respeitar e divide o trabalho em tarefas independentes. T00–T12 têm implementação inicial; grants mínimos T09–T12 foram aplicados ao banco local, enquanto homologação com usuários/dados autorizados e configuração de outros ambientes ainda estão pendentes.
+Este plano organiza a integração gradual das telas do Minuano com o modelo PostgreSQL/PostGIS existente, define as regras de negócio que a aplicação deverá respeitar e divide o trabalho em tarefas independentes. T00–T12 têm implementação inicial; grants mínimos T09–T12 foram aplicados ao banco local, enquanto homologação com usuários/dados autorizados e configuração de outros ambientes ainda estão pendentes.
 
 O banco local foi preparado em tarefa autorizada anterior. As migrations existentes não foram editadas. A aplicação não as executa no startup e não cria usuários, protocolos ou dados fictícios.
 

@@ -1,12 +1,14 @@
-# NEXO — Motor de predição e inteligência preventiva
+# Minuano · Motor de predição e inteligência preventiva
 
-> Especificação técnica preliminar | Hackathon Pelotas Resiliente
+> [Índice dos estudos](README.md) · [Guia de execução atual](../execucao.md). Especificação inicial. As propostas aqui descritas incluem etapas ainda não implementadas.
+
+> Especificação técnica preliminar | HACKAPEL 2026
 
 ## 1. Objetivo
 
 Desenvolver um motor preditivo geoespacial multimodelo, replicável em diferentes municípios, inicialmente aplicado a Pelotas. O sistema deve transformar previsões ambientais, características territoriais e indicadores sociais em estimativas de ameaça, exposição, vulnerabilidade e impacto, subsidiando decisões preventivas da Defesa Civil e a preparação logística.
 
-O motor distingue quatro problemas: prever o fenômeno ambiental; estimar sua propagação espacial; identificar pessoas e infraestrutura expostas; e estimar necessidades operacionais. Não é necessário desenvolver um modelo meteorológico próprio: o NEXO pode consumir previsões externas e concentrar sua inovação na modelagem territorial de impactos.
+O motor distingue quatro problemas: prever o fenômeno ambiental; estimar sua propagação espacial; identificar pessoas e infraestrutura expostas; e estimar necessidades operacionais. Não é necessário desenvolver um modelo meteorológico próprio: o Minuano pode consumir previsões externas e concentrar sua inovação na modelagem territorial de impactos.
 
 ## 2. Arquitetura
 
@@ -44,7 +46,7 @@ As fontes, os modelos e as interfaces devem ser desacoplados. Cada modelo possui
 | Mobilidade | Vias, pontes, acessos | OSM, Prefeitura | Grafo/vetor | Atualização e acessibilidade durante eventos |
 | Drenagem | Galerias, bombas, capacidade | SANEP | Vetor e séries | Disponibilidade pública não confirmada |
 | Cobertura do solo | Vegetação, impermeabilização | Mapas de uso e cobertura do solo | Raster | Resolução e data de referência |
-| Participativos | Ocorrências, fotos, localização | NEXO | Eventos | Viés de acesso, duplicação e verificação |
+| Participativos | Ocorrências, fotos, localização | Minuano | Eventos | Viés de acesso, duplicação e verificação |
 
 O catálogo reúne fontes candidatas. A auditoria inicial de Pelotas verificou Atlas, cadastro regional IBGE, demografia municipal, limite geográfico e setores de risco SGB 2025; o [relatório do piloto](NEXO_viabilidade_preditiva_Pelotas.md) delimita essa cobertura. As demais integrações, as licenças específicas e a qualidade para uso operacional continuam pendentes. Dados individualizados do CadÚnico não são requisito do MVP; priorizar dados agregados e proteção conforme a LGPD.
 
@@ -308,10 +310,10 @@ O diferencial central é conectar modelagem física, engenharia de dados, incert
 - Setores SGB 2025: 11 polígonos válidos, com soma de estimativas de 46.748 pessoas e 11.687 domicílios em risco. Esses campos não são contagens de atingidos em 2024.
 - O Atlas contém códigos de setores censitários em sete registros locais, incluindo 65 setores declarados em maio de 2024. São vínculos territoriais a validar, sem contagens de afetados por setor.
 - Teste de transferência: treino regional anterior a 2023, excluindo Pelotas; teste em quatro registros locais de 2023–2025. Região e demografia, isoladas das variáveis ambientais, não produziram desempenho operacional aceitável para o evento de maio de 2024.
-- Implementação reproduzível: [script de auditoria e experimento](scripts/pelotas_viabilidade.py). Dados, métodos, métricas e próximos passos estão no [relatório de viabilidade](NEXO_viabilidade_preditiva_Pelotas.md).
+- Implementação reproduzível: [script de auditoria e experimento](../../scripts/pelotas_viabilidade.py). Dados, métodos, métricas e próximos passos estão no [relatório de viabilidade](NEXO_viabilidade_preditiva_Pelotas.md).
 
 ## 20. Cruzamento ambiental e humano
 
-O [estudo de chuva, inundação gradual e seca](NEXO_chuva_inundacao_seca_impactos.md) acrescenta acumulados de chuva e balanço climático aos 16 registros locais dessas ameaças. Compara modelos de impacto com e sem ambiente, preservando os alvos separados e Pelotas fora do treino. O [script ambiental](scripts/pelotas_ambiente_impactos.py) também reconstrói parte de maio de 2024 com os sensores públicos, sem converter campos brutos a profundidade nem repetir a contagem municipal de pessoas como rótulo horário.
+O [estudo de chuva, inundação gradual e seca](NEXO_chuva_inundacao_seca_impactos.md) acrescenta acumulados de chuva e balanço climático aos 16 registros locais dessas ameaças. Compara modelos de impacto com e sem ambiente, preservando os alvos separados e Pelotas fora do treino. O [script ambiental](../../scripts/pelotas_ambiente_impactos.py) também reconstrói parte de maio de 2024 com os sensores públicos, sem converter campos brutos a profundidade nem repetir a contagem municipal de pessoas como rótulo horário.
 
 O próximo passo preventivo exige previsões com instante efetivo de disponibilidade, exposição espacial por evento e rótulos humanos conferidos. Para a inundação gradual, acrescentar níveis/vazões de montante e vento sobre a laguna; para seca, incorporar indicadores calibrados e impactos específicos no abastecimento. O balanço simples de chuva menos evapotranspiração não deve ser apresentado como SPI/SPEI ou IIS.

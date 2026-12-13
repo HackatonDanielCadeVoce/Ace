@@ -1,8 +1,10 @@
-# NEXO — Dados históricos de desastres e impactos populacionais
+# Minuano · Dados históricos de desastres e impactos populacionais
+
+> [Índice dos estudos](README.md) · [Guia de execução atual](../execucao.md). Especificação inicial. As propostas aqui descritas incluem etapas ainda não implementadas.
 
 ## 1. Objetivo
 
-Complementar o motor preditivo do NEXO com registros de desastres efetivamente ocorridos, impactos humanos, materiais e econômicos. A arquitetura deve ser nacionalmente replicável, com Pelotas (RS), código IBGE 4314407, como município piloto.
+Complementar o motor preditivo do Minuano com registros de desastres efetivamente ocorridos, impactos humanos, materiais e econômicos. A arquitetura deve ser nacionalmente replicável, com Pelotas (RS), código IBGE 4314407, como município piloto.
 
 Distinguir três categorias: condições ambientais que provocam o desastre; população e infraestrutura potencialmente expostas; consequências efetivamente observadas. A última categoria fornece rótulos para treinamento e validação.
 
@@ -12,9 +14,9 @@ Distinguir três categorias: condições ambientais que provocam o desastre; pop
 |---|---|---|---|---|
 | [Atlas Digital de Desastres](https://atlasdigital.mdr.gov.br/paginas/downloads.xhtml) | Eventos, danos humanos, materiais e econômicos | Município/evento | P0 | Snapshot 1991–2025 adquirido; 18 registros locais auditados inicialmente |
 | [S2iD](https://s2id.mi.gov.br/) | Formulários de danos, protocolos, reconhecimento de calamidades | Município/evento | P1 | Acesso detalhado pode exigir autorização |
-| [IBGE Censo 2022](https://www.ibge.gov.br/) | População, domicílios, idade e saneamento | Município e setor censitário, conforme produto | P0 | População e área municipais adquiridas; malhas e agregados setoriais pendentes |
+| [IBGE Censo 2022](https://sidra.ibge.gov.br/tabela/4714) | População, domicílios, idade e saneamento | Município e setor censitário, conforme produto | P0 | População e área municipais adquiridas; malhas e agregados setoriais pendentes |
 | [SGB — Pelotas 2025](https://rigeo.sgb.gov.br/handle/doc/25531) | Polígonos de risco e estimativas de pessoas/domicílios | Setor de risco geológico | P0 | 11 polígonos adquiridos e auditados; não são manchas observadas por evento |
-| [Pesquisa Especial sobre as Enchentes de 2024 — IBGE](https://www.ibge.gov.br/geociencias/informacoes-ambientais/estudos-ambientais/47278-pesquisa-especial-sobre-as-enchentes-de-2024-no-rio-grande-do-sul.html) | Consequências habitacionais e sociais | Conforme publicação | P1 | Cobertura detalhada de Pelotas a verificar |
+| [Pesquisa Especial sobre as Enchentes de 2024 — IBGE](https://www.ibge.gov.br/estatisticas/todos-os-produtos-estatisticas/47278-pesquisa-especial-sobre-as-enchentes-de-2024-no-rio-grande-do-sul.html) | Consequências habitacionais e sociais | Conforme publicação | P1 | Cobertura detalhada de Pelotas a verificar |
 | [Defesa Civil RS](https://www.defesacivil.rs.gov.br/) | Boletins, afetados, deslocados e abrigos | Município/data do boletim | P1 | Arquivo histórico e consistência a verificar |
 | [Prefeitura de Pelotas](https://www.pelotas.com.br/) | Famílias atendidas, ocorrências, bairros, abrigos | Potencialmente bairro/endereço | P1 | Base estruturada não confirmada |
 | [Copernicus EMS](https://mapping.emergency.copernicus.eu/) | Manchas de inundação e avaliação de danos | Raster/vetor por evento | P0 | Cobertura local a confirmar |
@@ -149,7 +151,7 @@ O protocolo de 14/05/2024 declara 740 desabrigados, 720 desalojados e 104.000 em
 
 O SGB 2025 disponibiliza 11 setores de risco, com estimativas que somam 46.748 pessoas. Em todos, o campo de pessoas corresponde a quatro vezes o de domicílios; são estimativas territoriais de exposição ao risco, não rótulos observados de impacto de 2024. O mapeamento de 2025 não entrou nas features do teste histórico.
 
-O [experimento reproduzível](scripts/pelotas_viabilidade.py) usa dados regionais de 2018–2022 para treinar e 2023–2025 para testar, mantendo Pelotas fora do treino. Com apenas quatro registros locais de teste, os modelos com região e atributos territoriais subestimaram fortemente maio de 2024. A conclusão e as [métricas](reports/pelotas/metricas.csv) justificam priorizar ameaça ambiental, exposição espacializada e qualidade dos rótulos antes de usar estimativas para dimensionar recursos.
+O [experimento reproduzível](../../scripts/pelotas_viabilidade.py) usa dados regionais de 2018–2022 para treinar e 2023–2025 para testar, mantendo Pelotas fora do treino. Com apenas quatro registros locais de teste, os modelos com região e atributos territoriais subestimaram fortemente maio de 2024. A conclusão e as [métricas](../../reports/pelotas/metricas.csv) justificam priorizar ameaça ambiental, exposição espacializada e qualidade dos rótulos antes de usar estimativas para dimensionar recursos.
 
 ## 13. Cruzamento com chuva, inundação gradual e seca
 
@@ -157,4 +159,4 @@ A [segunda etapa](NEXO_chuva_inundacao_seca_impactos.md) cruza 16 registros de P
 
 Nos registros locais de seca de 2020, 2022 e 2023, o balanço climático dos 90 dias anteriores é negativo, mas os afetados declarados são 912, 1.130 e 327.778, respectivamente. A associação ambiental é uma hipótese útil; o salto da contagem exige validação das fichas originais e dos critérios de impacto. Não somar as categorias repetidas para produzir novo total.
 
-As leituras HidroSens de maio de 2024 têm correspondência com apenas um protocolo municipal de impacto. Sua frequência não aumenta o número de eventos humanos independentes. A data administrativa pode ocorrer durante uma cheia em andamento; dados anteriores a essa data não são necessariamente anteriores ao início físico do episódio. O [cruzamento completo](data/processed/pelotas/ambiental/eventos_pelotas_ambiente_impactos.csv) e o [script](scripts/pelotas_ambiente_impactos.py) preservam essas distinções.
+As leituras HidroSens de maio de 2024 têm correspondência com apenas um protocolo municipal de impacto. Sua frequência não aumenta o número de eventos humanos independentes. A data administrativa pode ocorrer durante uma cheia em andamento; dados anteriores a essa data não são necessariamente anteriores ao início físico do episódio. O [cruzamento completo](../../data/processed/pelotas/ambiental/eventos_pelotas_ambiente_impactos.csv) e o [script](../../scripts/pelotas_ambiente_impactos.py) preservam essas distinções.

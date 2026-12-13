@@ -42,9 +42,9 @@ def main():
           VALUES('Pelotas','RS','Teste concorrente','teste');
         INSERT INTO dc.orgao(nome,tipo) VALUES('Teste','municipal');
         INSERT INTO dc.usuario_interno(orgao_id,identificador_autenticacao,nome_exibicao)
-          SELECT id,'teste','Teste' FROM dc.orgao;
+          SELECT id,'teste','Teste' FROM dc.orgao WHERE nome='Teste';
         INSERT INTO dc.deposito(nome,local_id,orgao_id)
-          SELECT 'Teste',l.id,o.id FROM dc.local l CROSS JOIN dc.orgao o;
+          SELECT 'Teste',l.id,o.id FROM dc.local l CROSS JOIN dc.orgao o WHERE o.nome='Teste';
         INSERT INTO dc.material(codigo,nome,unidade,fracionavel) VALUES('TESTE','Teste','un',false);
         BEGIN;
         WITH m AS (

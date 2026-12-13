@@ -1,9 +1,10 @@
 {
-  "name": "nexo-app-populacao",
+  "name": "minuano-app-populacao",
   "private": true,
+  "description": "Minuano · Aplicativo da população de Pelotas",
+  "license": "MIT",
   "version": "0.1.0",
   "type": "module",
-  "description": "NEXO · app da população (Defesa Civil de Pelotas) · PWA",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",

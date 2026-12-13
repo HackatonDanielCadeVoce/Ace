@@ -1,4 +1,4 @@
-# Versões efetivamente utilizadas no experimento; Python >= 3.10.
+# Versões efetivamente utilizadas no experimento; ambiente testado com Python 3.12.
 pandas==3.0.5
 numpy==2.5.2
 scikit-learn==1.9.0
