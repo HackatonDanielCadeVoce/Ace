@@ -11,6 +11,9 @@ import {
 import { withReadOnlyTransaction } from "@/lib/db-transaction";
 
 export type InternalArea =
+  | "events"
+  | "sources"
+  | "registries"
   | "dashboard"
   | "map"
   | "alerts"
@@ -46,6 +49,9 @@ interface OperatorRow {
 }
 
 const areaPermissions: Record<InternalArea, readonly string[]> = {
+  events: ["cadastro.gerenciar"],
+  sources: ["cadastro.gerenciar"],
+  registries: ["cadastro.gerenciar"],
   dashboard: ["ocorrencia.ler", "protocolo.gerenciar"],
   map: ["ocorrencia.ler"],
   alerts: ["alerta.publicar"],

@@ -3,6 +3,10 @@ import "server-only";
 import NextAuth, { type Profile } from "next-auth";
 import type { OIDCConfig } from "next-auth/providers";
 import Credentials from "next-auth/providers/credentials";
+import { authenticateLocal } from "@/lib/local-auth";
+
+export const LOCAL_PROVIDER_ID = "nexus-local";
+export const localLoginEnabled = process.env.AUTH_LOCAL_LOGIN === "true";
 
 export const OIDC_PROVIDER_ID = "nexus-oidc";
 export const DEMO_PROVIDER_ID = "nexus-demo";
@@ -77,6 +81,12 @@ const provider = demoLoginEnabled ? null : createOidcProvider();
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
+    ...(localLoginEnabled && !demoLoginEnabled ? [Credentials({
+      id: LOCAL_PROVIDER_ID,
+      name: "Usuário e senha",
+      credentials: { login: { type: "text" }, password: { type: "password" } },
+      authorize(credentials) { return authenticateLocal(credentials.login, credentials.password); },
+    })] : []),
     ...(provider ? [provider] : []),
     ...(demoLoginEnabled
       ? [

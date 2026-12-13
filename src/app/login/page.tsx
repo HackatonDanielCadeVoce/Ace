@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
+import { AuthError } from "next-auth";
 
 import {
   auth,
+  LOCAL_PROVIDER_ID,
+  localLoginEnabled,
   DEMO_PROVIDER_ID,
   demoLoginEnabled,
   OIDC_PROVIDER_ID,
@@ -33,6 +36,7 @@ function safeReturnPath(value: string | undefined): string {
 }
 
 const errorMessages: Record<string, string> = {
+  CredentialsSignin: "Usuário ou senha inválidos. Após cinco falhas, aguarde 15 minutos.",
   "not-linked":
     "A conta autenticada ainda não está vinculada a um usuário interno ativo.",
   forbidden: "Seu usuário interno não possui permissão para acessar esta área.",
@@ -82,6 +86,17 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     await signOut({ redirectTo: "/login" });
   }
 
+  async function beginLocalSignIn(form: FormData) {
+    "use server";
+    if (!localLoginEnabled || demoLoginEnabled) redirect("/login?error=Configuration");
+    try {
+      await signIn(LOCAL_PROVIDER_ID, { login: form.get("login"), password: form.get("password"), redirectTo: returnTo });
+    } catch (err) {
+      if (err instanceof AuthError) redirect("/login?error=CredentialsSignin");
+      throw err;
+    }
+  }
+
   const statusMessage =
     context.kind === "unlinked"
       ? errorMessages["not-linked"]
@@ -99,7 +114,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <p>
           {demoLoginEnabled
             ? "Acesse o ambiente de demonstração local."
-            : "Entre com a identidade institucional autorizada."}
+            : localLoginEnabled ? "Entre com seu usuário e senha." : "Entre com a identidade institucional autorizada."}
         </p>
 
         {statusMessage && (
@@ -123,7 +138,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               </button>
             </form>
           </>
-        ) : !oidcConfigured ? (
+        ) : localLoginEnabled && !session ? (
+          <form action={beginLocalSignIn} style={{ display: "grid", gap: 16 }}>
+            <label className="form-field">Usuário<input className="form-control" name="login" autoComplete="username" maxLength={80} required /></label>
+            <label className="form-field">Senha<input className="form-control" name="password" type="password" autoComplete="current-password" maxLength={1024} required /></label>
+            <button className="dashboard-button" type="submit">Entrar</button>
+          </form>
+        ) : !oidcConfigured && !localLoginEnabled ? (
           <div className="auth-setup-notice" role="status">
             <strong>Provedor OIDC não configurado.</strong>
             <span>

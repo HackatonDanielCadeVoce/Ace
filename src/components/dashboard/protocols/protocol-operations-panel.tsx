@@ -280,15 +280,7 @@ export function ProtocolOperationsPanel({
                 ))}
               </select>
             </label>
-            <label>
-              Equipe
-              <select defaultValue="" name="teamId">
-                <option value="">Nenhuma</option>
-                {data.options.teams.map((team) => (
-                  <option key={team.id} value={team.id}>{team.name}</option>
-                ))}
-              </select>
-            </label>
+
             <label>
               Prazo
               <input name="dueAt" type="datetime-local" />
@@ -395,15 +387,7 @@ export function ProtocolOperationsPanel({
                 ))}
               </select>
             </label>
-            <label>
-              Equipe
-              <select name="teamId" required defaultValue="">
-                <option disabled value="">Selecione uma equipe</option>
-                {data.options.teams.map((team) => (
-                  <option key={team.id} value={team.id}>{team.name}</option>
-                ))}
-              </select>
-            </label>
+
             <label>
               Data e hora
               <input name="scheduledAt" required type="datetime-local" />
@@ -421,7 +405,7 @@ export function ProtocolOperationsPanel({
                 <span>
                   <strong>Vistoria · {workflowStatus(inspection.status)}</strong>
                   <span>
-                    {inspection.team ?? "Sem equipe"} · {localDateTime(inspection.scheduledAt)}
+                    Coordenação da Defesa Civil · {localDateTime(inspection.scheduledAt)}
                   </span>
                 </span>
                 {inspection.status === "agendada" && (

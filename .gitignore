@@ -10,6 +10,7 @@ out/
 coverage/
 *.tsbuildinfo
 .nexus-private-files/
+.local/
 
 # Arquivos locais e dados brutos do NEXO
 *.part

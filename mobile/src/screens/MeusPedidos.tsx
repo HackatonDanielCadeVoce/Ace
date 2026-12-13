@@ -9,6 +9,7 @@ import { sincronizarFila, usePedidos } from '../pedidos';
 import { href } from '../rotas';
 import type { EtapaPedido, Pedido } from '../tipos';
 import { avisarSemNumero } from './Relatar';
+import { EntregaPorCodigo } from './Remessa';
 
 /** A09 · Meus pedidos: linha do tempo do pedido atual e pedidos anteriores (lidos do aparelho). */
 export function MeusPedidos() {
@@ -20,6 +21,7 @@ export function MeusPedidos() {
     <div class="tela tela--cinza">
       <CabecalhoSimples titulo="Meus pedidos" />
       <main id="conteudo" class="conteudo conteudo--compacto">
+        <EntregaPorCodigo cidadao />
         {atuais.length === 0 && (
           <section class="cartao vazio">
             <FileText size={32} aria-hidden="true" />

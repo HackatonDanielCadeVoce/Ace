@@ -7,26 +7,24 @@ import { StockDashboard } from "../stock-dashboard";
 import { DashboardButton, StatusBadge } from "../ui";
 import { DeliveriesOverview } from "./deliveries-overview";
 import { ResourceTable } from "./resource-table";
+import { RemessasPanel } from "./remessas-panel";
 
-type DeliveryTabId = "deliveries" | "teams" | "agencies" | "suppliers";
+type DeliveryTabId = "deliveries" | "agencies" | "suppliers";
 
 interface ResourceData {
   simulated: boolean;
-  teams: { id: string; name: string; active: boolean }[];
   organizations: { id: string; name: string }[];
   suppliers: { id: string; name: string }[];
 }
 
 const tabs: { id: DeliveryTabId; label: string }[] = [
   { id: "deliveries", label: "Entregas" },
-  { id: "teams", label: "Equipes" },
   { id: "agencies", label: "Órgãos envolvidos" },
   { id: "suppliers", label: "Fornecedores" },
 ];
 
 const emptyData: ResourceData = {
   simulated: false,
-  teams: [],
   organizations: [],
   suppliers: [],
 };
@@ -69,16 +67,6 @@ export function DeliveriesDashboard() {
   }, []);
 
   const selectedTable = useMemo(() => {
-    if (activeTab === "teams") {
-      return {
-        title: "Equipes",
-        headers: ["Equipe", "Situação"],
-        rows: data.teams.map((team) => ({
-          id: team.id,
-          cells: [team.name, team.active ? "Ativa" : "Inativa"],
-        })),
-      };
-    }
     if (activeTab === "agencies") {
       return {
         title: "Órgãos envolvidos",
@@ -152,6 +140,7 @@ export function DeliveriesDashboard() {
           <>
             {tableAction}
             <StockDashboard deliveries showForm={showDeliveryForm} />
+            <RemessasPanel />
           </>
         ) : loading ? (
           <p className="dashboard-feedback">Carregando recursos...</p>
@@ -168,7 +157,6 @@ export function DeliveriesDashboard() {
         <DeliveriesOverview
           organizations={data.organizations}
           suppliers={data.suppliers}
-          teams={data.teams}
         />
       )}
     </div>

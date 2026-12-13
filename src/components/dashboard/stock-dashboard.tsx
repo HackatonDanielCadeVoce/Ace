@@ -60,6 +60,8 @@ interface MaterialBalance {
   deposit_id: string;
   deposit: string;
   balance: string;
+  reserved: string;
+  physical: string;
 }
 
 interface Deposit {
@@ -92,6 +94,7 @@ interface DeliveryItem {
 
 interface Delivery {
   id: string;
+  remessaState?: string | null;
   protocolNumber: string;
   familyOccurrenceId: string;
   familyName: string;
@@ -155,6 +158,7 @@ export function StockDashboard({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [stockAction, setStockAction] = useState<StockAction>("stock.entry");
+  const [plannedRows, setPlannedRows] = useState([0]);
 
   const endpoint = deliveries ? "/api/entregas" : "/api/estoque";
   const materials = useMemo(
@@ -162,8 +166,8 @@ export function StockDashboard({
     [data.materials],
   );
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
+  const refresh = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     setError("");
     try {
       const response = await fetch(endpoint, { cache: "no-store" });
@@ -186,6 +190,13 @@ export function StockDashboard({
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    const update = () => { if (!working && document.visibilityState === "visible") void refresh(true); };
+    const timer = setInterval(update, 3000);
+    window.addEventListener("remessas-atualizadas", update);
+    return () => { clearInterval(timer); window.removeEventListener("remessas-atualizadas", update); };
+  }, [refresh, working]);
 
   async function submitAction(
     action: string,
@@ -271,7 +282,9 @@ export function StockDashboard({
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
-    const planned = Number(form.get("quantity"));
+    const quantities = form.getAll("quantity");
+    const selectedMaterials = form.getAll("materialId");
+    const planned = Number(quantities[0]);
     const plannedAt = String(form.get("plannedAt") ?? "");
     const reason = String(form.get("reason") ?? "").trim();
     const familySelection = String(form.get("familyOccurrenceId") ?? "");
@@ -296,52 +309,11 @@ export function StockDashboard({
         familyOccurrenceId: family.id,
         plannedAt: new Date(plannedAt).toISOString(),
         reason,
-        items: [
-          {
-            materialId: form.get("materialId"),
-            planned: String(form.get("quantity") ?? ""),
-          },
-        ],
+        items: selectedMaterials.map((materialId, index) => ({ materialId, planned: String(quantities[index] ?? "") })),
       },
       "Entrega planejada.",
     );
-    if (succeeded) formElement.reset();
-  }
-
-  async function realizeDelivery(
-    event: FormEvent<HTMLFormElement>,
-    delivery: Delivery,
-  ) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const reason = String(form.get("reason") ?? "").trim();
-    const items = delivery.items.map((item) => ({
-      materialId: item.materialId,
-      quantity: String(form.get(`quantity-${item.materialId}`) ?? ""),
-    }));
-    if (
-      !reason ||
-      items.some(
-        (item) =>
-          !Number.isFinite(Number(item.quantity)) || Number(item.quantity) < 0,
-      ) ||
-      items.every((item) => Number(item.quantity) === 0)
-    ) {
-      setError("Informe ao menos uma quantidade entregue positiva e a justificativa.");
-      return;
-    }
-    await submitAction(
-      "delivery.realize",
-      {
-        deliveryId: delivery.id,
-        recipientId: form.get("recipientId"),
-        depositId: form.get("depositId"),
-        reason,
-        items,
-        expectedUpdatedAt: delivery.updatedAt,
-      },
-      "Entrega realizada.",
-    );
+    if (succeeded) { formElement.reset(); setPlannedRows([0]); }
   }
 
   async function returnDelivery(
@@ -372,84 +344,6 @@ export function StockDashboard({
       },
       "Devolução registrada.",
     );
-  }
-
-  async function uploadReceipt(
-    event: FormEvent<HTMLFormElement>,
-    deliveryId: string,
-  ) {
-    event.preventDefault();
-    const formElement = event.currentTarget;
-    const form = new FormData(formElement);
-    setWorking(true);
-    setError("");
-    setNotice("");
-    try {
-      const response = await fetch(
-        `/api/interno/entregas/${encodeURIComponent(deliveryId)}/comprovante`,
-        { method: "POST", body: form },
-      );
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error ?? "Não foi possível enviar o comprovante.");
-      }
-      setNotice("Comprovante enviado para revisão.");
-      formElement.reset();
-      await refresh();
-    } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : "Não foi possível enviar o comprovante.",
-      );
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  async function reviewReceipt(
-    formElement: HTMLFormElement,
-    deliveryId: string,
-    fileId: string,
-    decision: "disponivel" | "bloqueado",
-  ) {
-    const form = new FormData(formElement);
-    const reason = String(form.get("reason") ?? "").trim();
-    if (!reason) {
-      setError("Informe o motivo da revisão.");
-      return;
-    }
-    setWorking(true);
-    setError("");
-    setNotice("");
-    try {
-      const response = await fetch(
-        `/api/interno/arquivos/${encodeURIComponent(fileId)}/review`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ decision, reason }),
-        },
-      );
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error ?? "Não foi possível revisar o comprovante.");
-      }
-      setNotice(
-        decision === "disponivel"
-          ? "Comprovante liberado."
-          : "Comprovante bloqueado.",
-      );
-      await refresh();
-    } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : "Não foi possível revisar o comprovante.",
-      );
-    } finally {
-      setWorking(false);
-    }
   }
 
   if (loading) {
@@ -492,7 +386,7 @@ export function StockDashboard({
                   label: family.label,
                 }))}
               />
-              <StockSelect
+              {plannedRows.map((row, index) => <div className="stock-inline-form registry-wide" key={row}><StockSelect
                 label="Material"
                 name="materialId"
                 required
@@ -509,6 +403,8 @@ export function StockDashboard({
                 step="any"
                 required
               />
+              {plannedRows.length > 1 && <DashboardButton type="button" variant="secondary" onClick={() => setPlannedRows(rows => rows.filter(id => id !== row))} aria-label={`Remover material ${index + 1}`}>Remover</DashboardButton>}</div>)}
+              <DashboardButton type="button" variant="secondary" disabled={plannedRows.length >= 30} onClick={() => setPlannedRows(rows => [...rows, Math.max(...rows) + 1])}>Adicionar material</DashboardButton>
               <StockInput
                 label="Data planejada"
                 name="plannedAt"
@@ -529,13 +425,6 @@ export function StockDashboard({
 
           <ul className="stock-delivery-list">
             {data.deliveries.map((delivery) => {
-              const recipients = data.recipients.filter(
-                (recipient) =>
-                  recipient.family_occurrence_id === delivery.familyOccurrenceId,
-              );
-              const receiptAvailable =
-                delivery.receipt?.status === "disponivel";
-
               return (
                 <li className="stock-delivery" key={delivery.id}>
                   <div className="stock-delivery-heading">
@@ -562,141 +451,7 @@ export function StockDashboard({
                     ))}
                   </ul>
 
-                  {delivery.status === "planejada" && !data.simulated && (
-                    <>
-                      {!delivery.receipt && (
-                        <form
-                          className="stock-inline-form"
-                          onSubmit={(event) =>
-                            void uploadReceipt(event, delivery.id)
-                          }
-                        >
-                          <label>
-                            Comprovante de entrega
-                            <input
-                              type="file"
-                              name="file"
-                              accept="image/jpeg,image/png,application/pdf"
-                              required
-                            />
-                          </label>
-                          <DashboardButton type="submit" disabled={working}>
-                            Enviar para revisão
-                          </DashboardButton>
-                        </form>
-                      )}
-
-                      {delivery.receipt && (
-                        <div className="stock-receipt">
-                          <span>
-                            Comprovante: {delivery.receipt.originalName} ·{" "}
-                            {delivery.receipt.status}
-                          </span>
-                          <a
-                            href={`/api/interno/arquivos/${encodeURIComponent(delivery.receipt.id)}`}
-                          >
-                            Visualizar arquivo
-                          </a>
-                          {delivery.receipt.status === "recebido" && (
-                            <form
-                              className="stock-inline-form"
-                              onSubmit={(event) => {
-                                event.preventDefault();
-                                void reviewReceipt(
-                                  event.currentTarget,
-                                  delivery.id,
-                                  delivery.receipt!.id,
-                                  "disponivel",
-                                );
-                              }}
-                            >
-                              <StockInput
-                                label="Motivo da revisão"
-                                name="reason"
-                                required
-                              />
-                              <DashboardButton
-                                type="button"
-                                disabled={working}
-                                onClick={(event) => {
-                                  const form = event.currentTarget.form;
-                                  if (form) {
-                                    void reviewReceipt(form, delivery.id, delivery.receipt!.id, "disponivel");
-                                  }
-                                }}
-                              >
-                                Liberar comprovante
-                              </DashboardButton>
-                              <DashboardButton
-                                type="button"
-                                variant="secondary"
-                                disabled={working}
-                                onClick={(event) => {
-                                  const form = event.currentTarget.form;
-                                  if (form) {
-                                    void reviewReceipt(form, delivery.id, delivery.receipt!.id, "bloqueado");
-                                  }
-                                }}
-                              >
-                                Bloquear comprovante
-                              </DashboardButton>
-                            </form>
-                          )}
-                        </div>
-                      )}
-
-                      {receiptAvailable && (
-                        <form
-                          className="stock-form"
-                          onSubmit={(event) =>
-                            void realizeDelivery(event, delivery)
-                          }
-                        >
-                          <StockSelect
-                            label="Recebedor"
-                            name="recipientId"
-                            required
-                            options={recipients.map((recipient) => ({
-                              value: recipient.id,
-                              label: recipient.name,
-                            }))}
-                          />
-                          <StockSelect
-                            label="Depósito de saída"
-                            name="depositId"
-                            required
-                            options={data.deposits.map((deposit) => ({
-                              value: deposit.id,
-                              label: deposit.name,
-                            }))}
-                          />
-                          {delivery.items.map((item) => (
-                            <StockInput
-                              key={item.materialId}
-                              label={`Entregue: ${item.name} (${item.unit})`}
-                              name={`quantity-${item.materialId}`}
-                              type="number"
-                              min="0"
-                              step="0.001"
-                              max={item.planned}
-                              defaultValue={item.planned}
-                              required
-                            />
-                          ))}
-                          <StockInput
-                            label="Justificativa"
-                            name="reason"
-                            required
-                          />
-                          <DashboardButton type="submit" disabled={working}>
-                            Confirmar entrega
-                          </DashboardButton>
-                        </form>
-                      )}
-                    </>
-                  )}
-
-                  {delivery.status === "planejada" && (
+                  {delivery.status === "planejada" && !delivery.remessaState && (
                     <form
                       className="stock-inline-form"
                       onSubmit={(event) => {
@@ -790,7 +545,7 @@ export function StockDashboard({
                   [
                     ["stock.entry", "Registrar entrada"],
                     ["stock.transfer", "Transferir estoque"],
-                    ["material.create", "Cadastrar material"],
+
                   ] as const
                 ).map(([action, label]) => (
                   <DashboardButton
@@ -914,7 +669,7 @@ export function StockDashboard({
                     <th>Material</th>
                     <th>Código</th>
                     <th>Depósito</th>
-                    <th>Saldo</th>
+                    <th>Saldo f?sico</th><th>Reservado</th><th>Dispon?vel</th>
                     <th>Unidade</th>
                   </tr>
                 </thead>
@@ -924,13 +679,13 @@ export function StockDashboard({
                       <td>{item.name}</td>
                       <td>{item.code}</td>
                       <td>{item.deposit}</td>
-                      <td>{item.balance}</td>
+                      <td>{item.physical}</td><td>{item.reserved}</td><td>{item.balance}</td>
                       <td>{item.unit}</td>
                     </tr>
                   ))}
                   {!data.materials.length && (
                     <tr>
-                      <td colSpan={5}>Nenhum saldo de estoque registrado.</td>
+                      <td colSpan={7}>Nenhum saldo de estoque registrado.</td>
                     </tr>
                   )}
                 </tbody>

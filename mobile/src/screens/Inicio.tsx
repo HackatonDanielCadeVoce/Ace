@@ -85,6 +85,7 @@ export function Inicio() {
 
         <nav aria-label="O que você pode fazer">
           <ul class="cartao lista-acoes">
+            <ItemAcao caminho="/remessa" Icone={ChevronRight} titulo="Realizar entrega" sub="Informe o código recebido pelo WhatsApp" />
             <ItemAcao
               caminho="/mapa"
               Icone={IconeMapa}

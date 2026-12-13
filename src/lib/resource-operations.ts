@@ -255,12 +255,14 @@ async function loadInventory(client: PoolClient, organizationId: string) {
       `SELECT material.id, material.codigo AS code, material.nome AS name,
               material.unidade AS unit, material.fracionavel AS fractional,
               deposit.id AS deposit_id, deposit.nome AS deposit,
-              COALESCE(balance.saldo, 0)::text AS balance
+              (COALESCE(balance.saldo, 0)-COALESCE(reservation.quantidade,0))::text AS balance,
+              COALESCE(reservation.quantidade,0)::text AS reserved,COALESCE(balance.saldo,0)::text AS physical
        FROM dc.material material
        CROSS JOIN dc.deposito deposit
        LEFT JOIN dc.saldo_estoque balance
          ON balance.material_id = material.id
         AND balance.deposito_id = deposit.id
+       LEFT JOIN dc.reserva_remessa reservation ON reservation.deposito_id=deposit.id AND reservation.material_id=material.id
        WHERE material.ativo
          AND deposit.ativo
          AND deposit.orgao_id = $1
@@ -404,6 +406,7 @@ export async function getDeliveryOperationsData(operator: Operator) {
           receipt_id: string | null;
           receipt_status: "recebido" | "disponivel" | null;
           receipt_name: string | null;
+          remessa_state: string | null;
           recipient_id: string | null;
           recipient_name: string | null;
           return_deposit_id: string | null;
@@ -416,6 +419,7 @@ export async function getDeliveryOperationsData(operator: Operator) {
                   delivery.comprovante_id AS receipt_id,
                   receipt.situacao AS receipt_status,
                   receipt.nome_original AS receipt_name,
+                  (SELECT r.estado FROM dc.remessa r WHERE r.entrega_id=delivery.id) AS remessa_state,
                   delivery.recebedor_id AS recipient_id,
                   recipient.nome AS recipient_name,
                   outbound.origem_deposito_id AS return_deposit_id
@@ -524,6 +528,7 @@ export async function getDeliveryOperationsData(operator: Operator) {
         return {
           id: delivery.id,
           familyOccurrenceId: delivery.family_occurrence_id,
+          remessaState: delivery.remessa_state,
           familyName: family?.label ?? delivery.protocol_number,
           protocolNumber: delivery.protocol_number,
           status: delivery.status,
@@ -586,7 +591,7 @@ async function ensureOrganizationDeposit(
   }
 }
 
-async function ensureScopedProtocol(
+export async function ensureScopedProtocol(
   client: PoolClient,
   operator: Operator,
   protocolId: string,

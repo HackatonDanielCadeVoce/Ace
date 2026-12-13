@@ -154,7 +154,7 @@ export async function scheduleInspection(
 
   const expectedUpdatedAt = expectedVersion(input.expectedUpdatedAt);
   const propertyId = uuid(input.propertyId);
-  const teamId = uuid(input.teamId);
+  if (input.teamId) throw new ProtocolWorkflowError("Atribuição de equipes foi descontinuada.", 400);
   const scheduledAt = timestamp(input.scheduledAt, true);
 
   return withTransaction(
@@ -193,24 +193,12 @@ export async function scheduleInspection(
         );
       }
 
-      const team = await client.query(
-        `SELECT 1 FROM dc.equipe
-         WHERE id = $1 AND orgao_id = $2 AND ativo`,
-        [teamId, operator.organizationId],
-      );
-      if (!team.rowCount) {
-        throw new ProtocolWorkflowError(
-          "A equipe deve estar ativa e vinculada ao órgão do operador.",
-          422,
-        );
-      }
-
       const inserted = await client.query<{ id: string }>(
         `INSERT INTO dc.vistoria
-           (protocolo_id, imovel_id, equipe_id, agendada_em, situacao)
+           (protocolo_id, imovel_id, responsavel_id, agendada_em, situacao)
          VALUES ($1, $2, $3, $4, 'agendada')
          RETURNING id`,
-        [protocol.id, propertyId, teamId, scheduledAt],
+        [protocol.id, propertyId, operator.id, scheduledAt],
       );
       const updatedAt = await touchProtocol(client, protocol.id);
       return {

@@ -2,6 +2,8 @@
 
 Sistema web da Defesa Civil de Pelotas, com uma área pública para a comunidade. O frontend inicial usa Next.js, oferece um PWA instalável e conecta ao PostgreSQL existente exclusivamente pelo servidor Next.js.
 
+O menu **Cadastrar** em `/cadastros` centraliza eventos, fontes, depósitos, materiais, fornecedores, órgãos, abrigos e tipos de ocorrência. Equipes não são cadastradas. Os formulários exigem `cadastro.gerenciar`. O [fluxo de remessas por código](docs/remessas.md) descreve execução temporária no mobile, acompanhamento do cidadão, reserva/retirada de estoque e configuração do conector WhatsApp.
+
 ## Executar o frontend
 
 Requisitos: Node.js 20+ e acesso a uma instância PostgreSQL já configurada.
@@ -21,6 +23,12 @@ A aplicação fica em `http://localhost:3000`. Gere um `AUTH_SECRET` exclusivo p
 
 O PWA publica o manifesto em `/manifest.webmanifest` e registra `public/sw.js`. Navegações e APIs sempre usam a rede e não são armazenadas em cache; apenas recursos estáticos públicos podem usar o cache como fallback offline. Telas autenticadas não ficam disponíveis offline.
 
+Para autenticação local no banco, aplique a migração `008_login_local.sql`, configure `AUTH_LOCAL_LOGIN=true` e `AUTH_DEMO_LOGIN=false` em `.env.local` e mantenha `AUTH_SECRET` e `DATABASE_URL` configurados. `/login` passa a aceitar usuário e senha, vinculados ao cadastro interno e às permissões reais. Cinco falhas bloqueiam a credencial por 15 minutos. OIDC continua disponível para ambientes institucionais.
+
+O comando `node --env-file=.env.local scripts/create-admin.mjs admin` recebe a senha pela entrada padrão, cria o órgão e o perfil administrativo quando necessário e vincula as permissões cadastradas. Se a conta já existir, redefine sua senha. Execute com uma conexão autorizada a gerenciar usuários e perfis; a aplicação de execução só precisa de `SELECT` e `UPDATE` em `dc.credencial_local`, além dos grants operacionais documentados abaixo. Senhas são armazenadas com scrypt; o arquivo `.env.local` e o diretório `.local/` são ignorados pelo Git.
+
+Nesta instalação, a instância PostgreSQL persistente fica em `.local/postgres`, com binários em `.local/pgsql` e porta `55440`, restrita a `127.0.0.1`. Após reiniciar a máquina, inicie-a com `& ./.local/pgsql/bin/pg_ctl.exe -D ./.local/postgres -l ./.local/postgres.log -w start` antes de `npm run dev`. O arquivo privado `.local/database.env` guarda a conexão de manutenção e deve permanecer local.
+
 O VLibras Widget é carregado globalmente após a página ficar interativa, em todas as rotas. A tradução em Libras depende de conexão com a internet para carregar o serviço oficial.
 
 O painel inicial (`/`) segue o mockup W01 e usa valores explicitamente fictícios em `src/data/dashboard-demo.ts`; não são dados lidos do PostgreSQL. A tela W02 em `/mapa-previsao` consulta as views públicas existentes de áreas, abrigos e alertas. Previsão aparece como indisponível até existir uma fonte/publicação autorizada; nenhum dado demonstrativo é apresentado como oficial. A página comunitária inicial segue disponível em `/comunidade`.
@@ -29,7 +37,7 @@ W03 em `/alertas/novo` salva rascunhos e permite publicar, substituir ou retirar
 
 A tela de relatos do WhatsApp W04 está disponível em `/relatos-whatsapp`. Filtros, seleção de relato e exportação CSV funcionam sobre exemplos fictícios locais; WhatsApp, CadÚnico, dados completos, entregas e protocolos ainda não estão integrados.
 
-A tela W05 em `/entregas-recursos` apresenta entregas, equipes, órgãos e fornecedores consultados no servidor. Operadores autorizados podem planejar/cancelar entregas, enviar comprovante privado para revisão, realizar entrega com comprovante liberado e registrar devoluções. Fornecedores, equipes e órgãos são somente leitura; não há integração de compra nem cadastro desses recursos.
+A tela W05 em `/entregas-recursos` permite preparar entregas, liberar remessas com códigos de execução e acompanhamento, consultar o histórico e registrar cancelamentos, substituição de executor e devolução integral. O trabalhador usa **Realizar entrega** no mobile e o cidadão acompanha em **Meus pedidos**. As migrações `010` e `011` adaptam o banco; o conector WhatsApp exige configuração no backend.
 
 O controle em `/estoque` usa o PostgreSQL configurado em `DATABASE_URL`. Operadores autorizados podem cadastrar materiais, registrar entradas e transferir estoque entre depósitos do próprio órgão. O saldo vem de `dc.saldo_estoque`, nunca é editado diretamente; saídas, entrega e devolução são registradas como movimentos imutáveis em transações `READ COMMITTED`.
 

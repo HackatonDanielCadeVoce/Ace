@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // As rotas usam hash (#/mapa), então não é preciso configurar o servidor.
 export default defineConfig({
   base: './',
-  server: { proxy: { '/api/simulacao-inundacao': 'http://127.0.0.1:3000' } },
+  server: { proxy: { '/api': 'http://127.0.0.1:3000' } },
   plugins: [
     preact(),
     VitePWA({
@@ -53,12 +53,8 @@ export default defineConfig({
           {
             // Backend futuro (ver src/api.ts): rede primeiro, cache se cair.
             urlPattern: /\/api\//,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'nexo-api',
-              networkTimeoutSeconds: 5,
-              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 7 },
-            },
+            handler: 'NetworkOnly',
+
           },
         ],
       },

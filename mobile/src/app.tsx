@@ -10,8 +10,10 @@ import { LaudoDados, LaudoEnviado, LaudoRevisar, LaudoSituacao } from './screens
 import { Mapa } from './screens/Mapa';
 import { MeusPedidos } from './screens/MeusPedidos';
 import { Relatar } from './screens/Relatar';
+import { Remessa } from './screens/Remessa';
 
 const TITULOS: Record<string, string> = {
+  '/remessa': 'Realizar entrega',
   '/': 'Início',
   '/alerta': 'Alerta',
   '/mapa': 'Mapa de riscos e abrigos',
@@ -96,6 +98,8 @@ function pularParaConteudo(e: Event) {
 
 function Tela({ caminho, rota }: { caminho: string; rota: ReturnType<typeof useRota> }) {
   switch (caminho) {
+    case '/remessa':
+      return <Remessa />;
     case '/':
       return <Inicio />;
     case '/alerta':

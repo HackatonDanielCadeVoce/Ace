@@ -1,6 +1,6 @@
 # Banco de dados — Defesa Civil de Pelotas
 
-Implementação das 63 entidades do [modelo lógico](../docs/modelagem/modelo.md), em PostgreSQL 18 com PostGIS 3.7. As tabelas privadas ficam em `dc`; as projeções públicas ficam em `publico`; o controle de migrações fica em `public.schema_migrations`.
+Implementação das 63 entidades do [modelo lógico](../docs/modelagem/modelo.md), da tabela de credenciais locais e das cinco tabelas de execução de remessas, em PostgreSQL 18 com PostGIS 3.7. As tabelas privadas ficam em `dc`; as projeções públicas ficam em `publico`; o controle de migrações fica em `public.schema_migrations`.
 
 ## Conteúdo
 
@@ -13,6 +13,10 @@ Implementação das 63 entidades do [modelo lógico](../docs/modelagem/modelo.md
 | `migrations/005_catalogos.sql` | Tipos iniciais de ocorrência, vulnerabilidades, perfis e permissões |
 | `migrations/006_consistencia_complementar.sql` | Validação das referências após mudanças e proteção de dados históricos |
 | `migrations/007_periodos_excedentes.sql` | Períodos residenciais sem duplicação e justificativa de excedentes em abrigos |
+| `migrations/008_login_local.sql` | Credenciais locais com hash de senha e bloqueio temporário após falhas |
+| `migrations/009_permissao_cadastros.sql` | Permissão para eventos, fontes e cadastros operacionais |
+| `migrations/010_remessas.sql` | Execução por código, reservas, histórico e fila de WhatsApp |
+| `migrations/011_coordenacao_sem_equipes.sql` | Coordenação de vistorias sem equipes e notificações por papel |
 | `manage.py` | Aplicação transacional de migrações com lock e checksum SHA-256; execução dos testes SQL |
 | `tests/` | Testes de integridade, acesso, concorrência e controle de migrações |
 

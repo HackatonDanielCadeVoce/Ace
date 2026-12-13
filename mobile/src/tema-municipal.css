@@ -80,3 +80,10 @@ input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea {
   .cab__identidade { padding-left: 8px; }
   .cab__marca-sub { font-size: 10px; max-width: 84px; }
 }
+.remessa-mobile .cartao { padding: 20px; }
+.remessa-input { width: 100%; min-width: 0; padding: 14px; border: 1px solid #a2acbf; border-radius: 10px; font: inherit; background: white; color: var(--tinta); }
+.remessa-mobile p, .remessa-mobile li { overflow-wrap: anywhere; }
+.remessa-timeline { list-style: none; padding-left: 12px; border-left: 3px solid #2854bd; }
+.remessa-timeline li { padding: 0 0 18px 12px; }
+.remessa-timeline time { font-size: 14px; color: var(--tinta-suave, #56627a); }
+.remessa-mobile button { white-space: normal; }

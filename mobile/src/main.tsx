@@ -10,6 +10,8 @@ import { iniciarVLibras } from './lib/vlibras';
 
 render(<App />, document.getElementById('app')!);
 iniciarVLibras();
+// Remove o cache de APIs de versões anteriores; acessos privados usam somente a rede.
+if ('caches' in window) void caches.delete('nexo-api');
 
 // Service worker: guarda o app e os dados para funcionar sem internet.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

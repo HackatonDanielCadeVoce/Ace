@@ -160,10 +160,11 @@ export function parseProtocolWorkflowCommand(value: unknown): WorkflowCommand {
         ? value.description.trim()
         : null;
       const responsibleId = parseUuid(value.responsibleId, true);
-      const teamId = parseUuid(value.teamId, true);
+      if (value.teamId) throw new ProtocolWorkflowError("Atribuição de equipes foi descontinuada.", 400);
+      const teamId = null;
       if (!description || (!responsibleId && !teamId)) {
         throw new ProtocolWorkflowError(
-          "Informe uma descrição e uma pessoa responsável ou equipe.",
+          "Informe uma descrição e um operador responsável.",
           400,
         );
       }

@@ -21,6 +21,10 @@ const sections: {
   }[];
 }[] = [
   {
+    label: "Administração",
+    items: [{ id: "registries", label: "Cadastrar", icon: "plus", href: "/cadastros" }],
+  },
+  {
     label: "Visão geral",
     items: [{ id: "dashboard", label: "Painel", icon: "dashboard", href: "/" }],
   },
