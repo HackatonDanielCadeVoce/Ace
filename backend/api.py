@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 
 from prediction_engine import TerritorialOrchestrator
 from prediction_engine.impact.logistics_ai import run_ai_logistics_plan
+from prediction_engine.models.live_forecast import fetch_live_pelotas_forecast
 
 from .db import DEFAULT_DB_PATH, MunicipalDB, utc_now
 from .schemas import (
@@ -121,6 +122,10 @@ def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             "ai_logistics": ai_plan,
         }
 
+    @app.get("/api/forecast/live")
+    def get_live_forecast(refresh: bool = False) -> dict[str, Any]:
+        return fetch_live_pelotas_forecast(force_refresh=refresh)
+
     @app.post("/api/engine/simulate")
     def simulate(req: SimulationRequest) -> dict[str, Any]:
         return orchestrator.run(
@@ -133,6 +138,7 @@ def create_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             n_scenarios=req.n_scenarios,
             shelters=db.list_shelters(),
             blocked_reports=db.list_reports(),
+            live_meteo=req.live_meteo,
         )
 
     # ---------------- ALERTAS & CANAIS WHATSAPP / SMS ----------------

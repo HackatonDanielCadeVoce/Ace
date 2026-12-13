@@ -92,11 +92,33 @@ class TestNexoFastAPIAndWorkflow(unittest.TestCase):
             self.assertLessEqual(f, 1.0)
             self.assertEqual(sec["quality"]["validation_status"], "experimental")
         self.assertIn("RS_PELOTAS_SR_010_SGB", data["mobility_graph"]["isolated_ids"])
-        # Verifica mancha real gerada por binary_propagation sobre o DEM em cache
+        self.assertGreaterEqual(data["mobility_graph"]["node_count"], 150)
+        self.assertGreaterEqual(data["mobility_graph"]["edge_count"], 180)
+        # Verifica mancha real gerada por binary_propagation sobre o DEM em cache + TWI urbano
         cf = data["models"]["connected_flood"]
         self.assertIn("plume", cf)
+        self.assertTrue(cf.get("twi_enabled"))
+        self.assertEqual(cf.get("pluvial_method"), "hybrid_urban_twi_edt_plus_sgb")
         self.assertGreater(cf["flooded_cells_count"], 20)
         self.assertGreater(cf["flooded_area_km2"], 2.0)
+
+        # Verifica Predição IA Campeã (Hurdle + ExtraTrees sqrt + CQR + XAI)
+        ai = data["ai_impact_prediction"]
+        self.assertTrue(ai["available"])
+        self.assertEqual(ai["validation_status"], "experimental")
+        self.assertIsNone(ai["calibrated_probability"])
+        for key in ("desabrigados", "desalojados"):
+            self.assertLessEqual(ai[key]["cqr_p10"], ai[key]["cqr_p50"])
+            self.assertLessEqual(ai[key]["cqr_p50"], ai[key]["cqr_p90"])
+        self.assertGreaterEqual(len(ai["xai_drivers"]), 4)
+        self.assertIn("z_score", ai["physical_lagoon_index"])
+
+        # Verifica endpoint de Previsão Real 72h (funciona online e com fallback offline ERA5)
+        r_fc = self.client.get("/api/forecast/live")
+        self.assertEqual(r_fc.status_code, 200)
+        fc = r_fc.json()
+        self.assertIn("recommended_simulation", fc)
+        self.assertIn("live_meteo_features", fc)
 
     def test_antes_durante_depois_and_offline_sync_end_to_end(self) -> None:
         # 1. ANTES: aprovar alerta inicial e gerar WhatsApp + SMS gratuitos

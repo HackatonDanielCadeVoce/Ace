@@ -263,7 +263,7 @@ function renderContextualKPIs() {
         { label: "População em Risco (SGB 2025)", badge: "Dado real", bCls: "badge-real", val: "46.748", foot: "11 setores • 11.687 domicílios (fator 4×)" },
         { label: `Exposição Monte Carlo (T+${u.horizon_hours}h)`, badge: "Simulado", bCls: "badge-sim", val: `${fmtInt(u.total_exposed_p50)} pess.`, foot: `Banda p10–p90: ${fmtInt(u.total_exposed_p10)} a ${fmtInt(u.total_exposed_p90)} (ERA5)`, accent: true },
         { label: "Mancha Conectada (DEM Real)", badge: "Terrarium", bCls: "badge-reanalysis", val: `${fmtDec(cf.flooded_area_km2, 1)} km²`, foot: `Lâmina máx.: ${fmtDec(cf.max_simulated_depth_m, 2)} m • ${cf.flooded_cells_count || 0} células` },
-        { label: "Isolamento Viário (NetworkX)", badge: "Grafos", bCls: "badge-sim", val: `${g.isolated_communities.length} área(s)`, foot: `${g.blocked_edges.length} via(s) bloqueada(s) • ${g.degraded_edges.length} degradada(s)` },
+        { label: "Isolamento Viário (NetworkX)", badge: "Grafos", bCls: "badge-sim", val: `${g.isolated_communities.length} área(s)`, foot: `${g.node_count || 17} nós · ${g.edge_count || 18} vias • ${g.blocked_edges.length} bloq.` },
       ];
     } else if (state.activePhase === "durante") {
       cards = [
@@ -538,12 +538,17 @@ function renderVisualSimulationOverlays() {
     })
   );
 
-  // Grafo
+  // Grafo viário arterial (~10x malha OSM + SGB + DEM)
   state.layers.graph?.clearLayers();
   for (const e of g.edges || []) {
-    const color = e.status === "blocked" ? "#ef4444" : e.status === "degraded" ? "#f59e0b" : "#10b981";
-    L.polyline(e.coords, { color, weight: e.status === "blocked" ? 4 : 2.5, opacity: 0.85, dashArray: e.status === "open" ? null : "6 5" })
-      .bindTooltip(`<b>${e.name}</b> • ${e.status}`)
+    const isBlocked = e.status === "blocked";
+    const isDeg = e.status === "degraded";
+    const color = isBlocked ? "#ef4444" : isDeg ? "#f59e0b" : "#10b981";
+    const weight = isBlocked ? 3.5 : isDeg ? 2.6 : 1.6;
+    const opacity = isBlocked ? 0.92 : isDeg ? 0.82 : 0.42;
+    const elevTxt = e.min_elev_m != null ? ` • cota mín ${e.min_elev_m}m` : "";
+    L.polyline(e.coords, { color, weight, opacity, dashArray: e.status === "open" ? null : "6 5" })
+      .bindTooltip(`<b>${e.name}</b> • ${e.status} (${e.length_km} km${elevTxt})`)
       .addTo(state.layers.graph);
   }
 
@@ -569,9 +574,15 @@ function renderVisualSimulationOverlays() {
     }).addTo(state.layers.effects);
   }
 
+  // Badges ✕ nos principais bloqueios (espacialmente filtrados para não poluir o mapa 10x)
+  const placedCutPts = [];
   for (const edge of g.edges || []) {
-    if (edge.status !== "blocked") continue;
-    L.marker([(edge.coords[0][0] + edge.coords[1][0]) / 2, (edge.coords[0][1] + edge.coords[1][1]) / 2], {
+    if (edge.status !== "blocked" || !edge.coords || !edge.coords.length) continue;
+    const mid = edge.coords[Math.floor(edge.coords.length / 2)];
+    const tooClose = placedCutPts.some(([la, lo]) => Math.hypot(la - mid[0], lo - mid[1]) < 0.0085);
+    if (tooClose || placedCutPts.length >= 12) continue;
+    placedCutPts.push(mid);
+    L.marker(mid, {
       icon: L.divIcon({ className: "", html: `<div class="cut-badge">✕</div>`, iconSize: [21, 21], iconAnchor: [10, 10] }),
     })
       .bindTooltip(`<b>Via Bloqueada:</b> ${edge.name}`)
@@ -705,12 +716,14 @@ function bindScenarioAndPitchControls() {
   document.getElementById("btn-play-sim").addEventListener("click", togglePlay);
   document.getElementById("btn-cinema-play").addEventListener("click", togglePlay);
 
-  document.querySelectorAll(".preset-btn").forEach((btn) => {
+  document.querySelectorAll(".preset-btn[data-preset]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const key = btn.dataset.preset;
       const p = PITCH_PRESETS[key];
       if (!p) return;
       stopSimAnimation();
+      state.sim.liveMeteo = null;
+      state.sim.liveLabel = null;
       elHazard.value = p.hazard;
       elLevel.value = String(p.level);
       elRain.value = String(p.rain);
@@ -719,6 +732,33 @@ function bindScenarioAndPitchControls() {
       document.querySelectorAll(".preset-btn").forEach((b) => b.classList.toggle("active", b.dataset.preset === key));
       triggerSim(true);
       showToast(`Cenário: ${p.label}`);
+    });
+  });
+
+  document.querySelectorAll(".btn-live-forecast-trigger").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      stopSimAnimation();
+      const origTxt = btn.textContent;
+      btn.textContent = "🛰️ Buscando 72h...";
+      try {
+        const fc = await apiFetch("/api/forecast/live");
+        const rec = fc.recommended_simulation;
+        state.sim.liveMeteo = fc.live_meteo_features || null;
+        state.sim.liveLabel = fc.source_label || "Open-Meteo 72h";
+        elHazard.value = rec.hazard_mode;
+        elLevel.value = String(rec.water_level_rel_m);
+        elRain.value = String(rec.rain_24h_mm);
+        elWind.value = String(rec.wind_sse_kmh);
+        elHorizon.value = "3";
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.toggle("active", b.classList.contains("btn-live-forecast-trigger")));
+        triggerSim(true);
+        const s = fc.summary_72h;
+        showToast(`${fc.live_online ? "🛰️ Previsão Real 72h" : "📂 Fallback ERA5"}: pico ${s.pelotas_rain_24h_peak_mm} mm • vento S/SE ${s.pelotas_wind_sse_peak_kmh} km/h • nível est. +${s.estimated_water_level_rel_m}m`);
+      } catch (err) {
+        showToast(`Erro previsão 72h: ${err.message}`);
+      } finally {
+        btn.textContent = origTxt;
+      }
     });
   });
 
@@ -753,6 +793,7 @@ async function runRemoteSimulation() {
         wind_sse_kmh: state.sim.wind,
         horizon_hours: HORIZONS[state.sim.horizonIdx],
         n_scenarios: 60,
+        live_meteo: state.sim.liveMeteo || null,
       }),
     });
     applySimulationToUI();
@@ -764,13 +805,15 @@ async function runRemoteSimulation() {
 function applySimulationToUI() {
   const g = state.simResult.mobility_graph;
 
-  // Isolamento
+  // Isolamento (deduplica nomes de vias bloqueadas no grafo 10x)
   const isoHtml = g.isolated_communities.length
     ? g.isolated_communities.map((c) => `<span class="iso-chip">⚠ ${c.name}</span>`).join("")
     : `<span class="iso-chip-ok">✓ Todas as áreas conectadas ao Hub</span>`;
+  const uniqBlocked = [...new Set((g.blocked_edges || []).map((e) => e.name))];
+  const blockedPreview = uniqBlocked.slice(0, 8).join(" • ") + (uniqBlocked.length > 8 ? ` (+${uniqBlocked.length - 8} vias)` : "");
   document.getElementById("isolation-body").innerHTML = `
     <div class="iso-chip-row">${isoHtml}</div>
-    <div style="font-size:11px;color:#93a7c4"><strong>Vias bloqueadas (${g.blocked_edges.length}):</strong> ${g.blocked_edges.map((e) => e.name).join(" • ") || "Nenhuma"}</div>
+    <div style="font-size:11px;color:#93a7c4"><strong>Malha (${g.node_count || 17} nós · ${g.edge_count || 18} arestas) — Trechos bloqueados (${g.blocked_edges.length}):</strong> ${blockedPreview || "Nenhum"}</div>
   `;
 
   // Sugestão de alerta (ponte ANTES -> DURANTE)
@@ -796,6 +839,7 @@ function applySimulationToUI() {
 
   state.layers.sectors?.eachLayer((l) => l.setStyle(getSectorStyle(l.feature.properties.id)));
   renderVisualSimulationOverlays();
+  renderAIImpactPanel();
   updateMapLegend();
   renderHotspotList();
   renderSectorInspector(state.selectedSectorId);
@@ -803,6 +847,64 @@ function applySimulationToUI() {
   renderEquipeViews();
   renderPopulacaoViews();
   updateTrajectoryChart();
+}
+
+function renderAIImpactPanel() {
+  const box = document.getElementById("ai-impact-body");
+  if (!box || !state.simResult) return;
+  const ai = state.simResult.ai_impact_prediction;
+  const badge = document.getElementById("ai-impact-source-badge");
+  if (badge) {
+    badge.textContent = state.sim.liveLabel ? `🛰️ ${state.sim.liveLabel}` : "Cenário Simulado";
+  }
+  if (!ai || !ai.available) {
+    box.innerHTML = `<div class="ai-impact-meta">Modelo IA aguardando dados históricos locais.</div>`;
+    return;
+  }
+  const d1 = ai.desabrigados;
+  const d2 = ai.desalojados;
+  const phys = ai.physical_lagoon_index;
+  const bandColor = phys.band === "critico" ? "badge-critical" : phys.band === "alto" ? "badge-high" : phys.band === "moderado" ? "badge-sim" : "badge-real";
+  const xaiHtml = (ai.xai_drivers || [])
+    .map(
+      (dr) => `
+      <div class="xai-bar-row">
+        <div class="xai-bar-label"><span>${dr.driver}</span><span class="mono">${dr.share_pct}%</span></div>
+        <div class="xai-bar-track"><div class="xai-bar-fill" style="width:${Math.min(100, Math.max(4, dr.share_pct))}%"></div></div>
+      </div>`
+    )
+    .join("");
+
+  box.innerHTML = `
+    <div class="ai-impact-card">
+      <div class="ai-impact-card-head">
+        <span>🏠 Desabrigados (Abrigo Público)</span>
+        <span class="badge badge-high">P(&gt;0): ${Math.round((d1.occurrence_score || 0) * 100)}%</span>
+      </div>
+      <div class="ai-impact-big mono">~${fmtInt(d1.point_estimate)} <span style="font-size:12px;font-weight:500;color:#94a3b8">pessoas</span></div>
+      <div class="ai-impact-band mono">Faixa Conformal CQR (p10–p90): ${fmtInt(d1.cqr_p10)} a ${fmtInt(d1.cqr_p90)}</div>
+      <div class="ai-impact-meta"><strong>Modelo:</strong> ${d1.model} • Cobertura CQR: ${Math.round(d1.benchmark_cqr_coverage * 100)}% • RMSLE Pelotas: ${d1.benchmark_pelotas_rmsle}</div>
+    </div>
+
+    <div class="ai-impact-card">
+      <div class="ai-impact-card-head">
+        <span>🚶 Desalojados (Fora de Casa)</span>
+        <span class="badge badge-real">-72,9% MAE Pelotas</span>
+      </div>
+      <div class="ai-impact-big mono">~${fmtInt(d2.point_estimate)} <span style="font-size:12px;font-weight:500;color:#94a3b8">pessoas</span></div>
+      <div class="ai-impact-band mono">Faixa Conformal CQR (p10–p90): ${fmtInt(d2.cqr_p10)} a ${fmtInt(d2.cqr_p90)}</div>
+      <div class="ai-impact-meta"><strong>Modelo:</strong> ${d2.model} • Cobertura CQR: ${Math.round(d2.benchmark_cqr_coverage * 100)}% • Mantido separado de Desabrigados</div>
+    </div>
+
+    <div class="ai-impact-card">
+      <div class="ai-impact-card-head">
+        <span>📊 Índice Físico Lagunar &amp; XAI</span>
+        <span class="badge ${bandColor}">Z=${phys.z_score >= 0 ? "+" : ""}${phys.z_score} (${phys.band})</span>
+      </div>
+      <div class="ai-impact-meta">Validado HidroSens Mai/24: <strong>ρ=${phys.validated_may2024_laranjal_spearman}</strong> (Laranjal) · <strong>ρ=${phys.validated_may2024_saogoncalo_spearman}</strong> (S. Gonçalo)</div>
+      ${xaiHtml}
+    </div>
+  `;
 }
 
 function renderHotspotList() {
@@ -1476,10 +1578,12 @@ function renderEquipeViews() {
     .join("");
 
   const g = state.simResult.mobility_graph;
+  const uniqEqBlocked = [...new Set((g.blocked_edges || []).map((e) => e.name))];
   document.getElementById("equipe-routes-box").innerHTML = `
     <div class="iso-chip-row">${
-      g.blocked_edges.length
-        ? g.blocked_edges.map((e) => `<span class="iso-chip">✕ ${e.name}</span>`).join("")
+      uniqEqBlocked.length
+        ? uniqEqBlocked.slice(0, 10).map((nm) => `<span class="iso-chip">✕ ${nm}</span>`).join("") +
+          (uniqEqBlocked.length > 10 ? `<span class="iso-chip">+${uniqEqBlocked.length - 10} vias (${g.blocked_edges.length} trechos)</span>` : "")
         : `<span class="iso-chip-ok">✓ Todas as vias principais liberadas</span>`
     }</div>
   `;

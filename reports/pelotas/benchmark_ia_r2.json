@@ -1,0 +1,686 @@
+{
+  "ml_round2": {
+    "metrics": [
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R0_atual_rf_linear",
+        "n": 80,
+        "mae_people": 15.04,
+        "bias_people": -7.21,
+        "rmsle": 1.72,
+        "wf_cv_mae": 7.46
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R0_atual_rf_linear",
+        "n": 4,
+        "mae_people": 190.1,
+        "bias_people": -187.83,
+        "rmsle": 1.926,
+        "wf_cv_mae": 7.46
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_tweedie_p135",
+        "n": 80,
+        "mae_people": 16.36,
+        "bias_people": -3.56,
+        "rmsle": 1.74,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_tweedie_p135",
+        "n": 4,
+        "mae_people": 204.76,
+        "bias_people": -201.72,
+        "rmsle": 1.795,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_tweedie_p155",
+        "n": 80,
+        "mae_people": 15.63,
+        "bias_people": -5.16,
+        "rmsle": 1.709,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_tweedie_p155",
+        "n": 4,
+        "mae_people": 201.94,
+        "bias_people": -197.96,
+        "rmsle": 1.794,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_et_compact_log1p",
+        "n": 80,
+        "mae_people": 13.47,
+        "bias_people": -12.84,
+        "rmsle": 1.515,
+        "wf_cv_mae": 3.84
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_et_compact_log1p",
+        "n": 4,
+        "mae_people": 229.59,
+        "bias_people": -229.5,
+        "rmsle": 2.969,
+        "wf_cv_mae": 3.84
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_et_compact_log1p_duan",
+        "n": 80,
+        "mae_people": 13.52,
+        "bias_people": -12.15,
+        "rmsle": 1.436,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_et_compact_log1p_duan",
+        "n": 4,
+        "mae_people": 223.52,
+        "bias_people": -223.33,
+        "rmsle": 2.443,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_et_compact_sqrt",
+        "n": 80,
+        "mae_people": 13.4,
+        "bias_people": -11.74,
+        "rmsle": 1.402,
+        "wf_cv_mae": 3.97
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_et_compact_sqrt",
+        "n": 4,
+        "mae_people": 224.51,
+        "bias_people": -224.47,
+        "rmsle": 2.696,
+        "wf_cv_mae": 3.97
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_et_log1p",
+        "n": 80,
+        "mae_people": 14.68,
+        "bias_people": -8.35,
+        "rmsle": 1.606,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_et_log1p",
+        "n": 4,
+        "mae_people": 204.19,
+        "bias_people": -200.43,
+        "rmsle": 1.789,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_et_log1p_duan",
+        "n": 80,
+        "mae_people": 15.11,
+        "bias_people": -6.88,
+        "rmsle": 1.68,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_et_log1p_duan",
+        "n": 4,
+        "mae_people": 195.33,
+        "bias_people": -190.48,
+        "rmsle": 1.717,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_hgb_l2_duan",
+        "n": 80,
+        "mae_people": 14.64,
+        "bias_people": -8.4,
+        "rmsle": 1.609,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_hgb_l2_duan",
+        "n": 4,
+        "mae_people": 200.38,
+        "bias_people": -196.69,
+        "rmsle": 1.718,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_gamma_glm",
+        "n": 80,
+        "mae_people": 15.58,
+        "bias_people": -5.17,
+        "rmsle": 1.723,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_gamma_glm",
+        "n": 4,
+        "mae_people": 178.73,
+        "bias_people": -173.45,
+        "rmsle": 1.592,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_ensemble_log1p",
+        "n": 80,
+        "mae_people": 14.54,
+        "bias_people": -8.78,
+        "rmsle": 1.58,
+        "wf_cv_mae": 7.12
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_ensemble_log1p",
+        "n": 4,
+        "mae_people": 207.46,
+        "bias_people": -204.3,
+        "rmsle": 1.818,
+        "wf_cv_mae": 7.12
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_ensemble_duan",
+        "n": 80,
+        "mae_people": 14.82,
+        "bias_people": -7.63,
+        "rmsle": 1.64,
+        "wf_cv_mae": 8.03
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_ensemble_duan",
+        "n": 4,
+        "mae_people": 200.69,
+        "bias_people": -196.75,
+        "rmsle": 1.737,
+        "wf_cv_mae": 8.03
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_cqr_p50",
+        "n": 80,
+        "mae_people": 13.61,
+        "bias_people": -12.79,
+        "rmsle": 1.583,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_cqr_p50",
+        "n": 4,
+        "mae_people": 231.74,
+        "bias_people": -230.04,
+        "rmsle": 3.116,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R0_atual_rf_linear",
+        "n": 80,
+        "mae_people": 138.62,
+        "bias_people": -44.78,
+        "rmsle": 3.002,
+        "wf_cv_mae": 66.85
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R0_atual_rf_linear",
+        "n": 4,
+        "mae_people": 563.17,
+        "bias_people": 563.17,
+        "rmsle": 4.416,
+        "wf_cv_mae": 66.85
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_tweedie_p135",
+        "n": 80,
+        "mae_people": 136.16,
+        "bias_people": -47.71,
+        "rmsle": 2.873,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_tweedie_p135",
+        "n": 4,
+        "mae_people": 215.87,
+        "bias_people": -73.51,
+        "rmsle": 3.419,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_tweedie_p155",
+        "n": 80,
+        "mae_people": 136.35,
+        "bias_people": -46.28,
+        "rmsle": 2.906,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_tweedie_p155",
+        "n": 4,
+        "mae_people": 248.18,
+        "bias_people": -31.38,
+        "rmsle": 3.769,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_et_compact_log1p",
+        "n": 80,
+        "mae_people": 105.83,
+        "bias_people": -102.8,
+        "rmsle": 2.157,
+        "wf_cv_mae": 29.93
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_et_compact_log1p",
+        "n": 4,
+        "mae_people": 173.27,
+        "bias_people": -161.93,
+        "rmsle": 2.118,
+        "wf_cv_mae": 29.93
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_et_compact_log1p_duan",
+        "n": 80,
+        "mae_people": 106.29,
+        "bias_people": -99.37,
+        "rmsle": 2.104,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_et_compact_log1p_duan",
+        "n": 4,
+        "mae_people": 163.4,
+        "bias_people": -138.44,
+        "rmsle": 2.276,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_et_compact_sqrt",
+        "n": 80,
+        "mae_people": 108.89,
+        "bias_people": -89.8,
+        "rmsle": 2.263,
+        "wf_cv_mae": 42.48
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_et_compact_sqrt",
+        "n": 4,
+        "mae_people": 152.64,
+        "bias_people": -21.98,
+        "rmsle": 2.967,
+        "wf_cv_mae": 42.48
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_et_log1p",
+        "n": 80,
+        "mae_people": 111.1,
+        "bias_people": -85.52,
+        "rmsle": 2.452,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_et_log1p",
+        "n": 4,
+        "mae_people": 189.47,
+        "bias_people": -78.78,
+        "rmsle": 3.325,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_et_log1p_duan",
+        "n": 80,
+        "mae_people": 120.61,
+        "bias_people": -65.38,
+        "rmsle": 2.837,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_et_log1p_duan",
+        "n": 4,
+        "mae_people": 200.43,
+        "bias_people": 23.93,
+        "rmsle": 3.82,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_hgb_l2_duan",
+        "n": 80,
+        "mae_people": 133.36,
+        "bias_people": -51.21,
+        "rmsle": 2.846,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_hgb_l2_duan",
+        "n": 4,
+        "mae_people": 339.56,
+        "bias_people": 65.61,
+        "rmsle": 4.126,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_gamma_glm",
+        "n": 80,
+        "mae_people": 136.41,
+        "bias_people": -37.99,
+        "rmsle": 3.032,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_gamma_glm",
+        "n": 4,
+        "mae_people": 277.52,
+        "bias_people": 237.82,
+        "rmsle": 4.526,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_ensemble_log1p",
+        "n": 80,
+        "mae_people": 111.51,
+        "bias_people": -83.89,
+        "rmsle": 2.453,
+        "wf_cv_mae": 41.96
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_ensemble_log1p",
+        "n": 4,
+        "mae_people": 210.45,
+        "bias_people": -81.65,
+        "rmsle": 3.416,
+        "wf_cv_mae": 41.96
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_ensemble_duan",
+        "n": 80,
+        "mae_people": 122.7,
+        "bias_people": -62.12,
+        "rmsle": 2.831,
+        "wf_cv_mae": 47.64
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_ensemble_duan",
+        "n": 4,
+        "mae_people": 242.4,
+        "bias_people": 18.2,
+        "rmsle": 3.883,
+        "wf_cv_mae": 47.64
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "R2_hurdle_cqr_p50",
+        "n": 80,
+        "mae_people": 105.97,
+        "bias_people": -101.96,
+        "rmsle": 2.095,
+        "wf_cv_mae": null
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "R2_hurdle_cqr_p50",
+        "n": 4,
+        "mae_people": 185.93,
+        "bias_people": -159.63,
+        "rmsle": 2.667,
+        "wf_cv_mae": null
+      }
+    ],
+    "hurdle_cqr": [
+      {
+        "target": "DH_DESABRIGADOS",
+        "target_coverage": 0.8,
+        "hurdle_cqr_coverage_all": 0.762,
+        "hurdle_cqr_coverage_pelotas": 0.25,
+        "pinball_p50": 12.0,
+        "pinball_p90": 19.9,
+        "median_width_people": 2.0,
+        "duan_smearing_et": 2.174,
+        "duan_smearing_pos_et": 1.29
+      },
+      {
+        "target": "DH_DESALOJADOS",
+        "target_coverage": 0.8,
+        "hurdle_cqr_coverage_all": 0.786,
+        "hurdle_cqr_coverage_pelotas": 0.75,
+        "pinball_p50": 54.9,
+        "pinball_p90": 88.9,
+        "median_width_people": 16.6,
+        "duan_smearing_et": 2.2,
+        "duan_smearing_pos_et": 2.0
+      }
+    ],
+    "pelotas_events": {
+      "DH_DESABRIGADOS": [
+        {
+          "date": "2023-09-23",
+          "cobrade": "13214",
+          "actual": 155,
+          "atual_rf": 50.7,
+          "hurdle_ens_duan": 56.9,
+          "et_sqrt": 11.9,
+          "cqr_p10": 0.0,
+          "cqr_p50": 5.8,
+          "cqr_p90": 30.2
+        },
+        {
+          "date": "2024-05-14",
+          "cobrade": "13214",
+          "actual": 740,
+          "atual_rf": 130.6,
+          "hurdle_ens_duan": 69.7,
+          "et_sqrt": 28.9,
+          "cqr_p10": 0.0,
+          "cqr_p50": 7.1,
+          "cqr_p90": 40.5
+        },
+        {
+          "date": "2024-09-23",
+          "cobrade": "13214",
+          "actual": 44,
+          "atual_rf": 1.8,
+          "hurdle_ens_duan": 17.5,
+          "et_sqrt": 0.3,
+          "cqr_p10": 0.0,
+          "cqr_p50": 2.6,
+          "cqr_p90": 17.4
+        },
+        {
+          "date": "2025-12-09",
+          "cobrade": "13214",
+          "actual": 0,
+          "atual_rf": 4.6,
+          "hurdle_ens_duan": 7.9,
+          "et_sqrt": 0.1,
+          "cqr_p10": 0.0,
+          "cqr_p50": 3.4,
+          "cqr_p90": 20.3
+        }
+      ],
+      "DH_DESALOJADOS": [
+        {
+          "date": "2023-09-23",
+          "cobrade": "13214",
+          "actual": 0,
+          "atual_rf": 1171.4,
+          "hurdle_ens_duan": 396.5,
+          "et_sqrt": 250.9,
+          "cqr_p10": 0.0,
+          "cqr_p50": 30.8,
+          "cqr_p90": 304.2
+        },
+        {
+          "date": "2024-05-14",
+          "cobrade": "13214",
+          "actual": 720,
+          "atual_rf": 1618.5,
+          "hurdle_ens_duan": 271.6,
+          "et_sqrt": 370.8,
+          "cqr_p10": 0.0,
+          "cqr_p50": 28.9,
+          "cqr_p90": 245.9
+        },
+        {
+          "date": "2024-09-23",
+          "cobrade": "13214",
+          "actual": 0,
+          "atual_rf": 90.0,
+          "hurdle_ens_duan": 89.8,
+          "et_sqrt": 6.4,
+          "cqr_p10": 0.0,
+          "cqr_p50": 8.9,
+          "cqr_p90": 128.7
+        },
+        {
+          "date": "2025-12-09",
+          "cobrade": "13214",
+          "actual": 6,
+          "atual_rf": 98.7,
+          "hurdle_ens_duan": 41.0,
+          "et_sqrt": 10.0,
+          "cqr_p10": 0.0,
+          "cqr_p50": 18.9,
+          "cqr_p90": 178.3
+        }
+      ]
+    }
+  },
+  "urban_twi_round2": {
+    "atual_6_circulos_fixos": {
+      "tp": 22,
+      "pred_cells": 257,
+      "precision": 0.086,
+      "recall": 0.278,
+      "f1": 0.131,
+      "iou": 0.07
+    },
+    "novo_geomorfologico_urbano_zero_manual": {
+      "tp": 22,
+      "pred_cells": 161,
+      "precision": 0.137,
+      "recall": 0.278,
+      "f1": 0.183,
+      "iou": 0.101
+    },
+    "novo_hibrido_geomorfologico_mais_sgb": {
+      "tp": 33,
+      "pred_cells": 235,
+      "precision": 0.14,
+      "recall": 0.418,
+      "f1": 0.21,
+      "iou": 0.117
+    }
+  },
+  "hidrosens_physical_r2": {
+    "Canal_Sao_Goncalo": {
+      "days": 24,
+      "rain_7d_local_pearson": 0.32,
+      "api_085_pearson": 0.612,
+      "idx_fisico_api_bacia_vento_pearson": 0.491,
+      "idx_fisico_api_bacia_vento_spearman": 0.688
+    },
+    "Laranjal": {
+      "days": 20,
+      "rain_7d_local_pearson": 0.715,
+      "api_085_pearson": 0.727,
+      "idx_fisico_api_bacia_vento_pearson": 0.796,
+      "idx_fisico_api_bacia_vento_spearman": 0.807
+    }
+  }
+}

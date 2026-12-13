@@ -1,0 +1,1181 @@
+{
+  "ml_benchmark": {
+    "metrics": [
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "0_baseline_taxa_media",
+        "n": 80,
+        "mae_people": 16.29,
+        "bias_people": -5.73,
+        "rmsle": 1.608,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "0_baseline_taxa_media",
+        "n": 4,
+        "mae_people": 217.48,
+        "bias_people": -200.21,
+        "rmsle": 2.461,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "1_atual_rf_linear",
+        "n": 80,
+        "mae_people": 15.04,
+        "bias_people": -7.21,
+        "rmsle": 1.72,
+        "walkforward_cv_mae": 7.4
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "1_atual_rf_linear",
+        "n": 4,
+        "mae_people": 190.1,
+        "bias_people": -187.83,
+        "rmsle": 1.926,
+        "walkforward_cv_mae": 7.4
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "2_rf_rich_linear",
+        "n": 80,
+        "mae_people": 14.88,
+        "bias_people": -5.86,
+        "rmsle": 1.721,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "2_rf_rich_linear",
+        "n": 4,
+        "mae_people": 179.61,
+        "bias_people": -172.43,
+        "rmsle": 1.695,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "3_rf_rich_log1p",
+        "n": 80,
+        "mae_people": 13.61,
+        "bias_people": -12.78,
+        "rmsle": 1.585,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "3_rf_rich_log1p",
+        "n": 4,
+        "mae_people": 228.04,
+        "bias_people": -227.77,
+        "rmsle": 2.829,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "4_hgb_l1_log1p",
+        "n": 80,
+        "mae_people": 13.43,
+        "bias_people": -13.43,
+        "rmsle": 1.773,
+        "walkforward_cv_mae": 3.72
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "4_hgb_l1_log1p",
+        "n": 4,
+        "mae_people": 234.75,
+        "bias_people": -234.75,
+        "rmsle": 4.573,
+        "walkforward_cv_mae": 3.72
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "5_extratrees_log1p",
+        "n": 80,
+        "mae_people": 13.36,
+        "bias_people": -12.76,
+        "rmsle": 1.512,
+        "walkforward_cv_mae": 3.75
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "5_extratrees_log1p",
+        "n": 4,
+        "mae_people": 230.91,
+        "bias_people": -230.81,
+        "rmsle": 3.15,
+        "walkforward_cv_mae": 3.75
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "6_ridge_log1p",
+        "n": 80,
+        "mae_people": 13.53,
+        "bias_people": -12.88,
+        "rmsle": 1.562,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "6_ridge_log1p",
+        "n": 4,
+        "mae_people": 234.43,
+        "bias_people": -234.43,
+        "rmsle": 4.284,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "7_hurdle_hgb_log1p",
+        "n": 80,
+        "mae_people": 14.62,
+        "bias_people": -8.2,
+        "rmsle": 1.538,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "7_hurdle_hgb_log1p",
+        "n": 4,
+        "mae_people": 174.91,
+        "bias_people": -174.65,
+        "rmsle": 1.636,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "8_ensemble_log1p",
+        "n": 80,
+        "mae_people": 13.43,
+        "bias_people": -13.22,
+        "rmsle": 1.632,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "8_ensemble_log1p",
+        "n": 4,
+        "mae_people": 233.8,
+        "bias_people": -233.77,
+        "rmsle": 3.877,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "9_hgb_quantile_cqr_p50",
+        "n": 80,
+        "mae_people": 13.43,
+        "bias_people": -13.43,
+        "rmsle": 1.773,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "scope": "Pelotas",
+        "model": "9_hgb_quantile_cqr_p50",
+        "n": 4,
+        "mae_people": 234.75,
+        "bias_people": -234.75,
+        "rmsle": 4.573,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "0_baseline_taxa_media",
+        "n": 80,
+        "mae_people": 134.4,
+        "bias_people": -36.91,
+        "rmsle": 2.951,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "0_baseline_taxa_media",
+        "n": 4,
+        "mae_people": 415.23,
+        "bias_people": 291.97,
+        "rmsle": 4.845,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "1_atual_rf_linear",
+        "n": 80,
+        "mae_people": 138.62,
+        "bias_people": -44.78,
+        "rmsle": 3.002,
+        "walkforward_cv_mae": 66.9
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "1_atual_rf_linear",
+        "n": 4,
+        "mae_people": 563.17,
+        "bias_people": 563.17,
+        "rmsle": 4.416,
+        "walkforward_cv_mae": 66.9
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "2_rf_rich_linear",
+        "n": 80,
+        "mae_people": 160.53,
+        "bias_people": -8.19,
+        "rmsle": 3.296,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "2_rf_rich_linear",
+        "n": 4,
+        "mae_people": 1071.51,
+        "bias_people": 1071.51,
+        "rmsle": 5.274,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "3_rf_rich_log1p",
+        "n": 80,
+        "mae_people": 106.1,
+        "bias_people": -100.9,
+        "rmsle": 2.083,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "3_rf_rich_log1p",
+        "n": 4,
+        "mae_people": 168.31,
+        "bias_people": -143.26,
+        "rmsle": 2.423,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "4_hgb_l1_log1p",
+        "n": 80,
+        "mae_people": 105.65,
+        "bias_people": -105.65,
+        "rmsle": 2.664,
+        "walkforward_cv_mae": 30.18
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "4_hgb_l1_log1p",
+        "n": 4,
+        "mae_people": 181.5,
+        "bias_people": -181.5,
+        "rmsle": 3.431,
+        "walkforward_cv_mae": 30.18
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "5_extratrees_log1p",
+        "n": 80,
+        "mae_people": 105.65,
+        "bias_people": -102.4,
+        "rmsle": 2.104,
+        "walkforward_cv_mae": 34.56
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "5_extratrees_log1p",
+        "n": 4,
+        "mae_people": 170.54,
+        "bias_people": -162.81,
+        "rmsle": 1.961,
+        "walkforward_cv_mae": 34.56
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "6_ridge_log1p",
+        "n": 80,
+        "mae_people": 107.38,
+        "bias_people": -97.87,
+        "rmsle": 2.092,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "6_ridge_log1p",
+        "n": 4,
+        "mae_people": 181.5,
+        "bias_people": -181.5,
+        "rmsle": 3.431,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "7_hurdle_hgb_log1p",
+        "n": 80,
+        "mae_people": 118.82,
+        "bias_people": -77.32,
+        "rmsle": 2.485,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "7_hurdle_hgb_log1p",
+        "n": 4,
+        "mae_people": 184.38,
+        "bias_people": 19.03,
+        "rmsle": 3.628,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "8_ensemble_log1p",
+        "n": 80,
+        "mae_people": 105.62,
+        "bias_people": -104.87,
+        "rmsle": 2.309,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "8_ensemble_log1p",
+        "n": 4,
+        "mae_people": 180.63,
+        "bias_people": -179.01,
+        "rmsle": 2.515,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "9_hgb_quantile_cqr_p50",
+        "n": 80,
+        "mae_people": 105.65,
+        "bias_people": -105.65,
+        "rmsle": 2.664,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "scope": "Pelotas",
+        "model": "9_hgb_quantile_cqr_p50",
+        "n": 4,
+        "mae_people": 181.5,
+        "bias_people": -181.5,
+        "rmsle": 3.431,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "0_baseline_taxa_media",
+        "n": 80,
+        "mae_people": 11797.93,
+        "bias_people": -6966.33,
+        "rmsle": 3.912,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "Pelotas",
+        "model": "0_baseline_taxa_media",
+        "n": 4,
+        "mae_people": 162319.23,
+        "bias_people": -134789.71,
+        "rmsle": 5.611,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "1_atual_rf_linear",
+        "n": 80,
+        "mae_people": 11581.76,
+        "bias_people": -8501.52,
+        "rmsle": 3.851,
+        "walkforward_cv_mae": 3467.65
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "Pelotas",
+        "model": "1_atual_rf_linear",
+        "n": 4,
+        "mae_people": 168000.67,
+        "bias_people": -149167.42,
+        "rmsle": 5.483,
+        "walkforward_cv_mae": 3467.65
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "2_rf_rich_linear",
+        "n": 80,
+        "mae_people": 11708.05,
+        "bias_people": -8055.36,
+        "rmsle": 3.916,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "Pelotas",
+        "model": "2_rf_rich_linear",
+        "n": 4,
+        "mae_people": 155285.0,
+        "bias_people": -147138.09,
+        "rmsle": 5.094,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "3_rf_rich_log1p",
+        "n": 80,
+        "mae_people": 12220.42,
+        "bias_people": -12116.99,
+        "rmsle": 4.652,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "Pelotas",
+        "model": "3_rf_rich_log1p",
+        "n": 4,
+        "mae_people": 189519.0,
+        "bias_people": -189475.98,
+        "rmsle": 5.861,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "4_hgb_l1_log1p",
+        "n": 80,
+        "mae_people": 12230.22,
+        "bias_people": -11867.85,
+        "rmsle": 4.816,
+        "walkforward_cv_mae": 2876.82
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "Pelotas",
+        "model": "4_hgb_l1_log1p",
+        "n": 4,
+        "mae_people": 189456.76,
+        "bias_people": -189453.79,
+        "rmsle": 5.406,
+        "walkforward_cv_mae": 2876.82
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "5_extratrees_log1p",
+        "n": 80,
+        "mae_people": 12296.24,
+        "bias_people": -11987.05,
+        "rmsle": 4.756,
+        "walkforward_cv_mae": 2708.87
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "Pelotas",
+        "model": "5_extratrees_log1p",
+        "n": 4,
+        "mae_people": 189679.61,
+        "bias_people": -189672.81,
+        "rmsle": 6.162,
+        "walkforward_cv_mae": 2708.87
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "6_ridge_log1p",
+        "n": 80,
+        "mae_people": 12167.66,
+        "bias_people": -12133.62,
+        "rmsle": 5.047,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "Pelotas",
+        "model": "6_ridge_log1p",
+        "n": 4,
+        "mae_people": 189848.75,
+        "bias_people": -189848.75,
+        "rmsle": 10.677,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "7_hurdle_hgb_log1p",
+        "n": 80,
+        "mae_people": 12117.0,
+        "bias_people": -10763.5,
+        "rmsle": 3.864,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "Pelotas",
+        "model": "7_hurdle_hgb_log1p",
+        "n": 4,
+        "mae_people": 175030.18,
+        "bias_people": -173931.64,
+        "rmsle": 4.792,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "8_ensemble_log1p",
+        "n": 80,
+        "mae_people": 12231.9,
+        "bias_people": -12065.6,
+        "rmsle": 4.759,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "Pelotas",
+        "model": "8_ensemble_log1p",
+        "n": 4,
+        "mae_people": 189747.57,
+        "bias_people": -189744.57,
+        "rmsle": 6.505,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "9_hgb_quantile_cqr_p50",
+        "n": 80,
+        "mae_people": 12215.04,
+        "bias_people": -11911.72,
+        "rmsle": 4.802,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "scope": "Pelotas",
+        "model": "9_hgb_quantile_cqr_p50",
+        "n": 4,
+        "mae_people": 189772.37,
+        "bias_people": -189762.85,
+        "rmsle": 7.542,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "0_baseline_taxa_media",
+        "n": 33,
+        "mae_people": 16085.74,
+        "bias_people": -12885.72,
+        "rmsle": 1.739,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "Pelotas",
+        "model": "0_baseline_taxa_media",
+        "n": 1,
+        "mae_people": 263198.0,
+        "bias_people": -263198.0,
+        "rmsle": 1.624,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "1_atual_rf_linear",
+        "n": 33,
+        "mae_people": 15823.6,
+        "bias_people": -13380.64,
+        "rmsle": 1.707,
+        "walkforward_cv_mae": 7472.09
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "Pelotas",
+        "model": "1_atual_rf_linear",
+        "n": 1,
+        "mae_people": 268922.86,
+        "bias_people": -268922.86,
+        "rmsle": 1.717,
+        "walkforward_cv_mae": 7472.09
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "2_rf_rich_linear",
+        "n": 33,
+        "mae_people": 15202.4,
+        "bias_people": -12762.12,
+        "rmsle": 1.787,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "Pelotas",
+        "model": "2_rf_rich_linear",
+        "n": 1,
+        "mae_people": 261245.41,
+        "bias_people": -261245.41,
+        "rmsle": 1.595,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "3_rf_rich_log1p",
+        "n": 33,
+        "mae_people": 17707.46,
+        "bias_people": -17335.12,
+        "rmsle": 2.49,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "Pelotas",
+        "model": "3_rf_rich_log1p",
+        "n": 1,
+        "mae_people": 309526.21,
+        "bias_people": -309526.21,
+        "rmsle": 2.888,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "4_hgb_l1_log1p",
+        "n": 33,
+        "mae_people": 17567.31,
+        "bias_people": -17360.15,
+        "rmsle": 2.429,
+        "walkforward_cv_mae": 6148.12
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "Pelotas",
+        "model": "4_hgb_l1_log1p",
+        "n": 1,
+        "mae_people": 311730.23,
+        "bias_people": -311730.23,
+        "rmsle": 3.017,
+        "walkforward_cv_mae": 6148.12
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "5_extratrees_log1p",
+        "n": 33,
+        "mae_people": 17498.16,
+        "bias_people": -17197.44,
+        "rmsle": 2.433,
+        "walkforward_cv_mae": 6293.77
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "Pelotas",
+        "model": "5_extratrees_log1p",
+        "n": 1,
+        "mae_people": 306458.65,
+        "bias_people": -306458.65,
+        "rmsle": 2.733,
+        "walkforward_cv_mae": 6293.77
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "6_ridge_log1p",
+        "n": 33,
+        "mae_people": 17664.61,
+        "bias_people": -17410.26,
+        "rmsle": 2.579,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "Pelotas",
+        "model": "6_ridge_log1p",
+        "n": 1,
+        "mae_people": 327314.63,
+        "bias_people": -327314.63,
+        "rmsle": 6.559,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "7_hurdle_hgb_log1p",
+        "n": 33,
+        "mae_people": 17567.31,
+        "bias_people": -17360.15,
+        "rmsle": 2.429,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "Pelotas",
+        "model": "7_hurdle_hgb_log1p",
+        "n": 1,
+        "mae_people": 311730.23,
+        "bias_people": -311730.23,
+        "rmsle": 3.017,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "8_ensemble_log1p",
+        "n": 33,
+        "mae_people": 17609.69,
+        "bias_people": -17371.94,
+        "rmsle": 2.439,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "Pelotas",
+        "model": "8_ensemble_log1p",
+        "n": 1,
+        "mae_people": 319044.12,
+        "bias_people": -319044.12,
+        "rmsle": 3.625,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "regiao_exceto_Pelotas",
+        "model": "9_hgb_quantile_cqr_p50",
+        "n": 33,
+        "mae_people": 17505.89,
+        "bias_people": -17275.36,
+        "rmsle": 2.629,
+        "walkforward_cv_mae": null
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "scope": "Pelotas",
+        "model": "9_hgb_quantile_cqr_p50",
+        "n": 1,
+        "mae_people": 319012.52,
+        "bias_people": -319012.52,
+        "rmsle": 3.621,
+        "walkforward_cv_mae": null
+      }
+    ],
+    "cqr_conformal": [
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESABRIGADOS",
+        "n_test": 84,
+        "target_coverage": 0.8,
+        "raw_quantile_coverage": 0.738,
+        "cqr_conformal_coverage": 0.738,
+        "pelotas_cqr_coverage": 0.25,
+        "pinball_p50_people": 12.0,
+        "pinball_p90_people": 13.2,
+        "median_interval_width_people": 0.7
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_DESALOJADOS",
+        "n_test": 84,
+        "target_coverage": 0.8,
+        "raw_quantile_coverage": 0.798,
+        "cqr_conformal_coverage": 0.798,
+        "pelotas_cqr_coverage": 0.75,
+        "pinball_p50_people": 54.6,
+        "pinball_p90_people": 84.6,
+        "median_interval_width_people": 28.3
+      },
+      {
+        "group": "chuva_inundacao",
+        "target": "DH_OUTROS AFETADOS",
+        "n_test": 84,
+        "target_coverage": 0.8,
+        "raw_quantile_coverage": 0.488,
+        "cqr_conformal_coverage": 0.679,
+        "pelotas_cqr_coverage": 0.5,
+        "pinball_p50_people": 10335.1,
+        "pinball_p90_people": 11168.2,
+        "median_interval_width_people": 7782.1
+      },
+      {
+        "group": "seca",
+        "target": "DH_AFETADOS_SECA_ESTIAGEM",
+        "n_test": 34,
+        "target_coverage": 0.8,
+        "raw_quantile_coverage": 0.088,
+        "cqr_conformal_coverage": 0.618,
+        "pelotas_cqr_coverage": 1.0,
+        "pinball_p50_people": 13186.9,
+        "pinball_p90_people": 4179.6,
+        "median_interval_width_people": 13065.7
+      }
+    ],
+    "top_features": {
+      "chuva_inundacao:DH_DESABRIGADOS": [
+        {
+          "feature": "area_km2_2010",
+          "importance": 0.1923
+        },
+        {
+          "feature": "basin_rain_30d",
+          "importance": 0.088
+        },
+        {
+          "feature": "rain_max_1d_in_7d",
+          "importance": 0.088
+        },
+        {
+          "feature": "basin_rain_15d",
+          "importance": 0.0803
+        },
+        {
+          "feature": "population_2010",
+          "importance": 0.0656
+        },
+        {
+          "feature": "density_2010",
+          "importance": 0.0568
+        },
+        {
+          "feature": "cobrade_13214",
+          "importance": 0.0532
+        },
+        {
+          "feature": "rain_prev_30d_mm",
+          "importance": 0.0493
+        }
+      ],
+      "chuva_inundacao:DH_DESALOJADOS": [
+        {
+          "feature": "doy_sin",
+          "importance": 0.1052
+        },
+        {
+          "feature": "area_km2_2010",
+          "importance": 0.0916
+        },
+        {
+          "feature": "cobrade_13214",
+          "importance": 0.0728
+        },
+        {
+          "feature": "doy_cos",
+          "importance": 0.0594
+        },
+        {
+          "feature": "basin_rain_30d",
+          "importance": 0.0446
+        },
+        {
+          "feature": "rain_prev_30d_mm",
+          "importance": 0.0443
+        },
+        {
+          "feature": "balance_prev_30d_mm",
+          "importance": 0.0415
+        },
+        {
+          "feature": "density_2010",
+          "importance": 0.0369
+        }
+      ],
+      "chuva_inundacao:DH_OUTROS AFETADOS": [
+        {
+          "feature": "doy_sin",
+          "importance": 0.0819
+        },
+        {
+          "feature": "poa_rain_lag3_10d",
+          "importance": 0.0793
+        },
+        {
+          "feature": "area_km2_2010",
+          "importance": 0.0664
+        },
+        {
+          "feature": "density_2010",
+          "importance": 0.0598
+        },
+        {
+          "feature": "basin_rain_7d",
+          "importance": 0.0561
+        },
+        {
+          "feature": "wind_sse_7d_max",
+          "importance": 0.0484
+        },
+        {
+          "feature": "balance_prev_7d_mm",
+          "importance": 0.0453
+        },
+        {
+          "feature": "rain_7d_zscore_causal",
+          "importance": 0.0402
+        }
+      ],
+      "seca:DH_AFETADOS_SECA_ESTIAGEM": [
+        {
+          "feature": "doy_cos",
+          "importance": 0.1887
+        },
+        {
+          "feature": "api_093",
+          "importance": 0.118
+        },
+        {
+          "feature": "area_km2_2010",
+          "importance": 0.1152
+        },
+        {
+          "feature": "population_2010",
+          "importance": 0.0837
+        },
+        {
+          "feature": "balance_prev_90d_mm",
+          "importance": 0.078
+        },
+        {
+          "feature": "balance_prev_30d_mm",
+          "importance": 0.0694
+        },
+        {
+          "feature": "bal_90d_zscore_causal",
+          "importance": 0.0617
+        },
+        {
+          "feature": "rain_prev_180d_mm",
+          "importance": 0.0498
+        }
+      ]
+    }
+  },
+  "twi_dem_benchmark": {
+    "sgb_cells_in_dem": 79,
+    "pelotas_land_cells": 3024,
+    "atual_6_circulos_fixos": {
+      "tp": 22,
+      "pred_cells": 257,
+      "truth_cells": 79,
+      "precision": 0.086,
+      "recall": 0.278,
+      "f1": 0.131,
+      "iou": 0.07
+    },
+    "novo_twi_puro_p75": {
+      "tp": 25,
+      "pred_cells": 756,
+      "truth_cells": 79,
+      "precision": 0.033,
+      "recall": 0.316,
+      "f1": 0.06,
+      "iou": 0.031
+    },
+    "novo_twi_mais_planicie_6m": {
+      "tp": 27,
+      "pred_cells": 404,
+      "truth_cells": 79,
+      "precision": 0.067,
+      "recall": 0.342,
+      "f1": 0.112,
+      "iou": 0.059
+    }
+  },
+  "hidrosens_may2024": {
+    "Canal_Sao_Goncalo": {
+      "days_overlap": 24,
+      "correlations": {
+        "rain_prev_1d_mm": {
+          "pearson": -0.416,
+          "spearman": -0.516
+        },
+        "rain_prev_7d_mm": {
+          "pearson": -0.32,
+          "spearman": -0.449
+        },
+        "api_085": {
+          "pearson": -0.612,
+          "spearman": -0.657
+        },
+        "basin_api_090": {
+          "pearson": -0.581,
+          "spearman": -0.657
+        },
+        "poa_rain_lag3_10d": {
+          "pearson": -0.456,
+          "spearman": -0.193
+        },
+        "poa_api_092": {
+          "pearson": -0.204,
+          "spearman": -0.21
+        },
+        "wind_sse_3d_mean": {
+          "pearson": 0.35,
+          "spearman": 0.018
+        },
+        "idx_composto_bacia_vento": {
+          "pearson": -0.288,
+          "spearman": -0.42
+        }
+      }
+    },
+    "Laranjal": {
+      "days_overlap": 20,
+      "correlations": {
+        "rain_prev_1d_mm": {
+          "pearson": -0.339,
+          "spearman": -0.427
+        },
+        "rain_prev_7d_mm": {
+          "pearson": -0.715,
+          "spearman": -0.711
+        },
+        "api_085": {
+          "pearson": -0.727,
+          "spearman": -0.747
+        },
+        "basin_api_090": {
+          "pearson": -0.675,
+          "spearman": -0.673
+        },
+        "poa_rain_lag3_10d": {
+          "pearson": 0.593,
+          "spearman": 0.573
+        },
+        "poa_api_092": {
+          "pearson": -0.102,
+          "spearman": -0.035
+        },
+        "wind_sse_3d_mean": {
+          "pearson": -0.636,
+          "spearman": -0.595
+        },
+        "idx_composto_bacia_vento": {
+          "pearson": -0.498,
+          "spearman": -0.497
+        }
+      }
+    }
+  }
+}

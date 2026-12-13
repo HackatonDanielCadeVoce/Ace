@@ -15,6 +15,7 @@ class SimulationRequest(BaseModel):
     balance_90d_mm: float = Field(-40.0, ge=-600.0, le=800.0)
     horizon_hours: int = Field(24, ge=0, le=72)
     n_scenarios: int = Field(60, ge=15, le=200)
+    live_meteo: dict[str, float] | None = None
 
 
 class AlertCreate(BaseModel):

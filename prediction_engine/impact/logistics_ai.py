@@ -346,8 +346,36 @@ def _build_active_nx_graph(
         if e["status"] == "blocked":
             continue
         w = float(e["length_km"]) * (2.2 if e["status"] == "degraded" else 1.0)
-        g.add_edge(e["u"], e["v"], weight=w, name=e["name"])
+        g.add_edge(e["u"], e["v"], weight=w, name=e["name"], coords=e.get("coords"))
     return g, coords
+
+
+def _stitch_edge_polyline(
+    active_g: nx.Graph,
+    node_coords: dict[str, tuple[float, float]],
+    path_nodes: list[str],
+) -> list[list[float]]:
+    """Concatena as polilinhas curvas reais do grafo OSM ao longo de um caminho Dijkstra."""
+    out: list[list[float]] = []
+    for i in range(len(path_nodes) - 1):
+        u, v = path_nodes[i], path_nodes[i + 1]
+        edata = active_g.get_edge_data(u, v) or {}
+        pts = edata.get("coords")
+        if pts and len(pts) >= 2:
+            seg = [[round(float(p[0]), 5), round(float(p[1]), 5)] for p in pts]
+            ulat, ulon = node_coords[u]
+            # Garante orientação u -> v
+            if _haversine_km(seg[0][0], seg[0][1], ulat, ulon) > _haversine_km(seg[-1][0], seg[-1][1], ulat, ulon):
+                seg.reverse()
+            for pt in seg[1:]:
+                if not out or out[-1] != pt:
+                    out.append(pt)
+        else:
+            vlat, vlon = node_coords[v]
+            pt = [round(vlat, 5), round(vlon, 5)]
+            if not out or out[-1] != pt:
+                out.append(pt)
+    return out
 
 
 def _nearest_graph_node(lat: float, lon: float, coords: dict[str, tuple[float, float]]) -> str:
@@ -411,8 +439,10 @@ def run_ai_logistics_plan(
         if occ <= 0:
             continue
         sh_lat, sh_lon = float(sh["lat"]), float(sh["lon"])
-        gnode = _nearest_graph_node(sh_lat, sh_lon, node_coords)
-        access = "isolated" if gnode in isolated_set else ("degraded" if gnode in degraded_nodes else "open")
+        sh_node = f"SHELTER_{sh['id']}"
+        gnode = sh_node if sh_node in node_coords else _nearest_graph_node(sh_lat, sh_lon, node_coords)
+        is_sh_iso = (gnode in isolated_set) or (gnode in travel_costs and travel_costs.get(gnode) is None)
+        access = "isolated" if is_sh_iso else ("degraded" if gnode in degraded_nodes else "open")
         dist_km = travel_costs.get(gnode) or round(_haversine_km(-31.7654, -52.3376, sh_lat, sh_lon) * 1.25, 1)
 
         occ_ratio = occ / max(1, int(sh.get("capacity", 120)))
@@ -637,35 +667,65 @@ def run_ai_logistics_plan(
             stops_map[dk]["total_weight_kg"] = round(stops_map[dk]["total_weight_kg"] + pkg["weight_kg"], 1)
             stops_map[dk]["max_priority"] = max(stops_map[dk]["max_priority"], pkg["priority_value"])
 
-        # Ordena paradas por vizinho mais próximo + prioridade (VRP guloso sobre grafo ativo)
+        # Ordena paradas por vizinho mais próximo + prioridade e refina com 2-opt
         remaining_stops = list(stops_map.values())
+        seq_stops: list[dict[str, Any]] = []
+        cur_node = "HUB_DEFESA_CIVIL"
+        cur_lat, cur_lon = hub_lat, hub_lon
+
+        def _leg_dist(from_node: str, from_lat: float, from_lon: float, stop: dict[str, Any]) -> float:
+            if veh["kind"] == "boat":
+                return _haversine_km(from_lat, from_lon, stop["lat"], stop["lon"]) * 1.18
+            try:
+                return float(nx.shortest_path_length(active_g, from_node, stop["graph_node"], weight="weight"))
+            except Exception:
+                return _haversine_km(from_lat, from_lon, stop["lat"], stop["lon"]) * 1.35
+
+        while remaining_stops:
+            best_idx = 0
+            best_score = 1e9
+            for idx_s, st in enumerate(remaining_stops):
+                d = _leg_dist(cur_node, cur_lat, cur_lon, st)
+                sc = d - st["max_priority"] * 0.06
+                if sc < best_score:
+                    best_score = sc
+                    best_idx = idx_s
+            nxt = remaining_stops.pop(best_idx)
+            seq_stops.append(nxt)
+            cur_node = nxt["graph_node"]
+            cur_lat, cur_lon = nxt["lat"], nxt["lon"]
+
+        # Refinamento local 2-opt para eliminar cruzamentos desnecessários quando há >= 3 paradas
+        if len(seq_stops) >= 3:
+            def _seq_cost(seq: list[dict[str, Any]]) -> float:
+                tot = _leg_dist("HUB_DEFESA_CIVIL", hub_lat, hub_lon, seq[0])
+                for k in range(len(seq) - 1):
+                    tot += _leg_dist(seq[k]["graph_node"], seq[k]["lat"], seq[k]["lon"], seq[k + 1])
+                return tot
+
+            best_seq_cost = _seq_cost(seq_stops)
+            improved = True
+            while improved:
+                improved = False
+                for i in range(len(seq_stops) - 1):
+                    for j in range(i + 1, len(seq_stops)):
+                        cand = seq_stops[:i] + list(reversed(seq_stops[i : j + 1])) + seq_stops[j + 1 :]
+                        c_val = _seq_cost(cand)
+                        if c_val + 0.05 < best_seq_cost:
+                            seq_stops = cand
+                            best_seq_cost = c_val
+                            improved = True
+
+        # Reconstrói geometria real da rota (polilinhas curvas OSM via Dijkstra ou trajeto fluvial)
         ordered_stops: list[dict[str, Any]] = []
         route_coords: list[list[float]] = [[hub_lat, hub_lon]]
         cur_node = "HUB_DEFESA_CIVIL"
         cur_lat, cur_lon = hub_lat, hub_lon
         total_km = 0.0
 
-        while remaining_stops:
-            best_idx = 0
-            best_score = 1e9
-            for idx_s, st in enumerate(remaining_stops):
-                if veh["kind"] == "boat":
-                    d = _haversine_km(cur_lat, cur_lon, st["lat"], st["lon"]) * 1.15
-                else:
-                    try:
-                        d = float(nx.shortest_path_length(active_g, cur_node, st["graph_node"], weight="weight"))
-                    except Exception:
-                        d = _haversine_km(cur_lat, cur_lon, st["lat"], st["lon"]) * 1.35
-                # Prioriza paradas mais urgentes sem dar voltas desnecessárias
-                sc = d - st["max_priority"] * 0.06
-                if sc < best_score:
-                    best_score = sc
-                    best_idx = idx_s
-
-            nxt = remaining_stops.pop(best_idx)
+        for nxt in seq_stops:
             if veh["kind"] == "boat":
                 leg_km = _haversine_km(cur_lat, cur_lon, nxt["lat"], nxt["lon"]) * 1.18
-                # Rota fluvial passa pelo canal/orla (ponto intermediário na Lagoa/Canal)
                 mid_lat = (cur_lat + nxt["lat"]) / 2.0 + 0.008
                 mid_lon = max(cur_lon, nxt["lon"]) + 0.015
                 route_coords.append([round(mid_lat, 5), round(mid_lon, 5)])
@@ -674,12 +734,13 @@ def run_ai_logistics_plan(
                 try:
                     path_nodes = nx.shortest_path(active_g, cur_node, nxt["graph_node"], weight="weight")
                     leg_km = float(nx.shortest_path_length(active_g, cur_node, nxt["graph_node"], weight="weight"))
-                    for pn in path_nodes[1:]:
-                        plat, plon = node_coords[pn]
-                        route_coords.append([round(plat, 5), round(plon, 5)])
+                    stitched = _stitch_edge_polyline(active_g, node_coords, path_nodes)
+                    for pt in stitched:
+                        if route_coords[-1] != pt:
+                            route_coords.append(pt)
                 except Exception:
                     leg_km = _haversine_km(cur_lat, cur_lon, nxt["lat"], nxt["lon"]) * 1.3
-                route_coords.append([round(nxt["lat"], 5), round(nxt["lon"], 5)])
+                    route_coords.append([round(nxt["lat"], 5), round(nxt["lon"], 5)])
 
             total_km += leg_km
             nxt["stop_order"] = len(ordered_stops) + 1

@@ -15,6 +15,7 @@ from .impact.logistics import optimize_resource_allocation
 from .impact.mobility_graph import PelotasMobilityGraph
 from .impact.vulnerability import compute_sector_vulnerability, compute_territory_priority
 from .models.flood import ConnectedFloodModel, DroughtIndicatorModel, UrbanPluvialModel
+from .models.impact_ml import get_champion_predictor
 from .quality import assess_input_quality
 from .simulation.scenarios import run_monte_carlo_scenarios
 
@@ -29,6 +30,7 @@ class TerritorialOrchestrator:
         self.urban_pluvial = UrbanPluvialModel()
         self.drought_model = DroughtIndicatorModel()
         self.mobility_graph = PelotasMobilityGraph(sectors)
+        self.impact_ml = get_champion_predictor()
 
     def run(
         self,
@@ -42,6 +44,7 @@ class TerritorialOrchestrator:
         n_scenarios: int = 60,
         shelters: list[dict[str, Any]] | None = None,
         blocked_reports: list[dict[str, Any]] | None = None,
+        live_meteo: dict[str, float] | None = None,
     ) -> dict[str, Any]:
         features = {
             "water_level_rel_m": water_level_rel_m,
@@ -54,10 +57,18 @@ class TerritorialOrchestrator:
         }
         quality = assess_input_quality(features, ["water_level_rel_m", "rain_24h_mm", "wind_sse_kmh"])
 
-        # 1. Modelos físicos simplificados (Seções 6, 7 e seca)
+        # 1. Modelos físicos simplificados (Seções 6, 7 e seca) + TWI Urbano no DEM
         flood_res = self.connected_flood.predict(features, horizon_hours, hazard_mode=hazard_mode)
         pluvial_res = self.urban_pluvial.predict(features, horizon_hours)
         drought_res = self.drought_model.predict(features, horizon_hours=720)
+        ai_impact_res = self.impact_ml.predict_scenario(
+            hazard_mode=hazard_mode,
+            water_level_rel_m=water_level_rel_m,
+            rain_24h_mm=rain_24h_mm,
+            wind_sse_kmh=wind_sse_kmh,
+            horizon_hours=horizon_hours,
+            live_meteo=live_meteo,
+        )
 
         # 2. Monte Carlo no horizonte atual + trajetória completa T+0h..T+72h
         mc_now = run_monte_carlo_scenarios(
@@ -183,6 +194,7 @@ class TerritorialOrchestrator:
                 "urban_pluvial": pluvial_res,
                 "drought": drought_res,
             },
+            "ai_impact_prediction": ai_impact_res,
             "uncertainty": {
                 "n_scenarios": mc_now["n_scenarios"],
                 "horizon_hours": horizon_hours,
