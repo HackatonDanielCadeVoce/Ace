@@ -180,7 +180,7 @@ export function Alerta() {
 function CabecalhoAlerta({ children }: { children?: ComponentChildren }) {
   return (
     <header class="cab">
-      <div class="cab__linha" style={{ minHeight: '56px', padding: '0 12px 0 4px' }}>
+      <div class="cab__linha cab__linha--alerta">
         <a class="cab__voltar cab__voltar--texto" href={href('/')}>
           <ChevronLeft size={24} aria-hidden="true" />
           Voltar

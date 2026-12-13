@@ -11,7 +11,7 @@ const ROTAS = [
   '/',
   '/alerta',
   '/mapa',
-  '/mapa?modo=alagamento',
+  '/mapa?modo=abrigos',
   '/mapa?modo=ventos',
   '/relatar',
   '/laudo/1',

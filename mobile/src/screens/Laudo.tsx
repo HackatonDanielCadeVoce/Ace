@@ -422,7 +422,7 @@ export function LaudoDados() {
       <CabecalhoVoltar titulo="Pedir laudo" voltarPara="/laudo/1" etapa={{ atual: 2, total: 3 }} />
       <main id="conteudo" class="conteudo" style={{ gap: '16px' }}>
         <div class="secao" style={{ gap: '8px' }}>
-          <h2 style={{ fontSize: '19px', fontWeight: 700 }}>Seus dados</h2>
+          <h2 class="titulo-secao" style={{ fontSize: '19px' }}>Seus dados</h2>
           {preenchido && (
             <span class="chip chip--sucesso">
               <Check size={16} aria-hidden="true" />
@@ -578,7 +578,7 @@ export function LaudoRevisar() {
     <div class="tela">
       <CabecalhoVoltar titulo="Pedir laudo" voltarPara="/laudo/2" etapa={{ atual: 3, total: 3 }} />
       <main id="conteudo" class="conteudo" style={{ gap: '16px' }}>
-        <h2 style={{ fontSize: '19px', fontWeight: 700 }}>Confira antes de enviar</h2>
+        <h2 class="titulo-secao" style={{ fontSize: '19px' }}>Confira antes de enviar</h2>
         <dl class="revisao">
           {itens.map((i) => (
             <div class="revisao__item" key={i.rotulo}>
@@ -672,7 +672,7 @@ export function LaudoEnviado({ rota }: { rota: Rota }) {
           </p>
         </div>
         <section aria-labelledby="t-depois" class="secao" style={{ gap: '12px' }}>
-          <h3 id="t-depois" style={{ fontSize: '18px', fontWeight: 700 }}>
+          <h3 id="t-depois" class="titulo-secao" style={{ fontSize: '18px' }}>
             O que acontece agora
           </h3>
           <ol class="passos passos--detalhe">

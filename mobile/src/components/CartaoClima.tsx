@@ -151,7 +151,7 @@ export function CartaoClima() {
       <div class="previsao__topo">
         <div class="previsao__cabecalho">
           <div class="previsao__titulo-linha">
-            <h2 id="t-previsao" class="previsao__titulo">
+            <h2 id="t-previsao" class="previsao__titulo titulo-secao">
               Clima e previsão
             </h2>
             <span class={`previsao__selo${emTempoReal ? ' previsao__selo--real' : ''}`}>

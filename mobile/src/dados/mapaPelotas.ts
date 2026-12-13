@@ -42,3 +42,23 @@ export function corDoSetor(setor: SetorPelotas, lente: LenteMapa): string {
   }
   return setor.risk_level === 'Muito alto' ? vermelho : amarelo;
 }
+
+export const resumoSetoresPelotas = {
+  total: setoresPelotas.length,
+  muitoAlto: setoresPelotas.filter((s) => s.risk_level === 'Muito alto').length,
+  alto: setoresPelotas.filter((s) => s.risk_level === 'Alto').length,
+  pessoasEstimadas: setoresPelotas.reduce((acc, s) => acc + (s.people_estimated ?? 0), 0),
+};
+
+const MECANISMOS: Record<string, string> = {
+  lagunar_e_vento: 'Cheia lagunar agravada por vento sul/leste',
+  canal_e_lagunar: 'Cheia do Canal São Gonçalo e nível da lagoa',
+  arroio_urbano: 'Transbordamento de arroio urbano com chuva intensa',
+  pluvial_urbano: 'Acúmulo de água da chuva e drenagem urbana',
+  drenagem_e_arroio: 'Drenagem lenta e elevação de arroios',
+};
+
+export function formatarMecanismo(mecanismo?: string): string {
+  if (!mecanismo) return 'Inundação e enxurrada em monitoramento SGB';
+  return MECANISMOS[mecanismo] ?? mecanismo.replaceAll('_', ' ');
+}

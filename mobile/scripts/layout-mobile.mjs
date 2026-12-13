@@ -12,7 +12,7 @@ const PERFIS = [
   { nome: '844 × 390 com recorte lateral', viewport: { width: 844, height: 390 }, areas: [0, 44, 21, 44] },
 ];
 const ROTAS = [
-  '/', '/alerta', '/mapa', '/mapa?modo=abrigos', '/mapa?modo=alagamento', '/mapa?modo=ventos', '/relatar',
+  '/', '/alerta', '/mapa', '/mapa?modo=abrigos', '/mapa?modo=ventos', '/relatar',
   '/laudo/1', '/laudo/2', '/laudo/enviado', '/pedidos', '/entrar',
 ];
 
@@ -70,8 +70,9 @@ try {
         });
       }, { once: true });
     }, perfil.areas);
-    // A interface precisa continuar utilizável quando os tiles externos falham.
+    // A interface precisa continuar utilizável quando os tiles externos e o backend falham.
     await contexto.route('https://tile.openstreetmap.org/**', (rota) => rota.abort());
+    await contexto.route('**/api/**', (rota) => rota.abort());
     const pagina = await contexto.newPage();
     const erros = [];
     pagina.on('pageerror', (erro) => erros.push(erro.stack ?? erro.message));
@@ -82,35 +83,19 @@ try {
       await pagina.locator('.tela').waitFor();
       await pagina.evaluate(() => document.fonts.ready);
       if (rota.startsWith('/mapa')) await pagina.locator('.leaflet-container').waitFor();
-      if (rota === '/mapa?modo=alagamento') {
-        await pagina.getByRole('heading', { name: 'Simulação de inundação' }).waitFor();
-        await pagina.locator('.mapa-cenario-resumo dt').filter({ hasText: 'Pessoas possivelmente atingidas' }).waitFor();
-        await pagina.locator('.leaflet-mancha-cenario-pane canvas').waitFor();
-        const areas = pagina.getByRole('list', { name: 'Áreas na simulação de inundação' });
-        assert.equal(await areas.getByRole('button').count(), 11);
-        assert.ok(await pagina.locator('.via-cenario').count() > 0, `${perfil.nome}: vias afetadas no cenário`);
-
-        const agua = pagina.getByRole('button', { name: 'Água', exact: true });
-        await agua.tap();
-        await pagina.locator('.leaflet-mancha-cenario-pane canvas').waitFor({ state: 'detached' });
-        await agua.tap();
-        await pagina.locator('.leaflet-mancha-cenario-pane canvas').waitFor();
-
-        await pagina.getByRole('button', { name: 'Acessos', exact: true }).tap();
-        await pagina.locator('.via-cenario').first().waitFor({ state: 'detached' });
-        await pagina.getByRole('button', { name: 'Áreas', exact: true }).tap();
-        await pagina.locator('.setor-sgb').first().waitFor({ state: 'detached' });
-        await pagina.getByLabel('Ordenar áreas').selectOption('nome');
-        assert.match(await areas.getByRole('button').first().textContent(), /Bairro Porto/);
-        await areas.getByRole('button', { name: /Colônia de Pescadores Z3/ }).tap();
-        await pagina.getByRole('region', { name: 'Área selecionada' }).getByText('Colônia de Pescadores Z3').waitFor();
-        await pagina.locator('.setor-sgb[stroke-width="4"]').waitFor();
-        assert.equal(await pagina.locator('.setor-sgb').count(), 11, `${perfil.nome}: seleção reexibe as áreas`);
-        await pagina.getByRole('button', { name: 'Limpar seleção' }).tap();
-        await pagina.getByRole('region', { name: 'Área selecionada' }).waitFor({ state: 'hidden' });
+      if (rota === '/mapa?modo=ventos') {
+        await pagina.getByRole('heading', { name: 'Condição do vento' }).waitFor();
+        await pagina.getByRole('heading', { name: 'Previsão do vento nas próximas horas' }).waitFor();
+        await pagina.locator('.marcador-vento').first().waitFor();
+        assert.equal(await pagina.locator('.marcador-vento').count(), 4, `${perfil.nome}: quatro vetores de vento`);
       }
       await verificarTela(pagina, perfil, rota);
     }
+
+    // Fallback seguro caso um atalho antigo tente abrir ?modo=alagamento: abre Áreas de risco sem simulação.
+    await pagina.goto(`${BASE}/#/mapa?modo=alagamento`);
+    await pagina.getByRole('heading', { name: 'Risco de inundação' }).waitFor();
+    assert.equal(await pagina.getByRole('button', { name: /Simulação/ }).count(), 0, `${perfil.nome}: sem aba Simulação`);
 
     await pagina.goto(`${BASE}/#/mapa`);
     const setores = pagina.getByRole('list', { name: 'Áreas de risco de inundação' }).getByRole('button');
@@ -121,6 +106,11 @@ try {
     assert.equal(await pagina.locator('.marcador-voce').count(), 0, `${perfil.nome}: sem localização de exemplo`);
     await pagina.locator('.limite-pelotas').waitFor();
     await pagina.getByRole('heading', { name: 'Risco de inundação' }).waitFor();
+    const filtrosRisco = pagina.getByRole('group', { name: 'Filtrar áreas por nível de risco' });
+    await filtrosRisco.getByRole('button', { name: /Muito alto/ }).tap();
+    assert.equal(await setores.count(), 5, `${perfil.nome}: filtro Muito alto mostra 5 setores`);
+    await filtrosRisco.getByRole('button', { name: /Todos/ }).tap();
+    assert.equal(await setores.count(), 11, `${perfil.nome}: filtro Todos volta para 11 setores`);
     await pagina.getByText('Opções do mapa', { exact: true }).tap();
     await pagina.getByLabel('O que ver no mapa').selectOption('recorrencia');
     await pagina.getByRole('list', { name: 'Legenda das áreas de risco' }).getByText('Mais frequente', { exact: true }).waitFor();
@@ -128,6 +118,9 @@ try {
     await setores.filter({ hasText: 'pessoas estimadas' }).first().waitFor();
     await pagina.getByRole('button', { name: /Colônia de Pescadores Z3/ }).tap();
     await pagina.getByRole('button', { name: /Colônia de Pescadores Z3/, pressed: true }).waitFor();
+    await pagina.getByRole('region', { name: 'Área de risco selecionada' }).getByText('Colônia de Pescadores Z3').waitFor();
+    await pagina.getByRole('button', { name: 'Fechar detalhes da área' }).tap();
+    await pagina.getByRole('region', { name: 'Área de risco selecionada' }).waitFor({ state: 'detached' });
     await contexto.setOffline(true);
     await pagina.getByLabel('Tipo de mapa').selectOption('osm-escuro');
     await pagina.locator('.mapa__leaflet--escuro').waitFor();

@@ -159,7 +159,7 @@ export function CadUnico({ rota }: { rota: Rota }) {
           </p>
         </div>
         <section aria-labelledby="t-consulta" class="secao">
-          <h3 id="t-consulta" style={{ fontSize: '18px', fontWeight: 700 }}>
+          <h3 id="t-consulta" class="titulo-secao" style={{ fontSize: '18px' }}>
             O que será consultado
           </h3>
           <ul class="lista-check lista-check--azul">
