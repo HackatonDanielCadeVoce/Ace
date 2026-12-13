@@ -53,6 +53,7 @@ const UNIDADES_VENTO: { id: UnidadeVento; rotulo: string; desc: string }[] = [
 ];
 
 const VALIDADE_VENTO_MS = 45 * 60 * 1000;
+const VALIDADE_ABRIGO_MS = 2 * 60 * 60 * 1000;
 
 function formatarHoraCurta(iso: string): string {
   const m = /T(\d{2}):(\d{2})/.exec(iso);
@@ -86,7 +87,7 @@ export function Mapa({ rota }: { rota: Rota }) {
 
   useEffect(() => {
     setAgoraMs(Date.now());
-  }, [modo, online, ventoPelotas.dados.atualizadoEm]);
+  }, [modo, online, selecionado, ventoPelotas.dados.atualizadoEm, abrigos.salvoEm]);
 
   useEffect(() => {
     const aoMudarVisibilidade = () => {
@@ -97,9 +98,10 @@ export function Mapa({ rota }: { rota: Rota }) {
     document.addEventListener('visibilitychange', aoMudarVisibilidade);
 
     let timer: number | undefined;
+    const agora = Date.now();
+    const marcos: number[] = [];
+
     if (modo === 'ventos' && ventoPelotas.dados.fonte === 'open-meteo') {
-      const agora = Date.now();
-      const marcos: number[] = [];
       const atualizadoMs = Date.parse(ventoPelotas.dados.atualizadoEm);
       if (Number.isFinite(atualizadoMs)) {
         marcos.push(atualizadoMs + VALIDADE_VENTO_MS + 100);
@@ -110,12 +112,20 @@ export function Mapa({ rota }: { rota: Rota }) {
           marcos.push(ms + VALIDADE_VENTO_MS + 100);
         }
       }
-      const futuros = marcos.filter((m) => m > agora);
-      if (futuros.length > 0) {
-        const proximo = Math.min(...futuros);
-        const espera = Math.max(100, Math.min(proximo - agora, 60_000));
-        timer = window.setTimeout(() => setAgoraMs(Date.now()), espera);
+    } else if (modo === 'abrigos') {
+      for (const a of abrigos.dados) {
+        const ms = Date.parse(a.ocupacaoAtualizadaEm);
+        if (Number.isFinite(ms)) {
+          marcos.push(ms + VALIDADE_ABRIGO_MS + 100);
+        }
       }
+    }
+
+    const futuros = marcos.filter((m) => m > agora);
+    if (futuros.length > 0) {
+      const proximo = Math.min(...futuros);
+      const espera = Math.max(100, Math.min(proximo - agora, 60_000));
+      timer = window.setTimeout(() => setAgoraMs(Date.now()), espera);
     }
 
     return () => {
@@ -124,6 +134,7 @@ export function Mapa({ rota }: { rota: Rota }) {
     };
   }, [
     modo,
+    abrigos.dados,
     ventoPelotas.dados.fonte,
     ventoPelotas.dados.atualizadoEm,
     ventoPelotas.dados.proximasHorasVento,
@@ -286,6 +297,7 @@ export function Mapa({ rota }: { rota: Rota }) {
   const origemMapa = origemDoMapa(mapa.dados);
   const mapaEhApi = origemMapa === 'api';
   const mapaEhExemplo = origemMapa === 'exemplo';
+  const temFaixaVento = mapa.dados.ventos.contorno.length >= 3;
   const metaMapa = modo === 'setores' ? 'Pelotas · SGB' : `Atualizado às ${hora(mapa.dados.atualizadoEm)}`;
 
   return (
@@ -676,10 +688,12 @@ export function Mapa({ rota }: { rota: Rota }) {
               </li>
             ) : (
               <>
-                <li>
-                  <span class="amostra amostra--vento" aria-hidden="true" />
-                  Faixa de vento forte
-                </li>
+                {temFaixaVento && (
+                  <li>
+                    <span class="amostra amostra--vento" aria-hidden="true" />
+                    Faixa de vento forte
+                  </li>
+                )}
                 {rosa && (
                   <li>
                     <span class="amostra amostra--vetor-vento" aria-hidden="true">
@@ -714,7 +728,7 @@ export function Mapa({ rota }: { rota: Rota }) {
                       const quaseLotado = livres > 0 && a.capacidade > 0 && a.ocupadas / a.capacidade >= 0.9;
                       const atualizadoMs = Date.parse(a.ocupacaoAtualizadaEm);
                       const desatualizado =
-                        Number.isFinite(atualizadoMs) && agoraMs - atualizadoMs > 2 * 60 * 60 * 1000;
+                        Number.isFinite(atualizadoMs) && agoraMs - atualizadoMs > VALIDADE_ABRIGO_MS;
                       return (
                         <li key={a.id}>
                           <a
@@ -966,10 +980,14 @@ export function Mapa({ rota }: { rota: Rota }) {
                 </div>
                 <p class="legenda-texto">
                   {mapaEhApi
-                    ? `Faixa publicada pela Defesa Civil · atualizada às ${hora(mapa.dados.atualizadoEm)}`
+                    ? temFaixaVento
+                      ? `Faixa publicada pela Defesa Civil · mapa atualizado às ${hora(mapa.dados.atualizadoEm)}`
+                      : `Sem faixa de vento forte publicada pela Defesa Civil · mapa atualizado às ${hora(mapa.dados.atualizadoEm)}`
                     : mapaEhExemplo
                       ? 'Faixa de exemplo para demonstração sem conexão ao servidor'
-                      : `Registro salvo sem origem verificada (atualizado às ${hora(mapa.dados.atualizadoEm)})`}
+                      : temFaixaVento
+                        ? `Faixa salva sem origem verificada (mapa atualizado às ${hora(mapa.dados.atualizadoEm)})`
+                        : `Registro de mapa salvo sem origem verificada (atualizado às ${hora(mapa.dados.atualizadoEm)})`}
                 </p>
                 <p style={{ fontSize: '15px', lineHeight: 1.5 }}>{mapa.dados.ventos.descricao}</p>
                 <p class="legenda-texto">

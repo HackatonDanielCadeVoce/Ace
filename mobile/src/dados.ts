@@ -119,8 +119,7 @@ export function alertaAtual(): Alerta | undefined {
 async function atualizarUm<T>(chave: string, buscar: () => Promise<T>): Promise<boolean> {
   try {
     const dados = await buscar();
-    gravar<Cache<T>>(chave, { dados, salvoEm: new Date().toISOString() });
-    return true;
+    return gravar<Cache<T>>(chave, { dados, salvoEm: new Date().toISOString() });
   } catch {
     return false; // Sem internet ou erro: continua com o que está salvo.
   }
@@ -132,16 +131,16 @@ export async function atualizarPrevisao(local?: LocalClima): Promise<boolean> {
   try {
     const dados = await buscarPrevisao(alvo);
     const salvoEm = new Date().toISOString();
-    if (mesmoLocal(lerLocalClima(), alvo)) {
-      gravar<Cache<Previsao>>(CHAVES.previsao, { dados, salvoEm });
-    }
-    if (mesmoLocal(alvo, LOCAL_CLIMA_PADRAO)) {
-      gravar<Cache<Previsao>>(CHAVES.ventoPelotas, {
-        dados: { ...dados, local: LOCAL_CLIMA_PADRAO },
-        salvoEm,
-      });
-    }
-    return true;
+    const okPrevisao = mesmoLocal(lerLocalClima(), alvo)
+      ? gravar<Cache<Previsao>>(CHAVES.previsao, { dados, salvoEm })
+      : false;
+    const okPelotas = mesmoLocal(alvo, LOCAL_CLIMA_PADRAO)
+      ? gravar<Cache<Previsao>>(CHAVES.ventoPelotas, {
+          dados: { ...dados, local: LOCAL_CLIMA_PADRAO },
+          salvoEm,
+        })
+      : false;
+    return okPrevisao || okPelotas;
   } catch {
     return false;
   }
@@ -152,7 +151,7 @@ export async function atualizarVentoPelotas(): Promise<boolean> {
   return atualizarUm(CHAVES.ventoPelotas, () => buscarPrevisao(LOCAL_CLIMA_PADRAO));
 }
 
-/** Atualiza as camadas públicas do mapa; retorna true somente quando a resposta veio do servidor. */
+/** Atualiza as camadas públicas do mapa; retorna true somente quando a resposta veio do servidor e foi salva. */
 export async function atualizarMapa(): Promise<boolean> {
   try {
     const dados = await buscarMapa();
@@ -163,8 +162,7 @@ export async function atualizarMapa(): Promise<boolean> {
       }
       return false;
     }
-    gravar<Cache<DadosMapa>>(CHAVES.mapa, { dados, salvoEm: new Date().toISOString() });
-    return true;
+    return gravar<Cache<DadosMapa>>(CHAVES.mapa, { dados, salvoEm: new Date().toISOString() });
   } catch {
     return false;
   }
