@@ -1,18 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   type ReportFilter,
   type WhatsAppReport,
   whatsappReportsDemo,
 } from "@/data/whatsapp-reports-demo";
+import type { MaterialAtivoRelatoDto } from "@/lib/whatsapp-ingestion";
 
 import { DashboardHeader } from "../dashboard-header";
 import { DashboardIcon } from "../icon";
 import { DashboardButton } from "../ui";
 import { ReportFilterBar } from "./report-filter-bar";
-import { WhatsAppReportDetails } from "./whatsapp-report-details";
+import {
+  WhatsAppReportDetails,
+  type WhatsAppActionCapabilities,
+} from "./whatsapp-report-details";
 import { WhatsAppReportTable } from "./whatsapp-report-table";
 
 function matchesFilter(filter: ReportFilter, report: WhatsAppReport) {
@@ -47,21 +51,44 @@ function csvCell(value: string) {
 export function WhatsAppReportInbox({
   initialReports = whatsappReportsDemo,
   simulated = true,
+  capabilities = {
+    canViewFullData: false,
+    canCreateDelivery: false,
+    canOpenProtocol: false,
+  },
+  materials = [],
 }: {
   initialReports?: WhatsAppReport[];
   simulated?: boolean;
+  capabilities?: WhatsAppActionCapabilities;
+  materials?: MaterialAtivoRelatoDto[];
 }) {
+  const [reports, setReports] = useState<WhatsAppReport[]>(initialReports);
   const [activeFilter, setActiveFilter] = useState<ReportFilter>(
     simulated ? "natural" : "all",
   );
   const [selectedId, setSelectedId] = useState(initialReports[0]?.id ?? "");
-  const counts = useMemo(() => computeCounts(initialReports), [initialReports]);
+
+  useEffect(() => {
+    setReports(initialReports);
+  }, [initialReports]);
+
+  const counts = useMemo(() => computeCounts(reports), [reports]);
   const filteredReports = useMemo(
-    () => initialReports.filter((report) => matchesFilter(activeFilter, report)),
-    [activeFilter, initialReports],
+    () => reports.filter((report) => matchesFilter(activeFilter, report)),
+    [activeFilter, reports],
   );
   const selectedReport =
     filteredReports.find((report) => report.id === selectedId) ?? filteredReports[0];
+
+  function handleReportUpdated(
+    reportId: string,
+    patch: Partial<WhatsAppReport>,
+  ) {
+    setReports((current) =>
+      current.map((item) => (item.id === reportId ? { ...item, ...patch } : item)),
+    );
+  }
 
   function exportReports() {
     const header = ["Recebido", "Responsável", "Perda", "Bairro", "Vulnerabilidade", "Situação"];
@@ -110,7 +137,7 @@ export function WhatsAppReportInbox({
       <p className="report-demo-notice">
         {simulated
           ? "Exemplos fictícios para demonstração. Os contadores representam o mockup, não relatos recebidos, e nenhum dado vem do WhatsApp ou do CadÚnico."
-          : initialReports.length === 0
+          : reports.length === 0
             ? "Conectado ao PostgreSQL. Nenhum relato foi ingerido via POST /api/interno/relatos-whatsapp ou recebido pelo app até o momento."
             : "Dados reais consultados no PostgreSQL com CPF e telefone mascarados por padrão (LGPD)."}
       </p>
@@ -122,7 +149,13 @@ export function WhatsAppReportInbox({
           selectedId={selectedReport?.id}
           simulated={simulated}
         />
-        <WhatsAppReportDetails report={selectedReport} />
+        <WhatsAppReportDetails
+          capabilities={capabilities}
+          materials={materials}
+          onReportUpdated={handleReportUpdated}
+          report={selectedReport}
+          simulated={simulated}
+        />
       </div>
     </div>
   );

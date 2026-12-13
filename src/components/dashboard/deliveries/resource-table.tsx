@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { DashboardDataTable } from "../data-table";
 import {
   DashboardCard,
@@ -5,13 +7,15 @@ import {
 } from "../ui";
 
 interface ResourceTableProps {
+  action?: ReactNode;
   headers: readonly string[];
   labelledBy: string;
-  rows: { id: string; cells: string[] }[];
+  rows: { id: string; cells: ReactNode[] }[];
   title: string;
 }
 
 export function ResourceTable({
+  action,
   headers,
   labelledBy,
   rows,
@@ -19,14 +23,18 @@ export function ResourceTable({
 }: ResourceTableProps) {
   return (
     <DashboardCard className="resource-table-card" labelledBy={labelledBy}>
-      <DashboardSectionHeading id={labelledBy} title={title} />
-      <DashboardDataTable
-        ariaLabel={title}
-        className="resource-table-scroll"
-        headers={headers}
-        minimumWidth={640}
-        rows={rows.map((row) => ({ ...row, cells: row.cells }))}
-      />
+      <DashboardSectionHeading action={action} id={labelledBy} title={title} />
+      {rows.length === 0 ? (
+        <p className="report-empty-state">Nenhum registro cadastrado até o momento.</p>
+      ) : (
+        <DashboardDataTable
+          ariaLabel={title}
+          className="resource-table-scroll"
+          headers={headers}
+          minimumWidth={640}
+          rows={rows}
+        />
+      )}
     </DashboardCard>
   );
 }

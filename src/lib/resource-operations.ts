@@ -73,6 +73,13 @@ function requiredText(value: unknown, minLength: number, maxLength: number): str
   return value.trim();
 }
 
+function optionalText(value: unknown, maxLength: number): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, maxLength);
+}
+
 function parseQuantity(value: unknown): string {
   if (
     typeof value !== "string" ||
@@ -350,112 +357,146 @@ export async function getDeliveryOperationsData(operator: Operator) {
           )
       )
     )`;
-    const [families, recipients, deliveryRows, teams, organizations] =
-      await Promise.all([
-        client.query<{
-          id: string;
-          protocol_id: string;
-          protocol_number: string;
-          neighborhood: string | null;
-        }>(
-          `SELECT family_occurrence.id, protocol.id AS protocol_id,
-                  protocol.numero AS protocol_number, location.bairro AS neighborhood
-           FROM dc.familia_ocorrencia family_occurrence
-           JOIN dc.protocolo protocol
-             ON protocol.ocorrencia_id = family_occurrence.ocorrencia_id
-           LEFT JOIN dc.usuario_interno responsible
-             ON responsible.id = protocol.responsavel_id
-           JOIN dc.ocorrencia occurrence ON occurrence.id = protocol.ocorrencia_id
-           LEFT JOIN dc.imovel property ON property.id = occurrence.imovel_id
-           LEFT JOIN dc.local location ON location.id = property.local_id
-           WHERE protocol.situacao NOT IN ('encerrado', 'cancelado')
-             AND ${scopedProtocol}
-           ORDER BY protocol.numero, location.bairro, family_occurrence.id`,
-          values,
-        ),
-        client.query<{
-          family_occurrence_id: string;
-          id: string;
-          name: string;
-        }>(
-          `SELECT family_occurrence.id AS family_occurrence_id,
-                  person.id, person.nome AS name
-           FROM dc.familia_ocorrencia family_occurrence
-           JOIN dc.protocolo protocol
-             ON protocol.ocorrencia_id = family_occurrence.ocorrencia_id
-           LEFT JOIN dc.usuario_interno responsible
-             ON responsible.id = protocol.responsavel_id
-           JOIN dc.membro_familia member
-             ON member.familia_id = family_occurrence.familia_id
-            AND member.inicio <= CURRENT_DATE
-            AND (member.fim IS NULL OR member.fim > CURRENT_DATE)
-           JOIN dc.pessoa person ON person.id = member.pessoa_id
-           WHERE protocol.situacao NOT IN ('encerrado', 'cancelado')
-             AND ${scopedProtocol}
-           ORDER BY family_occurrence.id, person.nome, person.id`,
-          values,
-        ),
-        client.query<{
-          id: string;
-          family_occurrence_id: string;
-          protocol_number: string;
-          status: string;
-          planned_at: Date | null;
-          performed_at: Date | null;
-          updated_at: Date;
-          receipt_id: string | null;
-          receipt_status: "recebido" | "disponivel" | null;
-          receipt_name: string | null;
-          remessa_state: string | null;
-          recipient_id: string | null;
-          recipient_name: string | null;
-          return_deposit_id: string | null;
-        }>(
-          `SELECT delivery.id, delivery.familia_ocorrencia_id AS family_occurrence_id,
-                  protocol.numero AS protocol_number,
-                  delivery.situacao AS status, delivery.prevista_em AS planned_at,
-                  delivery.realizada_em AS performed_at,
-                  delivery.atualizado_em AS updated_at,
-                  delivery.comprovante_id AS receipt_id,
-                  receipt.situacao AS receipt_status,
-                  receipt.nome_original AS receipt_name,
-                  (SELECT r.estado FROM dc.remessa r WHERE r.entrega_id=delivery.id) AS remessa_state,
-                  delivery.recebedor_id AS recipient_id,
-                  recipient.nome AS recipient_name,
-                  outbound.origem_deposito_id AS return_deposit_id
-           FROM dc.entrega delivery
-           JOIN dc.protocolo protocol ON protocol.id = delivery.protocolo_id
-           LEFT JOIN dc.usuario_interno responsible
-             ON responsible.id = protocol.responsavel_id
-           LEFT JOIN dc.arquivo receipt ON receipt.id = delivery.comprovante_id
-           LEFT JOIN dc.pessoa recipient ON recipient.id = delivery.recebedor_id
-           LEFT JOIN dc.movimentacao_estoque outbound
-             ON outbound.id = delivery.movimentacao_saida_id
-           WHERE ${scopedProtocol}
-           ORDER BY delivery.criado_em DESC, delivery.id
-           LIMIT 100`,
-          values,
-        ),
-        client.query<{ id: string; name: string; active: boolean }>(
-          `SELECT id, nome AS name, ativo AS active
-           FROM dc.equipe
-           WHERE orgao_id = $1
-           ORDER BY ativo DESC, nome`,
-          [operator.organizationId],
-        ),
-        client.query<{ id: string; name: string }>(
-          `SELECT DISTINCT organization.id, organization.nome AS name
-           FROM dc.orgao organization
-           JOIN dc.encaminhamento forwarding
-             ON forwarding.orgao_id = organization.id
-           JOIN dc.protocolo protocol ON protocol.id = forwarding.protocolo_id
-           LEFT JOIN dc.usuario_interno responsible
-             ON responsible.id = protocol.responsavel_id
-           WHERE ${scopedProtocol}
-           ORDER BY organization.nome`,
-          values,
-        ),
-      ]);
+    const [
+      families,
+      recipients,
+      deliveryRows,
+      teams,
+      organizations,
+      allSuppliers,
+    ] = await Promise.all([
+      client.query<{
+        id: string;
+        protocol_id: string;
+        protocol_number: string;
+        neighborhood: string | null;
+      }>(
+        `SELECT family_occurrence.id, protocol.id AS protocol_id,
+                protocol.numero AS protocol_number, location.bairro AS neighborhood
+         FROM dc.familia_ocorrencia family_occurrence
+         JOIN dc.protocolo protocol
+           ON protocol.ocorrencia_id = family_occurrence.ocorrencia_id
+         LEFT JOIN dc.usuario_interno responsible
+           ON responsible.id = protocol.responsavel_id
+         JOIN dc.ocorrencia occurrence ON occurrence.id = protocol.ocorrencia_id
+         LEFT JOIN dc.imovel property ON property.id = occurrence.imovel_id
+         LEFT JOIN dc.local location
+           ON location.id = COALESCE(property.local_id, occurrence.local_id)
+         WHERE protocol.situacao NOT IN ('encerrado', 'cancelado')
+           AND ${scopedProtocol}
+         ORDER BY protocol.numero, location.bairro, family_occurrence.id`,
+        values,
+      ),
+      client.query<{
+        family_occurrence_id: string;
+        id: string;
+        name: string;
+      }>(
+        `SELECT family_occurrence.id AS family_occurrence_id,
+                person.id, person.nome AS name
+         FROM dc.familia_ocorrencia family_occurrence
+         JOIN dc.protocolo protocol
+           ON protocol.ocorrencia_id = family_occurrence.ocorrencia_id
+         LEFT JOIN dc.usuario_interno responsible
+           ON responsible.id = protocol.responsavel_id
+         JOIN dc.membro_familia member
+           ON member.familia_id = family_occurrence.familia_id
+          AND member.inicio <= CURRENT_DATE
+          AND (member.fim IS NULL OR member.fim > CURRENT_DATE)
+         JOIN dc.pessoa person ON person.id = member.pessoa_id
+         WHERE protocol.situacao NOT IN ('encerrado', 'cancelado')
+           AND ${scopedProtocol}
+         ORDER BY family_occurrence.id, person.nome, person.id`,
+        values,
+      ),
+      client.query<{
+        id: string;
+        family_occurrence_id: string;
+        protocol_number: string;
+        status: string;
+        planned_at: Date | null;
+        performed_at: Date | null;
+        updated_at: Date;
+        receipt_id: string | null;
+        receipt_status: "recebido" | "disponivel" | null;
+        receipt_name: string | null;
+        remessa_state: string | null;
+        recipient_id: string | null;
+        recipient_name: string | null;
+        return_deposit_id: string | null;
+      }>(
+        `SELECT delivery.id, delivery.familia_ocorrencia_id AS family_occurrence_id,
+                protocol.numero AS protocol_number,
+                delivery.situacao AS status, delivery.prevista_em AS planned_at,
+                delivery.realizada_em AS performed_at,
+                delivery.atualizado_em AS updated_at,
+                delivery.comprovante_id AS receipt_id,
+                receipt.situacao AS receipt_status,
+                receipt.nome_original AS receipt_name,
+                (SELECT r.estado FROM dc.remessa r WHERE r.entrega_id=delivery.id) AS remessa_state,
+                delivery.recebedor_id AS recipient_id,
+                recipient.nome AS recipient_name,
+                outbound.origem_deposito_id AS return_deposit_id
+         FROM dc.entrega delivery
+         JOIN dc.protocolo protocol ON protocol.id = delivery.protocolo_id
+         LEFT JOIN dc.usuario_interno responsible
+           ON responsible.id = protocol.responsavel_id
+         LEFT JOIN dc.arquivo receipt ON receipt.id = delivery.comprovante_id
+         LEFT JOIN dc.pessoa recipient ON recipient.id = delivery.recebedor_id
+         LEFT JOIN dc.movimentacao_estoque outbound
+           ON outbound.id = delivery.movimentacao_saida_id
+         WHERE ${scopedProtocol}
+         ORDER BY delivery.criado_em DESC, delivery.id
+         LIMIT 100`,
+        values,
+      ),
+      client.query<{
+        id: string;
+        name: string;
+        description: string | null;
+        active: boolean;
+      }>(
+        `SELECT id, nome AS name, descricao AS description, ativo AS active
+         FROM dc.equipe
+         WHERE orgao_id = $1
+         ORDER BY ativo DESC, nome`,
+        [operator.organizationId],
+      ),
+      client.query<{
+        id: string;
+        name: string;
+        sigla: string | null;
+        type: string;
+        contact: string | null;
+        linked_protocols: number;
+      }>(
+        `SELECT
+           organization.id,
+           organization.nome AS name,
+           organization.sigla,
+           organization.tipo AS type,
+           organization.contato AS contact,
+           (
+             SELECT count(DISTINCT forwarding.protocolo_id)::int
+             FROM dc.encaminhamento forwarding
+             WHERE forwarding.orgao_id = organization.id
+           ) AS linked_protocols
+         FROM dc.orgao organization
+         WHERE organization.ativo
+         ORDER BY organization.nome`,
+      ),
+      client.query<{
+        id: string;
+        name: string;
+        document: string | null;
+        contact: string | null;
+        active: boolean;
+      }>(
+        `SELECT id, nome AS name, documento AS document, contato AS contact, ativo AS active
+         FROM dc.fornecedor
+         ORDER BY ativo DESC, nome`,
+      ),
+    ]);
 
     const familyRows = families.rows.map((family) => ({
       ...family,
@@ -519,10 +560,18 @@ export async function getDeliveryOperationsData(operator: Operator) {
     return {
       simulated: false,
       ...inventory,
+      suppliers: allSuppliers.rows,
       families: familyRows,
       recipients: recipients.rows,
       teams: teams.rows,
-      organizations: organizations.rows,
+      organizations: organizations.rows.map((org) => ({
+        id: org.id,
+        name: org.name,
+        sigla: org.sigla,
+        type: org.type,
+        contact: org.contact,
+        linkedProtocolsCount: org.linked_protocols,
+      })),
       deliveries: deliveryRows.rows.map((delivery) => {
         const family = familyById.get(delivery.family_occurrence_id);
         return {
@@ -1119,6 +1168,75 @@ async function executeDeliveryAction(
       items,
     });
     return { id };
+  }
+
+  if (action === "team.create") {
+    const name = requiredText(input.name, 2, 120);
+    const description = optionalText(input.description, 300);
+    const created = await client.query<{ id: string }>(
+      `INSERT INTO dc.equipe (orgao_id, nome, descricao, ativo)
+       VALUES ($1, $2, $3, true)
+       RETURNING id`,
+      [operator.organizationId, name, description],
+    );
+    return { id: created.rows[0].id };
+  }
+
+  if (action === "team.toggle") {
+    const teamId = parseUuid(input.teamId);
+    const updated = await client.query<{ id: string }>(
+      `UPDATE dc.equipe
+       SET ativo = NOT ativo
+       WHERE id = $1 AND orgao_id = $2
+       RETURNING id`,
+      [teamId, operator.organizationId],
+    );
+    if (!updated.rowCount) {
+      throw new ResourceOperationsError("Equipe não encontrada no seu órgão.", 404);
+    }
+    return { id: updated.rows[0].id };
+  }
+
+  if (action === "organization.create") {
+    const name = requiredText(input.name, 2, 160);
+    const sigla = optionalText(input.sigla, 20);
+    const type = requiredText(input.type, 2, 60);
+    const contact = optionalText(input.contact, 160);
+    const created = await client.query<{ id: string }>(
+      `INSERT INTO dc.orgao (nome, sigla, tipo, contato, ativo)
+       VALUES ($1, $2, $3, $4, true)
+       RETURNING id`,
+      [name, sigla, type, contact],
+    );
+    return { id: created.rows[0].id };
+  }
+
+  if (action === "supplier.create") {
+    const name = requiredText(input.name, 2, 160);
+    const document = optionalText(input.document, 40);
+    const contact = optionalText(input.contact, 160);
+    const created = await client.query<{ id: string }>(
+      `INSERT INTO dc.fornecedor (nome, documento, contato, ativo)
+       VALUES ($1, $2, $3, true)
+       RETURNING id`,
+      [name, document, contact],
+    );
+    return { id: created.rows[0].id };
+  }
+
+  if (action === "supplier.toggle") {
+    const supplierId = parseUuid(input.supplierId);
+    const updated = await client.query<{ id: string }>(
+      `UPDATE dc.fornecedor
+       SET ativo = NOT ativo
+       WHERE id = $1
+       RETURNING id`,
+      [supplierId],
+    );
+    if (!updated.rowCount) {
+      throw new ResourceOperationsError("Fornecedor não encontrado.", 404);
+    }
+    return { id: updated.rows[0].id };
   }
 
   throw new ResourceOperationsError("Ação de entrega desconhecida.", 400);

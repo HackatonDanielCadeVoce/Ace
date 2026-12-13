@@ -1,5 +1,9 @@
 export type WhatsAppReport = {
   id: string;
+  occurrenceId?: string;
+  description?: string;
+  protocolNumber?: string | null;
+  familyOccurrenceId?: string | null;
   receivedAt: string;
   person: string;
   neighborhood: string;
