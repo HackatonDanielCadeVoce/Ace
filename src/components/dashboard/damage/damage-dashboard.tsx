@@ -3,7 +3,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { DashboardHeader } from "../dashboard-header";
-import { DashboardButton, FormField } from "../ui";
+import {
+  DashboardButton,
+  DashboardCard,
+  DashboardSectionHeading,
+  FormField,
+  StatusBadge,
+} from "../ui";
 import { AffectedAreasTable } from "./affected-areas-table";
 
 interface DamageEvent {
@@ -205,97 +211,181 @@ export function DamageDashboard() {
       />
 
       {data.canVerify && !data.simulated && (
-        <section className="dashboard-card damage-verification-card">
-          <h2>Registrar dano verificado</h2>
-          <p>
+        <DashboardCard
+          className="damage-verification-card"
+          labelledBy="damage-verify-title"
+        >
+          <DashboardSectionHeading
+            action={<StatusBadge variant="info">Auditoria obrigatória</StatusBadge>}
+            id="damage-verify-title"
+            title="Registrar dano verificado"
+          />
+          <p className="damage-verification-hint">
             O registro preserva a autoria, a data e o motivo da avaliação; não
-            altera nem substitui informações declaradas anteriormente.
+            altera nem substitui informações declaradas anteriormente. Campos com
+            * são obrigatórios.
           </p>
-          <form className="stock-form" onSubmit={submit}>
-            <FormField id="damage-target" label="Protocolo e imóvel">
-              <select
-                className="form-control"
-                id="damage-target"
-                onChange={(event) => setSelectedTarget(event.target.value)}
-                required
-                value={selectedTarget}
-              >
-                <option value="">Selecione</option>
-                {data.verificationTargets.map((target) => (
-                  <option
-                    key={`${target.occurrenceId}:${target.propertyId}`}
-                    value={`${target.occurrenceId}:${target.propertyId}`}
+
+          {data.verificationTargets.length === 0 ? (
+            <p className="damage-verification-empty">
+              Nenhum imóvel vinculado a protocolo deste evento está no seu escopo.
+            </p>
+          ) : (
+            <form className="damage-verify-form" onSubmit={submit}>
+              <div className="damage-verify-row damage-verify-row-primary">
+                <FormField id="damage-target" label="Protocolo e imóvel *">
+                  <select
+                    className="form-control"
+                    disabled={busy}
+                    id="damage-target"
+                    onChange={(event) => setSelectedTarget(event.target.value)}
+                    required
+                    value={selectedTarget}
                   >
-                    {target.label}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-            <FormField id="damage-category" label="Categoria">
-              <select className="form-control" id="damage-category" name="category" required>
-                {categories.map(([id, label]) => (
-                  <option key={id} value={id}>{label}</option>
-                ))}
-              </select>
-            </FormField>
-            <FormField id="damage-description" label="Descrição observada">
-              <textarea
-                className="form-control form-control-textarea"
-                id="damage-description"
-                maxLength={2000}
-                name="description"
-                required
-                rows={3}
-              />
-            </FormField>
-            <FormField id="damage-evaluation" label="Avaliação técnica">
-              <textarea
-                className="form-control form-control-textarea"
-                id="damage-evaluation"
-                maxLength={2000}
-                name="evaluation"
-                required
-                rows={3}
-              />
-            </FormField>
-            <div className="alert-fields-grid">
-              <FormField id="damage-quantity" label="Quantidade (opcional)">
-                <input
-                  className="form-control"
+                    <option value="">Selecione um protocolo e imóvel</option>
+                    {data.verificationTargets.map((target) => (
+                      <option
+                        key={`${target.occurrenceId}:${target.propertyId}`}
+                        value={`${target.occurrenceId}:${target.propertyId}`}
+                      >
+                        {target.label}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+
+                <FormField id="damage-category" label="Categoria *">
+                  <select
+                    className="form-control"
+                    disabled={busy}
+                    id="damage-category"
+                    name="category"
+                    required
+                  >
+                    {categories.map(([id, label]) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              </div>
+
+              <div className="damage-verify-row">
+                <FormField
+                  hint="Descreva o dano físico constatado no local."
+                  id="damage-description"
+                  label="Descrição observada *"
+                >
+                  <textarea
+                    className="form-control form-control-textarea"
+                    disabled={busy}
+                    id="damage-description"
+                    maxLength={2000}
+                    name="description"
+                    placeholder="Ex.: Destelhamento parcial em dois cômodos com infiltração no forro."
+                    required
+                    rows={3}
+                  />
+                </FormField>
+
+                <FormField
+                  hint="Informe a conclusão técnica da vistoria ou conferência."
+                  id="damage-evaluation"
+                  label="Avaliação técnica *"
+                >
+                  <textarea
+                    className="form-control form-control-textarea"
+                    disabled={busy}
+                    id="damage-evaluation"
+                    maxLength={2000}
+                    name="evaluation"
+                    placeholder="Ex.: Dano compatível com rajadas S/SE; necessária cobertura provisória com lona."
+                    required
+                    rows={3}
+                  />
+                </FormField>
+              </div>
+
+              <div className="damage-verify-row">
+                <FormField
+                  hint="Preencha apenas quando o dano for mensurável."
                   id="damage-quantity"
-                  min="0.001"
-                  name="quantity"
-                  step="0.001"
-                  type="number"
-                />
-              </FormField>
-              <FormField id="damage-unit" label="Unidade (se houver quantidade)">
-                <input
-                  className="form-control"
+                  label="Quantidade (opcional)"
+                >
+                  <input
+                    className="form-control"
+                    disabled={busy}
+                    id="damage-quantity"
+                    min="0.001"
+                    name="quantity"
+                    placeholder="Ex.: 12"
+                    step="0.001"
+                    type="number"
+                  />
+                </FormField>
+
+                <FormField
+                  hint="Obrigatória quando houver quantidade informada."
                   id="damage-unit"
-                  maxLength={30}
-                  name="unit"
+                  label="Unidade (se houver quantidade)"
+                >
+                  <input
+                    className="form-control"
+                    disabled={busy}
+                    id="damage-unit"
+                    maxLength={30}
+                    name="unit"
+                    placeholder="Ex.: telhas, m², itens"
+                  />
+                </FormField>
+              </div>
+
+              <FormField
+                hint="Justificativa registrada no log de auditoria."
+                id="damage-reason"
+                label="Motivo da verificação *"
+              >
+                <textarea
+                  className="form-control form-control-textarea"
+                  disabled={busy}
+                  id="damage-reason"
+                  maxLength={500}
+                  name="reason"
+                  placeholder="Ex.: Vistoria técnica em campo após relato recebido."
+                  required
+                  rows={2}
                 />
               </FormField>
-            </div>
-            <FormField id="damage-reason" label="Motivo da verificação">
-              <textarea
-                className="form-control form-control-textarea"
-                id="damage-reason"
-                maxLength={500}
-                name="reason"
-                required
-                rows={2}
-              />
-            </FormField>
-            <DashboardButton disabled={busy || loading || !selectedEventId} type="submit">
-              {busy ? "Salvando…" : "Registrar verificação"}
-            </DashboardButton>
-          </form>
-          {data.verificationTargets.length === 0 && (
-            <p>Nenhum imóvel vinculado a protocolo deste evento está no seu escopo.</p>
+
+              <div className="damage-verify-actions">
+                <span className="damage-verify-audit-note">
+                  Dados individuais permanecem restritos ao órgão e não são exibidos nos agregados.
+                </span>
+                <div className="damage-verify-buttons">
+                  <DashboardButton
+                    disabled={busy}
+                    onClick={() => {
+                      setSelectedTarget("");
+                      setError("");
+                      setMessage("");
+                    }}
+                    type="reset"
+                    variant="secondary"
+                  >
+                    Limpar
+                  </DashboardButton>
+                  <DashboardButton
+                    disabled={busy || loading || !selectedEventId}
+                    type="submit"
+                  >
+                    {busy ? "Salvando…" : "Registrar verificação"}
+                  </DashboardButton>
+                </div>
+              </div>
+            </form>
           )}
-        </section>
+        </DashboardCard>
       )}
       {!data.canVerify && !data.simulated && (
         <p className="map-demo-notice">

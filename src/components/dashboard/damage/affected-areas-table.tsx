@@ -1,4 +1,4 @@
-import { DashboardCard, DashboardSectionHeading } from "../ui";
+import { DashboardCard, DashboardSectionHeading, StatusBadge } from "../ui";
 
 interface DamageAggregate {
   neighborhood: string;
@@ -56,9 +56,13 @@ export function AffectedAreasTable({
                   <th scope="row">{item.neighborhood}</th>
                   <td>{categoryLabels[item.category] ?? item.category}</td>
                   <td>
-                    {item.nature === "verificado" ? "Verificado" : "Declarado"}
+                    <StatusBadge
+                      variant={item.nature === "verificado" ? "success" : "info"}
+                    >
+                      {item.nature === "verificado" ? "Verificado" : "Declarado"}
+                    </StatusBadge>
                   </td>
-                  <td>{item.propertyCount}</td>
+                  <td className="damage-count-cell">{item.propertyCount}</td>
                 </tr>
               ))}
             </tbody>
