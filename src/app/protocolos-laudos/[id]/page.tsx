@@ -25,6 +25,7 @@ export default async function ProtocolDetailPage({
   }
   return (
     <DashboardFrame activeItem="protocols">
+      {operator.simulation && <p className="map-demo-notice">Protocolo fictício para demonstração. Alterações e emissão de laudos não estão disponíveis nesta sessão.</p>}
       <ProtocolDetailDashboard
         canInspect={operator.permissionCodes.includes("vistoria.gerenciar")}
         canIssue={operator.permissionCodes.includes("documento.emitir")}

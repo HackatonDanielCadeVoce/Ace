@@ -12,8 +12,11 @@ export function CabecalhoInicio() {
     <header class="cab">
       <div class="cab__linha">
         <div class="cab__marca">
+          <img class="cab__logo-municipal" src={`${import.meta.env.BASE_URL}identity/pelotas.svg`} alt="Governo de Pelotas" width={110} height={34} />
+          <div class="cab__identidade">
           <span class="cab__marca-nome">NEXO</span>
           <span class="cab__marca-sub">Defesa Civil de Pelotas</span>
+          </div>
         </div>
         <a class="cab__ligar" href={`tel:${TELEFONES.defesaCivil}`} aria-label="Ligar para a Defesa Civil, 199">
           <Phone size={20} aria-hidden="true" />

@@ -1,0 +1,82 @@
+/* Identidade do portal de Pelotas, aplicada à interface da população. */
+@font-face { font-family: 'Rawline Local'; src: url('../public/identity/rawline-400.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Rawline Local'; src: url('../public/identity/rawline-600.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Rawline Local'; src: url('../public/identity/rawline-700.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Rawline Local'; src: url('../public/identity/rawline-800.ttf') format('truetype'); font-weight: 800; font-display: swap; }
+
+:root {
+  --azul-900: #18386b;
+  --azul-700: #2854bd;
+  --azul-100: #edf3ff;
+  --azul-texto-claro: #d5e3f5;
+  --tinta: #25252d;
+  --texto-2: #5b5e69;
+  --texto-3: #626577;
+  --borda: #e0e1e6;
+  --borda-forte: #929bad;
+  --superficie: #f5f5f7;
+  --fonte: 'Rawline Local', system-ui, sans-serif;
+  --raio: 16px;
+  --raio-botao: 26px;
+}
+body { background: #e9ebf0; }
+.tempo-atual { display: grid; gap: 12px; padding: 18px; }
+.tempo-cabecalho { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.tempo-cabecalho .titulo-secao { font-size: 18px; }
+.tempo-atualizar { min-height: 44px; border: 1px solid #9aafd9; background: white; color: var(--azul-700); border-radius: 22px; padding: 6px 12px; font-size: 13px; font-weight: 700; }
+.tempo-horario, .tempo-fonte { font-size: 12px; line-height: 1.6; color: var(--texto-2); }
+.tempo-medidas { display: grid; gap: 0; }
+.tempo-medidas > div { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px 10px; padding: 12px 0; border-bottom: 1px solid var(--borda); }
+.tempo-medidas dt { display: flex; gap: 8px; align-items: center; font-size: 15px; font-weight: 600; }
+.tempo-medidas dt svg { color: var(--azul-700); flex-shrink: 0; }
+.tempo-medidas dd { color: var(--azul-900); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tempo-medidas > div > span { grid-column: 1 / -1; color: var(--texto-2); font-size: 12px; }
+.tempo-proximas { font-size: 14px; }
+.tempo-proximas summary { padding: 12px 0; color: var(--azul-700); font-weight: 700; cursor: pointer; }
+.tempo-proximas li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--borda); }
+.tempo-proximas li span { font-size: 13px; }
+.tempo-aviso { background: #fff8dc; color: #70520b; padding: 10px; border-radius: 8px; font-size: 13px; }
+.tela { border-top-color: #1b1b23; }
+.cab { position: relative; background: #f2f2f2; color: var(--tinta); border-top: 6px solid #1b1b23; border-bottom: 1px solid var(--borda); }
+.cab__linha { min-height: 76px; padding-block: 12px; }
+.cab__marca { flex-direction: row; align-items: center; gap: 12px; min-width: 0; }
+.cab__logo-municipal { width: 110px; height: 34px; object-fit: contain; flex-shrink: 0; }
+.cab__identidade { display: flex; flex-direction: column; gap: 3px; padding-left: 12px; border-left: 1px solid #d2d4dd; }
+.cab__marca-nome { font-size: 16px; font-weight: 800; }
+.cab__marca-sub { color: var(--texto-2); font-size: 11px; max-width: 100px; }
+.cab__titulo { font-weight: 800; letter-spacing: -.035em; overflow-wrap: anywhere; min-width: 0; }
+.cab__meta { color: var(--texto-2); font-size: 13px; }
+.cab__voltar, .cab__voltar:hover { color: var(--azul-700); }
+.cab__ligar { padding: 0 11px; border: 0; background: var(--azul-700); color: white; font-size: 16px; }
+.cab__ligar:hover { background: var(--azul-900); color: white; }
+.progresso { background: #dae3f5; }
+.progresso__barra { background: var(--azul-700); }
+.nav-inferior { padding: 4px 8px; gap: 4px; box-shadow: 0 -4px 18px #252d4508; }
+.nav-inferior a { border-top: 0; margin: 0; min-height: 64px; border-radius: 16px; font-size: 12px; }
+.nav-inferior a[aria-current='page'] { background: var(--azul-100); color: var(--azul-700); }
+.cartao { box-shadow: 0 3px 12px #252d450a; }
+.cartao-alerta__titulo { font-weight: 800; letter-spacing: -.02em; }
+.cartao-alerta__corpo { padding: 20px; }
+.lista-acoes { overflow: hidden; }
+.lista-acoes a { min-height: 82px; padding: 16px; gap: 14px; }
+.lista-acoes__titulo { font-weight: 700; font-size: 16px; }
+.lista-acoes__sub { font-size: 13px; }
+.lista-acoes__icone { width: 24px; height: 24px; }
+.btn { border-width: 1px; padding: 12px 20px; }
+.btn--sec { border-color: #9aafd9; }
+.titulo-secao { position: relative; padding-left: 22px; font-weight: 800; letter-spacing: -.025em; }
+.titulo-secao::before { content: ''; position: absolute; left: 0; top: .42em; width: 12px; height: 12px; background: #35a4ef; border-radius: 0 100% 100% 0; }
+.previsao dl { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 14px 4px; }
+.camada { border-width: 1px; border-radius: 22px; font-size: 14px; min-height: 48px; }
+.camada[aria-pressed='true'] { background: var(--azul-700); border-color: var(--azul-700); color: white; }
+.mapa-ajustes { background: #fafbfe; }
+.mapa-cenario-contexto { border-radius: 0; background: #edf3ff; color: var(--azul-900); }
+.ajuste-simulacao { border-radius: 12px; background: #fff; }
+.ajuste-simulacao output { font-variant-numeric: tabular-nums; }
+input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea { border-radius: 10px; }
+@media (max-width: 359px) {
+  .cab__marca { gap: 8px; }
+  .cab__logo-municipal { width: 84px; }
+  .cab__identidade { padding-left: 8px; }
+  .cab__marca-sub { font-size: 10px; max-width: 84px; }
+}

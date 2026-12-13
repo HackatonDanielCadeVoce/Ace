@@ -4,6 +4,7 @@ import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
 import '@fontsource/atkinson-hyperlegible-next/latin-600.css';
 import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
 import './estilos.css';
+import './tema-municipal.css';
 import { App } from './app';
 import { iniciarVLibras } from './lib/vlibras';
 

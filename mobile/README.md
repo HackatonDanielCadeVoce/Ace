@@ -6,6 +6,8 @@ Hackapel 2026 · equipe Ace. Decisão de stack em [`DECISAO-STACK.md`](DECISAO-S
 
 ## Como rodar
 
+A tela inicial consulta condições estimadas para Pelotas pela [Open-Meteo](https://open-meteo.com/en/docs): temperatura do ar, precipitação no intervalo informado e vento com direção. Mostra data/hora em São Paulo, fonte e previsão das próximas três horas (temperatura, vento, volume e chance de precipitação). Atualiza ao abrir, a cada 15 minutos, ao recuperar conexão ou pelo botão Atualizar. Os dados vêm de modelos meteorológicos, não de estação local. Na falha, identifica o último resultado salvo; sem resultado anterior, mostra indisponibilidade em vez de números fictícios. Este bloco substitui a previsão resumida de exemplo; os demais dados demonstrativos do app permanecem identificados por sua implementação atual.
+
 O app carrega o widget oficial **VLibras** em todas as telas, uma única vez por documento, conforme a [integração oficial](https://vlibras.gov.br/doc/widget/installation/webpageintegration.html). O botão permanece disponível durante a navegação. O carregamento e a tradução dependem de internet; o restante do app continua funcionando offline. Se o carregamento falhar, há nova tentativa quando a conexão voltar.
 
 Requer Node.js 20 ou mais novo.

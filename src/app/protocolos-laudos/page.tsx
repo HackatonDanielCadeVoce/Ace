@@ -21,6 +21,7 @@ export default async function ProtocolsPage({
 
   return (
     <DashboardFrame activeItem="protocols">
+      {operator.simulation && <p className="map-demo-notice">Protocolos fictícios para demonstração, sem consulta ao banco. Os filtros e detalhes usam apenas esses exemplos.</p>}
       <ProtocolsDashboard data={data} query={query} />
     </DashboardFrame>
   );

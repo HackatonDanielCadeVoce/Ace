@@ -5,7 +5,8 @@ import { CabecalhoInicio, NavInferior } from '../components/Estrutura';
 import { IconeLibras } from '../components/IconeLibras';
 import { FaixaNivel, ROTULO_NIVEL } from '../components/Nivel';
 import { CENTRAL_LIBRAS } from '../config';
-import { useAlertas, usePrevisao } from '../dados';
+import { useAlertas } from '../dados';
+import { CondicoesTempo } from '../components/CondicoesTempo';
 import { hora } from '../lib/formato';
 import { emAndamento, pendentes, usePedidos } from '../pedidos';
 import { href } from '../rotas';
@@ -14,7 +15,6 @@ import { useUsuario } from '../sessao';
 /** A01 · Início */
 export function Inicio() {
   const alertas = useAlertas();
-  const previsao = usePrevisao();
   const pedidos = usePedidos();
   const usuario = useUsuario();
   const alerta = alertas.dados[0];
@@ -70,22 +70,7 @@ export function Inicio() {
           </section>
         )}
 
-        <section class="previsao secao" aria-labelledby="t-previsao" style={{ padding: '0 4px', gap: '8px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
-            <h2 id="t-previsao" style={{ fontSize: '17px', fontWeight: 700 }}>
-              Previsão
-            </h2>
-            <span class="legenda-texto">Atualizado às {hora(previsao.dados.atualizadoEm)}</span>
-          </div>
-          <dl>
-            {previsao.dados.itens.map((i) => (
-              <div key={i.rotulo}>
-                <dt>{i.rotulo}</dt>
-                <dd>{i.valor}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <CondicoesTempo />
 
         {naFila > 0 && (
           <a class="aviso-info aviso-info--neutro cartao" href={href('/pedidos')} style={{ textDecoration: 'none' }}>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./dashboard.css";
+import "./municipal-theme.css";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { VlibrasWidgetScript } from "@/components/vlibras-widget-script";
 

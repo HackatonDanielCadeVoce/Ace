@@ -1,4 +1,5 @@
 import "server-only";
+import { listDemoProtocols, getDemoProtocolDetail } from "./protocol-demo";
 
 import {
   canReadProtocols,
@@ -304,6 +305,7 @@ export async function listProtocols(
   query: ProtocolListQuery,
 ): Promise<ProtocolListData> {
   assertCanRead(operator);
+  if (operator.simulation) return listDemoProtocols(query);
 
   if (operator.simulation) {
     return {
@@ -419,6 +421,7 @@ export async function getProtocolDetail(
   number: string,
 ): Promise<ProtocolDetail | null> {
   assertCanRead(operator);
+  if (operator.simulation) return getDemoProtocolDetail(number);
 
   if (operator.simulation) return null;
 
