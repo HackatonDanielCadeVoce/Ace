@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         pg.evaluate('''([t, kind]) => { const f=document.body.firstElementChild; f.style.outline='2px solid #9A9A9A';
             document.body.style.cssText='margin:0;padding:24px 32px 32px;background:#F3F3F3;font-family:"Balsamiq Sans",sans-serif;color:#2B2B2B';
             const m=kind.startsWith('Mobile'); const hd=document.createElement('div'); hd.style.cssText='height:'+(m?56:40)+'px;display:flex;flex-direction:'+(m?'column':'row')+';align-items:baseline;gap:'+(m?2:16)+'px';
-            hd.innerHTML='<b style="font-size:22px">'+t+'</b><span style="font-size:15px;color:#5E5E5E">'+kind+(kind.startsWith('Mobile')?' · wireframe':' · NEXO / Minuano · wireframe de baixa fidelidade')+'</span>';
+            hd.innerHTML='<b style="font-size:22px">'+t+'</b><span style="font-size:15px;color:#5E5E5E">'+kind+(kind.startsWith('Mobile')?' · wireframe':' · Minuano · wireframe de baixa fidelidade')+'</span>';
             document.body.insertBefore(hd, f) }''', [title, kind])
         pg.pdf(path=f'{OUT}/pdf/{k}.pdf', width=f'{w+64}px', height=f'{h+(112 if k.startswith("M") else 96)}px', print_background=True, margin={'top':'0','bottom':'0','left':'0','right':'0'}, page_ranges='1')
         pg.close()

@@ -1,8 +1,8 @@
 # Wireframes de baixa fidelidade
 
-Esta pasta guarda os wireframes de todas as telas do NEXO (identidade Minuano). Eles foram feitos a partir do código da branch `main` em 13/12/2026. Servem só para visualização: mostram estrutura, hierarquia e fluxo, sem cor nem marca.
+Esta pasta guarda os wireframes de todas as telas do Minuano. Eles foram feitos a partir do código da branch `main` em 13/12/2026. Servem só para visualização: mostram estrutura, hierarquia e fluxo, sem cor nem marca.
 
-- **`NEXO-wireframes.pdf`**: 27 páginas. A capa traz o índice e os fluxos principais. Depois vêm 13 telas mobile e 13 telas web, cada uma no tamanho real.
+- **`Minuano-wireframes.pdf`**: 27 páginas. A capa traz o índice e os fluxos principais. Depois vêm 13 telas mobile e 13 telas web, cada uma no tamanho real.
 - **`png/`**: uma imagem por tela no tamanho real. Mobile tem 390 px de largura; web tem 1440 px.
 - **`fonte/`**: o gerador em Python, com as telas definidas em `wf_screens.py`.
 
@@ -44,6 +44,6 @@ export WF_OUT=saida WF_FONTES=<pasta com balsamiq-sans-latin-400/700-normal.woff
 python3 wf_build.py && python3 wf_render.py && python3 wf_pdf.py
 ```
 
-O resultado fica em `saida/`: `NEXO-wireframes.pdf`, `png/` e `pdf/` (uma página por tela).
+O resultado fica em `saida/`: `Minuano-wireframes.pdf`, `png/` e `pdf/` (uma página por tela).
 
 As telas de alta fidelidade continuam em `design/telas/`. Elas usam a identidade anterior a Minuano.
