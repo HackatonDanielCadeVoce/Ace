@@ -1,4 +1,6 @@
 import { canReadProtocols, getOperatorContext } from "@/lib/operator-auth";
+import { runInternalJsonMutation } from "@/lib/internal-post";
+import { createManualProtocol } from "@/lib/protocol-creation";
 import { listProtocols, parseProtocolListQuery } from "@/lib/protocols";
 
 export const dynamic = "force-dynamic";
@@ -37,4 +39,16 @@ export async function GET(request: Request) {
   return Response.json(data, {
     headers: { "Cache-Control": "private, no-store" },
   });
+}
+
+export async function POST(request: Request) {
+  return runInternalJsonMutation(
+    request,
+    {
+      errorLogLabel: "Falha ao abrir protocolo individual:",
+      fallbackErrorMessage: "Não foi possível abrir o protocolo individual.",
+      successStatus: 201,
+    },
+    (operator, body) => createManualProtocol(operator, body),
+  );
 }

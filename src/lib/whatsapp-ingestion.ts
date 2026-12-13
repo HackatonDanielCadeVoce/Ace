@@ -9,11 +9,12 @@ import {
 } from "@/data/whatsapp-reports-demo";
 import { withReadOnlyTransaction, withTransaction } from "@/lib/db-transaction";
 import type { Operator } from "@/lib/operator-auth";
+import { allocateNextProtocolNumber } from "@/lib/protocol-sequence";
 
 export class WhatsAppIngestionError extends Error {
   constructor(
     message: string,
-    readonly status: 400 | 403 | 409 | 422,
+    readonly status: 400 | 403 | 404 | 409 | 422,
   ) {
     super(message);
     this.name = "WhatsAppIngestionError";
@@ -71,6 +72,21 @@ function cpfValido(v: string): boolean {
     return mod === 10 ? 0 : mod;
   };
   return calc(9) === Number(d[9]) && calc(10) === Number(d[10]);
+}
+
+function formatCpfFull(raw: string | null): string {
+  if (!raw) return "Não informado";
+  const d = soDigitos(raw);
+  if (d.length !== 11) return raw;
+  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9, 11)}`;
+}
+
+function formatPhoneFull(raw: string | null): string {
+  if (!raw) return "Não informado";
+  const d = soDigitos(raw);
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7, 11)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6, 10)}`;
+  return raw;
 }
 
 function maskCpf(raw: string | null): string {
@@ -167,12 +183,14 @@ export async function listarRelatosWhatsApp(
         id: string;
         recebido_em: Date;
         classificacao: "natural" | "individual";
+        descricao: string;
         tipo_nome: string;
         evento_nome: string | null;
+        protocolo_numero: string | null;
+        familia_ocorrencia_id: string | null;
         prioridade_alta: boolean;
         situacao: string;
         has_delivery: boolean;
-        protocol_number: string | null;
         pessoa_nome: string | null;
         pessoa_cpf: string | null;
         pessoa_telefone: string | null;
@@ -189,15 +207,9 @@ export async function listarRelatosWhatsApp(
            o.id::text,
            o.recebido_em,
            o.classificacao,
+           o.descricao,
            tipo.nome AS tipo_nome,
            ev.nome AS evento_nome,
-           EXISTS (
-             SELECT 1
-             FROM dc.protocolo p
-             JOIN dc.entrega ent ON ent.protocolo_id = p.id
-             WHERE p.ocorrencia_id = o.id
-               AND ent.situacao IN ('planejada', 'em_rota', 'realizada')
-           ) AS has_delivery,
            (
              SELECT p.numero
              FROM dc.protocolo p
@@ -205,7 +217,21 @@ export async function listarRelatosWhatsApp(
                AND p.situacao <> 'cancelado'
              ORDER BY p.aberto_em DESC
              LIMIT 1
-           ) AS protocol_number,
+           ) AS protocolo_numero,
+           (
+             SELECT fo0.id::text
+             FROM dc.familia_ocorrencia fo0
+             WHERE fo0.ocorrencia_id = o.id
+             ORDER BY fo0.id
+             LIMIT 1
+           ) AS familia_ocorrencia_id,
+           EXISTS (
+             SELECT 1
+             FROM dc.protocolo p
+             JOIN dc.entrega ent ON ent.protocolo_id = p.id
+             WHERE p.ocorrencia_id = o.id
+               AND ent.situacao IN ('planejada', 'em_rota', 'realizada')
+           ) AS has_delivery,
            (
              SELECT pe.nome
              FROM dc.pessoa_ocorrencia po
@@ -297,7 +323,9 @@ export async function listarRelatosWhatsApp(
         return {
           id: `OC-${row.id.slice(0, 8).toUpperCase()}`,
           occurrenceId: row.id,
-          protocolNumber: row.protocol_number,
+          description: row.descricao,
+          protocolNumber: row.protocolo_numero,
+          familyOccurrenceId: row.familia_ocorrencia_id,
           receivedAt: formatHourPtBr(row.recebido_em),
           person: row.pessoa_nome ?? "Solicitante não identificado",
           neighborhood: row.bairro ?? "Pelotas",
@@ -718,6 +746,570 @@ export async function ingerirRelatoChatbot(
   );
 }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function assertUuid(id: string, rotulo = "Identificador"): string {
+  if (!UUID_REGEX.test(id)) {
+    throw new WhatsAppIngestionError(`${rotulo} inválido.`, 400);
+  }
+  return id;
+}
+
+export interface MaterialAtivoRelatoDto {
+  id: string;
+  code: string;
+  name: string;
+  unit: string;
+  fractional: boolean;
+}
+
+export interface DadosCompletosRelatoDto {
+  occurrenceId: string;
+  personName: string;
+  cpf: string;
+  cpfRestricted: boolean;
+  cpfRestriction?: string;
+  phone: string;
+  phoneRestricted: boolean;
+  phoneRestriction?: string;
+  address: string;
+  description: string;
+  auditId: string;
+  recordedAt: string;
+}
+
+export interface ResultadoAberturaProtocoloRelatoDto {
+  alreadyExists: boolean;
+  protocolId: string;
+  protocolNumber: string;
+}
+
+export interface ResultadoInclusaoEntregaRelatoDto {
+  deliveryId: string;
+  protocolNumber: string;
+  familyOccurrenceId: string;
+}
+
+export async function listarMateriaisAtivosParaRelatos(
+  operator: Operator,
+): Promise<MaterialAtivoRelatoDto[]> {
+  if (operator.simulation || !process.env.DATABASE_URL?.trim()) {
+    return [];
+  }
+  if (!operator.permissionCodes.includes("entrega.gerenciar")) {
+    return [];
+  }
+  return withReadOnlyTransaction({ userId: operator.id }, async (client) => {
+    const res = await client.query<{
+      id: string;
+      code: string;
+      name: string;
+      unit: string;
+      fractional: boolean;
+    }>(
+      `SELECT id::text, codigo AS code, nome AS name, unidade AS unit, fracionavel AS fractional
+       FROM dc.material
+       WHERE ativo
+       ORDER BY nome`,
+    );
+    return res.rows;
+  });
+}
+
+export async function consultarDadosCompletosRelato(
+  operator: Operator,
+  occurrenceIdRaw: string,
+  rawInput: unknown,
+): Promise<DadosCompletosRelatoDto> {
+  if (operator.simulation) {
+    throw new WhatsAppIngestionError(
+      "Consulta auditada indisponível na sessão de simulação.",
+      403,
+    );
+  }
+  const hasScope = ["pessoa.documento.ler", "pessoa.contato.ler", "ocorrencia.escrever", "protocolo.gerenciar"]
+    .some((perm) => operator.permissionCodes.includes(perm));
+  if (!hasScope) {
+    throw new WhatsAppIngestionError(
+      "Permissão insuficiente para visualizar dados detalhados deste relato.",
+      403,
+    );
+  }
+
+  const occurrenceId = assertUuid(occurrenceIdRaw, "Relato");
+  const motivo = isRecord(rawInput) && typeof rawInput.motivo === "string"
+    ? rawInput.motivo.trim()
+    : "";
+  if (motivo.length < 5 || motivo.length > 300) {
+    throw new WhatsAppIngestionError(
+      "Informe uma justificativa entre 5 e 300 caracteres para registrar o acesso.",
+      400,
+    );
+  }
+
+  return withTransaction(
+    { userId: operator.id, reason: motivo },
+    async (client) => {
+      const res = await client.query<{
+        id: string;
+        descricao: string;
+        logradouro: string | null;
+        numero: string | null;
+        bairro: string | null;
+        municipio: string;
+        uf: string;
+        pessoa_nome: string | null;
+        pessoa_cpf: string | null;
+        pessoa_telefone: string | null;
+      }>(
+        `SELECT
+           o.id::text,
+           o.descricao,
+           loc.logradouro,
+           loc.numero,
+           loc.bairro,
+           loc.municipio,
+           loc.uf,
+           (
+             SELECT pe.nome
+             FROM dc.pessoa_ocorrencia po
+             JOIN dc.pessoa pe ON pe.id = po.pessoa_id
+             WHERE po.ocorrencia_id = o.id
+               AND po.papel IN ('solicitante', 'afetada', 'contato')
+             ORDER BY po.id
+             LIMIT 1
+           ) AS pessoa_nome,
+           (
+             SELECT pe.cpf
+             FROM dc.pessoa_ocorrencia po
+             JOIN dc.pessoa pe ON pe.id = po.pessoa_id
+             WHERE po.ocorrencia_id = o.id
+               AND po.papel IN ('solicitante', 'afetada', 'contato')
+             ORDER BY po.id
+             LIMIT 1
+           ) AS pessoa_cpf,
+           (
+             SELECT pe.telefone
+             FROM dc.pessoa_ocorrencia po
+             JOIN dc.pessoa pe ON pe.id = po.pessoa_id
+             WHERE po.ocorrencia_id = o.id
+               AND po.papel IN ('solicitante', 'afetada', 'contato')
+             ORDER BY po.id
+             LIMIT 1
+           ) AS pessoa_telefone
+         FROM dc.ocorrencia o
+         JOIN dc.local loc ON loc.id = o.local_id
+         WHERE o.id = $1`,
+        [occurrenceId],
+      );
+
+      const row = res.rows[0];
+      if (!row) {
+        throw new WhatsAppIngestionError("Relato não encontrado.", 404);
+      }
+
+      const canReadDoc = operator.permissionCodes.includes("pessoa.documento.ler");
+      const canReadContact = operator.permissionCodes.includes("pessoa.contato.ler");
+
+      const releasedFields = ["nome", "endereco", "descricao"];
+      if (canReadDoc) releasedFields.push("cpf");
+      if (canReadContact) releasedFields.push("telefone");
+
+      const auditRes = await client.query<{ id: string; ocorrido_em: Date }>(
+        `INSERT INTO dc.auditoria (
+           usuario_id, acao, entidade, registro_id, ocorrido_em,
+           motivo, campos_alterados, correlacao
+         )
+         VALUES (
+           $1, 'LEITURA_DADOS_COMPLETOS', 'ocorrencia', $2, clock_timestamp(),
+           $3, $4, nullif(current_setting('app.correlacao', true), '')
+         )
+         RETURNING id::text, ocorrido_em`,
+        [operator.id, occurrenceId, motivo, releasedFields.join(",")],
+      );
+
+      const endereco = [
+        [row.logradouro, row.numero].filter(Boolean).join(", "),
+        row.bairro,
+        `${row.municipio}/${row.uf}`,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+
+      return {
+        occurrenceId,
+        personName: row.pessoa_nome ?? "Solicitante não identificado",
+        cpf: canReadDoc ? formatCpfFull(row.pessoa_cpf) : maskCpf(row.pessoa_cpf),
+        cpfRestricted: !canReadDoc,
+        ...(canReadDoc
+          ? {}
+          : { cpfRestriction: "Exige permissão pessoa.documento.ler" }),
+        phone: canReadContact
+          ? formatPhoneFull(row.pessoa_telefone)
+          : maskPhone(row.pessoa_telefone),
+        phoneRestricted: !canReadContact,
+        ...(canReadContact
+          ? {}
+          : { phoneRestriction: "Exige permissão pessoa.contato.ler" }),
+        address: endereco || "Localização em análise",
+        description: row.descricao,
+        auditId: auditRes.rows[0].id,
+        recordedAt: auditRes.rows[0].ocorrido_em.toISOString(),
+      };
+    },
+  );
+}
+
+export async function abrirProtocoloDeRelato(
+  operator: Operator,
+  occurrenceIdRaw: string,
+  rawInput: unknown,
+): Promise<ResultadoAberturaProtocoloRelatoDto> {
+  if (operator.simulation) {
+    throw new WhatsAppIngestionError(
+      "Abertura de protocolo indisponível na sessão de simulação.",
+      403,
+    );
+  }
+  if (!operator.permissionCodes.includes("protocolo.gerenciar")) {
+    throw new WhatsAppIngestionError(
+      "A permissão protocolo.gerenciar é necessária.",
+      403,
+    );
+  }
+
+  const occurrenceId = assertUuid(occurrenceIdRaw, "Relato");
+  const input = isRecord(rawInput) ? rawInput : {};
+  const finalidadeRaw =
+    typeof input.finalidade === "string" ? input.finalidade.trim() : "";
+  const finalidade =
+    finalidadeRaw || "Atendimento individual originado em relato W04";
+  if (finalidade.length < 5 || finalidade.length > 240) {
+    throw new WhatsAppIngestionError(
+      "Informe uma finalidade entre 5 e 240 caracteres.",
+      400,
+    );
+  }
+  const solicitarLaudo = input.solicitarLaudo === true;
+
+  return withTransaction(
+    { userId: operator.id, reason: "Abertura de protocolo individual a partir de relato W04" },
+    async (client) => {
+      const occRes = await client.query<{
+        id: string;
+        local_id: string;
+        imovel_id: string | null;
+        situacao: string;
+      }>(
+        `SELECT id::text, local_id::text, imovel_id::text, situacao
+         FROM dc.ocorrencia
+         WHERE id = $1
+         FOR UPDATE`,
+        [occurrenceId],
+      );
+      const occ = occRes.rows[0];
+      if (!occ) {
+        throw new WhatsAppIngestionError("Relato não encontrado.", 404);
+      }
+
+      const existingProtocol = await client.query<{ id: string; numero: string }>(
+        `SELECT id::text, numero
+         FROM dc.protocolo
+         WHERE ocorrencia_id = $1
+         ORDER BY aberto_em DESC
+         LIMIT 1`,
+        [occurrenceId],
+      );
+      if (existingProtocol.rows[0]) {
+        return {
+          alreadyExists: true,
+          protocolId: existingProtocol.rows[0].id,
+          protocolNumber: existingProtocol.rows[0].numero,
+        };
+      }
+
+      let imovelId = occ.imovel_id;
+      if (!imovelId) {
+        const imovelRes = await client.query<{ id: string }>(
+          `INSERT INTO dc.imovel (local_id, tipo, descricao)
+           VALUES ($1, 'residencia', 'Moradia vinculada ao relato W04')
+           RETURNING id::text`,
+          [occ.local_id],
+        );
+        imovelId = imovelRes.rows[0].id;
+      }
+
+      await client.query(
+        `UPDATE dc.ocorrencia
+         SET classificacao = 'individual',
+             imovel_id = $2,
+             situacao = CASE WHEN situacao = 'recebida' THEN 'em_triagem' ELSE situacao END
+         WHERE id = $1`,
+        [occurrenceId, imovelId],
+      );
+
+      const protocolNumber = await allocateNextProtocolNumber(client);
+      const protocolRes = await client.query<{ id: string }>(
+        `INSERT INTO dc.protocolo (numero, ocorrencia_id, finalidade, aberto_em, responsavel_id, situacao)
+         VALUES ($1, $2, $3, clock_timestamp(), $4, 'aberto')
+         RETURNING id::text`,
+        [protocolNumber, occurrenceId, finalidade, operator.id],
+      );
+      const protocolId = protocolRes.rows[0].id;
+
+      if (solicitarLaudo) {
+        const personRes = await client.query<{ pessoa_id: string }>(
+          `SELECT pessoa_id::text
+           FROM dc.pessoa_ocorrencia
+           WHERE ocorrencia_id = $1
+           ORDER BY id
+           LIMIT 1`,
+          [occurrenceId],
+        );
+        const pessoaId = personRes.rows[0]?.pessoa_id;
+        if (!pessoaId) {
+          throw new WhatsAppIngestionError(
+            "Solicitação de laudo exige solicitante identificado na ocorrência.",
+            422,
+          );
+        }
+        await client.query(
+          `INSERT INTO dc.solicitacao_laudo (
+             protocolo_id, solicitante_id, imovel_id, finalidade, solicitada_em, situacao
+           )
+           VALUES ($1, $2, $3, $4, clock_timestamp(), 'solicitada')`,
+          [protocolId, pessoaId, imovelId, finalidade],
+        );
+      }
+
+      return {
+        alreadyExists: false,
+        protocolId,
+        protocolNumber,
+      };
+    },
+  );
+}
+
+export async function incluirRelatoEmEntrega(
+  operator: Operator,
+  occurrenceIdRaw: string,
+  rawInput: unknown,
+): Promise<ResultadoInclusaoEntregaRelatoDto> {
+  if (operator.simulation) {
+    throw new WhatsAppIngestionError(
+      "Inclusão em entregas indisponível na sessão de simulação.",
+      403,
+    );
+  }
+  if (!operator.permissionCodes.includes("entrega.gerenciar")) {
+    throw new WhatsAppIngestionError(
+      "A permissão entrega.gerenciar é necessária.",
+      403,
+    );
+  }
+
+  const occurrenceId = assertUuid(occurrenceIdRaw, "Relato");
+  if (!isRecord(rawInput)) {
+    throw new WhatsAppIngestionError("Dados de entrega inválidos.", 400);
+  }
+
+  const reasonRaw =
+    typeof rawInput.reason === "string" ? rawInput.reason.trim() : "";
+  const reason = reasonRaw || "Entrega planejada a partir de relato W04";
+  if (reason.length < 3 || reason.length > 300) {
+    throw new WhatsAppIngestionError(
+      "Informe uma justificativa entre 3 e 300 caracteres.",
+      400,
+    );
+  }
+
+  const plannedAtIso =
+    typeof rawInput.plannedAt === "string" && rawInput.plannedAt.trim()
+      ? (() => {
+          const parsed = Date.parse(rawInput.plannedAt);
+          if (!Number.isFinite(parsed)) {
+            throw new WhatsAppIngestionError("Data prevista inválida.", 400);
+          }
+          return new Date(parsed).toISOString();
+        })()
+      : new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+  if (!Array.isArray(rawInput.items) || rawInput.items.length === 0 || rawInput.items.length > 15) {
+    throw new WhatsAppIngestionError(
+      "Selecione entre 1 e 15 materiais para a entrega.",
+      400,
+    );
+  }
+  const items = rawInput.items.map((rawItem) => {
+    if (!isRecord(rawItem)) {
+      throw new WhatsAppIngestionError("Item de entrega inválido.", 400);
+    }
+    const materialId =
+      typeof rawItem.materialId === "string"
+        ? assertUuid(rawItem.materialId, "Material")
+        : (() => {
+            throw new WhatsAppIngestionError("Material obrigatório.", 400);
+          })();
+    const plannedStr =
+      typeof rawItem.planned === "number"
+        ? String(rawItem.planned)
+        : typeof rawItem.planned === "string"
+          ? rawItem.planned.trim()
+          : "";
+    if (!/^(?:0|[1-9]\d{0,10})(?:\.\d{1,3})?$/.test(plannedStr) || Number(plannedStr) <= 0) {
+      throw new WhatsAppIngestionError("Quantidade planejada deve ser positiva.", 400);
+    }
+    return { materialId, planned: plannedStr };
+  });
+  if (new Set(items.map((item) => item.materialId)).size !== items.length) {
+    throw new WhatsAppIngestionError(
+      "Cada material deve aparecer uma única vez na entrega.",
+      400,
+    );
+  }
+
+  return withTransaction(
+    { userId: operator.id, reason },
+    async (client) => {
+      const occRes = await client.query<{ id: string; descricao: string; situacao: string }>(
+        `SELECT id::text, descricao, situacao
+         FROM dc.ocorrencia
+         WHERE id = $1
+         FOR UPDATE`,
+        [occurrenceId],
+      );
+      const occ = occRes.rows[0];
+      if (!occ) {
+        throw new WhatsAppIngestionError("Relato não encontrado.", 404);
+      }
+
+      for (const item of items) {
+        const matRes = await client.query<{ fracionavel: boolean }>(
+          `SELECT fracionavel FROM dc.material WHERE id = $1 AND ativo`,
+          [item.materialId],
+        );
+        const mat = matRes.rows[0];
+        if (!mat) {
+          throw new WhatsAppIngestionError("Material inativo ou não encontrado.", 422);
+        }
+        if (!mat.fracionavel && !Number.isInteger(Number(item.planned))) {
+          throw new WhatsAppIngestionError(
+            "O material selecionado aceita apenas quantidades inteiras.",
+            422,
+          );
+        }
+      }
+
+      const existingProt = await client.query<{
+        id: string;
+        numero: string;
+        situacao: string;
+      }>(
+        `SELECT id::text, numero, situacao
+         FROM dc.protocolo
+         WHERE ocorrencia_id = $1
+         ORDER BY aberto_em DESC
+         LIMIT 1`,
+        [occurrenceId],
+      );
+
+      let protocolId = existingProt.rows[0]?.id;
+      let protocolNumber = existingProt.rows[0]?.numero;
+      if (existingProt.rows[0] && ["encerrado", "cancelado"].includes(existingProt.rows[0].situacao)) {
+        throw new WhatsAppIngestionError(
+          "A ocorrência possui protocolo encerrado ou cancelado.",
+          409,
+        );
+      }
+      if (!protocolId) {
+        protocolNumber = await allocateNextProtocolNumber(client);
+        const createdProt = await client.query<{ id: string }>(
+          `INSERT INTO dc.protocolo (numero, ocorrencia_id, finalidade, aberto_em, responsavel_id, situacao)
+           VALUES ($1, $2, 'Entrega emergencial de materiais (W04)', clock_timestamp(), $3, 'aberto')
+           RETURNING id::text`,
+          [protocolNumber, occurrenceId, operator.id],
+        );
+        protocolId = createdProt.rows[0].id;
+      }
+
+      const famOccRes = await client.query<{ id: string }>(
+        `SELECT id::text
+         FROM dc.familia_ocorrencia
+         WHERE ocorrencia_id = $1
+         ORDER BY id
+         LIMIT 1`,
+        [occurrenceId],
+      );
+      let familyOccurrenceId = famOccRes.rows[0]?.id;
+      if (!familyOccurrenceId) {
+        const personRes = await client.query<{ pessoa_id: string }>(
+          `SELECT pessoa_id::text
+           FROM dc.pessoa_ocorrencia
+           WHERE ocorrencia_id = $1
+           ORDER BY id
+           LIMIT 1`,
+          [occurrenceId],
+        );
+        const pessoaId = personRes.rows[0]?.pessoa_id ?? null;
+        const createdFam = await client.query<{ id: string }>(
+          `INSERT INTO dc.familia (responsavel_id, cadastrada_em, observacao)
+           VALUES ($1, clock_timestamp(), 'Família vinculada na programação de entrega (W04)')
+           RETURNING id::text`,
+          [pessoaId],
+        );
+        const familiaId = createdFam.rows[0].id;
+        if (pessoaId) {
+          await client.query(
+            `INSERT INTO dc.membro_familia (familia_id, pessoa_id, parentesco, inicio)
+             VALUES ($1, $2, 'responsavel', CURRENT_DATE)`,
+            [familiaId, pessoaId],
+          );
+        }
+        const createdFamOcc = await client.query<{ id: string }>(
+          `INSERT INTO dc.familia_ocorrencia (
+             familia_id, ocorrencia_id, moradores_declarados, necessidades, registrado_em, origem
+           )
+           VALUES ($1, $2, 1, $3, clock_timestamp(), 'entrega_w04')
+           RETURNING id::text`,
+          [familiaId, occurrenceId, occ.descricao],
+        );
+        familyOccurrenceId = createdFamOcc.rows[0].id;
+      }
+
+      const entregaRes = await client.query<{ id: string }>(
+        `INSERT INTO dc.entrega (protocolo_id, familia_ocorrencia_id, situacao, prevista_em)
+         VALUES ($1, $2, 'planejada', $3)
+         RETURNING id::text`,
+        [protocolId, familyOccurrenceId, plannedAtIso],
+      );
+      const deliveryId = entregaRes.rows[0].id;
+
+      for (const item of items) {
+        await client.query(
+          `INSERT INTO dc.item_entrega (entrega_id, material_id, quantidade_planejada, quantidade_entregue)
+           VALUES ($1, $2, $3, 0)`,
+          [deliveryId, item.materialId, item.planned],
+        );
+      }
+
+      await client.query(
+        `UPDATE dc.ocorrencia
+         SET situacao = 'em_atendimento'
+         WHERE id = $1 AND situacao IN ('recebida', 'em_triagem')`,
+        [occurrenceId],
+      );
+
+      return {
+        deliveryId,
+        protocolNumber: protocolNumber!,
+        familyOccurrenceId,
+      };
+    },
+    { isolationLevel: "READ COMMITTED" },
+  );
+}
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

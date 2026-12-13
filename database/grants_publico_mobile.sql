@@ -7,10 +7,11 @@ GRANT SELECT ON publico.alertas, publico.alertas_areas, publico.areas, publico.a
 GRANT SELECT ON dc.ocupacao_abrigos TO nexus_app;
 
 GRANT SELECT (id, codigo, nome) ON dc.tipo_ocorrencia TO nexus_app;
-GRANT SELECT (id, numero, ocorrencia_id, finalidade, situacao, aberto_em, atualizado_em, encerrado_em) ON dc.protocolo TO nexus_app;
+GRANT SELECT (id, criado_em, numero, ocorrencia_id, finalidade, situacao, aberto_em, atualizado_em, encerrado_em, responsavel_id) ON dc.protocolo TO nexus_app;
 GRANT SELECT (id, ocorrencia_id, imovel_id) ON dc.dano TO nexus_app;
 GRANT SELECT (id, protocolo_id, encaminhamento_id, situacao) ON dc.tarefa_atendimento TO nexus_app;
-GRANT SELECT (id, protocolo_id, situacao) ON dc.encaminhamento TO nexus_app;
+GRANT SELECT (id, protocolo_id, orgao_id, responsavel_id, motivo, prazo, enviado_em, concluido_em, resultado, situacao, atualizado_em) ON dc.encaminhamento TO nexus_app;
+GRANT INSERT (enviado_em, motivo, orgao_id, prazo, protocolo_id, responsavel_id, situacao) ON dc.encaminhamento TO nexus_app;
 GRANT SELECT (id, operacao_abrigo_id, familia_id, entrada_em, saida_em) ON dc.acolhimento TO nexus_app;
 GRANT SELECT (id, inicio, fim) ON dc.operacao_abrigo TO nexus_app;
 GRANT SELECT (acolhimento_id, pessoa_id, entrada_em, saida_em) ON dc.pessoa_acolhida TO nexus_app;
@@ -30,14 +31,14 @@ GRANT INSERT (logradouro, numero, bairro, municipio, uf, cep, referencia, ponto,
 GRANT SELECT (id, nome, cpf, telefone) ON dc.pessoa TO nexus_app;
 GRANT INSERT (nome, cpf, telefone) ON dc.pessoa TO nexus_app;
 
-GRANT SELECT (id, evento_id, classificacao, tipo_ocorrencia_id, local_id, imovel_id, recebido_em, descricao, prioridade, situacao, registro_origem_id) ON dc.ocorrencia TO nexus_app;
+GRANT SELECT (id, criado_em, evento_id, classificacao, tipo_ocorrencia_id, local_id, imovel_id, recebido_em, descricao, prioridade, situacao, registro_origem_id) ON dc.ocorrencia TO nexus_app;
 GRANT INSERT (classificacao, tipo_ocorrencia_id, local_id, imovel_id, recebido_em, descricao, prioridade, situacao, registro_origem_id) ON dc.ocorrencia TO nexus_app;
-GRANT UPDATE (situacao, atualizado_em) ON dc.ocorrencia TO nexus_app;
+GRANT UPDATE (classificacao, imovel_id, situacao, atualizado_em) ON dc.ocorrencia TO nexus_app;
 
 GRANT SELECT (id, pessoa_id, ocorrencia_id, papel) ON dc.pessoa_ocorrencia TO nexus_app;
 GRANT INSERT (pessoa_id, ocorrencia_id, papel, registrado_em, origem) ON dc.pessoa_ocorrencia TO nexus_app;
 
-GRANT INSERT (numero, ocorrencia_id, finalidade, aberto_em, situacao) ON dc.protocolo TO nexus_app;
+GRANT INSERT (numero, ocorrencia_id, finalidade, aberto_em, responsavel_id, situacao) ON dc.protocolo TO nexus_app;
 GRANT INSERT (protocolo_id, solicitante_id, imovel_id, finalidade, solicitada_em, situacao) ON dc.solicitacao_laudo TO nexus_app;
 
 -- Anexos de cidadãos (fotos em quarentena vinculadas à ocorrência)
@@ -69,3 +70,41 @@ GRANT INSERT (familia_id, ocorrencia_id, moradores_declarados, necessidades, reg
 GRANT SELECT (id, pessoa_id, condicao_id, inicio, fim, natureza, origem, verificado_em, verificador_id) ON dc.pessoa_vulnerabilidade TO nexus_app;
 GRANT INSERT (pessoa_id, condicao_id, inicio, natureza, origem) ON dc.pessoa_vulnerabilidade TO nexus_app;
 GRANT SELECT (id, sistema_origem_id, pessoa_id, familia_id, solicitada_em, respondida_em, solicitante_id, referencia_externa, resultado, referencia_resposta, resumo) ON dc.consulta_cad_unico TO nexus_app;
+
+-- Auditoria imutável de acesso LGPD a dados completos (W04)
+GRANT SELECT (id, ocorrido_em) ON dc.auditoria TO nexus_app;
+GRANT INSERT (usuario_id, acao, entidade, registro_id, ocorrido_em, motivo, campos_alterados, correlacao) ON dc.auditoria TO nexus_app;
+
+-- Entregas, materiais e cadastros auxiliares W05 (equipes, órgãos e fornecedores)
+GRANT SELECT (id, codigo, nome, unidade, fracionavel, ativo) ON dc.material TO nexus_app;
+GRANT SELECT (id, criado_em, protocolo_id, familia_ocorrencia_id, situacao, prevista_em, realizada_em, atualizado_em, comprovante_id, recebedor_id, responsavel_id, movimentacao_saida_id, transacao_realizacao) ON dc.entrega TO nexus_app;
+GRANT INSERT (protocolo_id, familia_ocorrencia_id, situacao, prevista_em) ON dc.entrega TO nexus_app;
+GRANT SELECT (id, entrega_id, material_id, quantidade_planejada, quantidade_entregue) ON dc.item_entrega TO nexus_app;
+GRANT INSERT (entrega_id, material_id, quantidade_planejada, quantidade_entregue) ON dc.item_entrega TO nexus_app;
+GRANT SELECT (id, tipo, compensa_id, entrega_devolucao_id, fornecedor_id, origem_deposito_id, transacao_registro) ON dc.movimentacao_estoque TO nexus_app;
+
+GRANT SELECT (id, criado_em, nome, sigla, tipo, contato, ativo) ON dc.orgao TO nexus_app;
+GRANT INSERT (nome, sigla, tipo, contato, ativo) ON dc.orgao TO nexus_app;
+GRANT SELECT (id, criado_em, orgao_id, nome, descricao, ativo) ON dc.equipe TO nexus_app;
+GRANT INSERT (orgao_id, nome, descricao, ativo) ON dc.equipe TO nexus_app;
+GRANT UPDATE (nome, descricao, ativo, atualizado_em) ON dc.equipe TO nexus_app;
+GRANT SELECT (id, criado_em, nome, documento, contato, ativo) ON dc.fornecedor TO nexus_app;
+GRANT INSERT (nome, documento, contato, ativo) ON dc.fornecedor TO nexus_app;
+GRANT UPDATE (nome, documento, contato, ativo, atualizado_em) ON dc.fornecedor TO nexus_app;
+
+-- Privilégios condicionais para remessas (010_remessas.sql, quando presente)
+DO $$
+BEGIN
+  IF to_regclass('dc.remessa') IS NOT NULL THEN
+    EXECUTE 'GRANT SELECT (id, entrega_id, orgao_id, criado_por, deposito_id, recebedor_id, estado, movimento_saida_id, comprovante, expira_em, atualizado_em, criado_em) ON dc.remessa TO nexus_app';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'dc' AND table_name = 'entrega' AND column_name = 'confirmacao_remessa_id'
+  ) THEN
+    EXECUTE 'GRANT SELECT (confirmacao_remessa_id) ON dc.entrega TO nexus_app';
+  END IF;
+  IF to_regclass('dc.reserva_remessa') IS NOT NULL THEN
+    EXECUTE 'GRANT SELECT ON dc.reserva_remessa TO nexus_app';
+  END IF;
+END $$;
