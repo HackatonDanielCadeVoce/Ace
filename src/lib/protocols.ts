@@ -305,6 +305,24 @@ export async function listProtocols(
 ): Promise<ProtocolListData> {
   assertCanRead(operator);
 
+  if (operator.simulation) {
+    return {
+      counts: {
+        all: 0,
+        collapse: 0,
+        housing: 0,
+        tree: 0,
+        fire: 0,
+        other: 0,
+      },
+      items: [],
+      page: 1,
+      pageSize,
+      total: 0,
+      totalPages: 1,
+    };
+  }
+
   return withReadOnlyTransaction(
     { userId: operator.id },
     async (client) => {
@@ -401,6 +419,8 @@ export async function getProtocolDetail(
   number: string,
 ): Promise<ProtocolDetail | null> {
   assertCanRead(operator);
+
+  if (operator.simulation) return null;
 
   return withReadOnlyTransaction(
     { userId: operator.id },

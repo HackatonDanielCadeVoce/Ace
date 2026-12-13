@@ -139,9 +139,11 @@ export function DashboardSidebar({
         <Link className="community-link" href="/comunidade">
           Portal da comunidade
         </Link>
-        <form action={endSession} className="dashboard-sign-out">
-          <button type="submit">Encerrar sessão</button>
-        </form>
+        {!operator.simulation && (
+          <form action={endSession} className="dashboard-sign-out">
+            <button type="submit">Encerrar sessão</button>
+          </form>
+        )}
       </div>
     </aside>
   );

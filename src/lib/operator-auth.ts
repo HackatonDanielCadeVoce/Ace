@@ -75,15 +75,15 @@ const simulatedOperator: Operator = {
 
 export const getOperatorContext = cache(
   async (): Promise<OperatorContext> => {
+    if (demoLoginEnabled) {
+      return { kind: "operator", operator: simulatedOperator };
+    }
+
     const session = await auth();
     const subject = session?.user?.subject;
 
     if (!subject) {
       return { kind: session ? "unlinked" : "unauthenticated" };
-    }
-
-    if (demoLoginEnabled && subject === DEMO_OPERATOR_SUBJECT) {
-      return { kind: "operator", operator: simulatedOperator };
     }
 
     const result = await withReadOnlyTransaction({}, (client) =>

@@ -18,6 +18,12 @@ export async function GET(_request: Request, { params }: OperationsRouteProps) {
       },
     );
   }
+  if (context.operator.simulation) {
+    return Response.json(
+      { error: "Operações indisponíveis no modo de simulação." },
+      { status: 404, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   const canManage = context.operator.permissionCodes.includes(
     "protocolo.gerenciar",
   );

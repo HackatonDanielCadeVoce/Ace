@@ -47,7 +47,7 @@ A autenticação usa OIDC genérico via Auth.js. Configure no servidor `AUTH_OID
 
 O acesso é negado por padrão. Um administrador deve criar/vincular manualmente um usuário interno ativo e seus perfis no banco. O valor de `dc.usuario_interno.identificador_autenticacao` deve ser exatamente `<issuer normalizado>|<sub OIDC>`; a aplicação não cria usuários automaticamente. O operador precisa da permissão `ocorrencia.ler` ou `protocolo.gerenciar` para W07/W08. `ambito.transversal` habilita a consulta além do órgão associado; sem essa permissão, a consulta restringe os resultados ao órgão do operador.
 
-Para demonstração local temporária, defina `AUTH_DEMO_LOGIN=true` no `.env.local` e reinicie o Next.js. A tela mostrará “Entrar na simulação” sem exigir OIDC; a identidade simulada usa uma organização fictícia sem acesso transversal e a interface exibe um aviso persistente. Esse modo só é habilitado quando `NODE_ENV` não é `production`, não representa autenticação e não deve ser usado para validar acesso a dados reais. Remova a variável ao terminar a demonstração.
+Para o hackathon, defina `AUTH_DEMO_LOGIN=true` no `.env.local` e reinicie o Next.js. Em desenvolvimento, o acesso interno será aberto diretamente como operador simulado, sem passar pela tela de login ou criar uma sessão Auth.js. A interface exibe um aviso persistente; operações de escrita e arquivos ficam bloqueados e as telas de protocolos retornam vazias, sem consultar dados reais. Esse modo só é habilitado quando `NODE_ENV` não é `production`; não representa autenticação nem deve ser usado para validar acesso a dados reais. Remova a variável ao terminar a demonstração.
 
 ### Workflow, vistorias e arquivos privados
 
