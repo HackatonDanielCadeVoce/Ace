@@ -13,7 +13,7 @@ body{{margin:0;font-family:B,sans-serif;color:#2B2B2B}} .p{{width:1504px;height:
 h1{{font-size:44px;margin:0 0 8px}} .sub{{font-size:20px;color:#5E5E5E;margin:0 0 32px}} h2{{font-size:22px;margin:0 0 12px}}
 ul{{list-style:none;margin:0;padding:0;font-size:17px}} li{{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #D0D0D0}} .pg{{color:#5E5E5E}}
 .n{{font-size:16px;color:#5E5E5E;line-height:1.5;margin-top:28px;max-width:560px}} .c{{flex:1}}
-</style></head><body><div class="p"><div class="c"><h1>Minuano · Wireframes</h1><p class="sub">Baixa fidelidade · Defesa Civil de Pelotas<br>Hackapel 2026 · Equipe Ace · 13/12/2026</p>
+</style></head><body><div class="p"><div class="c"><h1>Minuano · Wireframes</h1><p class="sub">Baixa fidelidade · Defesa Civil de Pelotas<br>Hackapel 2026 · Equipe Pastel de Belém · 13/12/2026</p>
 <h2>App da população (mobile, 390 px)</h2><ul>{li(mob, 2)}</ul>
 <p class="n">Cinza de propósito: mostra estrutura, hierarquia e fluxo, não cor nem marca. Retângulos com X são imagens ou mapas; barras cinza são texto; círculos são ícones; números pretos marcam passos ou itens em ordem. Telas baseadas no código da branch main em 13/12.</p></div>
 <div class="c"><h2>Sistema web da Defesa Civil (1440 px)</h2><ul>{li(web, 2+len(mob))}</ul>
@@ -25,5 +25,5 @@ with sync_playwright() as pw:
     pg.pdf(path=OUT+'/capa.pdf', width='1504px', height='996px', print_background=True, margin={'top':'0','bottom':'0','left':'0','right':'0'}, page_ranges='1'); b.close()
 w = PdfWriter()
 for f in ['capa'] + ['pdf/'+k for k,*_ in idx]: w.append(PdfReader(f'{OUT}/{f}.pdf'))
-w.add_metadata({'/Title': 'Minuano · Wireframes de baixa fidelidade', '/Author': 'Equipe Ace'})
+w.add_metadata({'/Title': 'Minuano · Wireframes de baixa fidelidade', '/Author': 'Equipe Pastel de Belém'})
 w.write(OUT+'/Minuano-wireframes.pdf'); print(len(w.pages))
