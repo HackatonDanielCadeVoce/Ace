@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "NEXUS | Defesa Civil de Pelotas",
-    short_name: "NEXUS",
+    name: "Minuano | Defesa Civil de Pelotas",
+    short_name: "Minuano",
     description: "Informação e serviços digitais da Defesa Civil de Pelotas.",
     start_url: "/",
     scope: "/",
@@ -31,7 +31,7 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "maskable",
       },
       {
-        src: "/nexus-mark.svg",
+        src: "/minuano-mark.svg",
         sizes: "any",
         type: "image/svg+xml",
         purpose: "any",

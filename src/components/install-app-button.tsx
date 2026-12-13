@@ -37,7 +37,7 @@ export function InstallAppButton() {
       await installPrompt.prompt();
       await installPrompt.userChoice;
     } catch (error) {
-      console.error("Não foi possível iniciar a instalação do NEXUS:", error);
+      console.error("Não foi possível iniciar a instalação do Minuano:", error);
     } finally {
       setInstallPrompt(null);
     }

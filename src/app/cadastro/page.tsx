@@ -34,7 +34,17 @@ export default async function RegistrationPage({
   return (
     <main className="auth-page">
       <section aria-labelledby="registration-title" className="auth-panel">
-        <p className="auth-brand">NEXUS · Defesa Civil de Pelotas</p>
+        <div className="auth-brand">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Minuano"
+            className="minuano-auth-logo"
+            height={32}
+            src="/identity/minuano-logo.svg"
+            width={158}
+          />
+          <span>Defesa Civil de Pelotas</span>
+        </div>
         <h1 id="registration-title">Criar senha</h1>
         <p>
           O cadastro cria um operador na organização de testes com acesso somente

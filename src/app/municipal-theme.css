@@ -25,22 +25,16 @@
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  min-height: 108px;
-  gap: 32px;
-  padding: 18px 36px;
+  min-height: 84px;
+  gap: 20px;
+  padding: 16px 36px;
   border-top: 8px solid #1b1b23;
   border-bottom: 1px solid #e0e1e6;
   background: #f2f2f2;
 }
-.municipal-masthead > img { display: block; width: 168px; height: 52px; object-fit: contain; }
-.municipal-masthead-title { display: flex; flex-direction: column; padding-left: 28px; border-left: 1px solid #d2d4dd; }
+.municipal-masthead-title { display: flex; flex-direction: column; gap: 2px; }
 .municipal-masthead-title strong { color: #25252d; font-size: 21px; font-weight: 800; letter-spacing: .06em; }
 .municipal-masthead-title span { color: #5b5e69; font-size: 13px; }
-.municipal-motif { display: grid; grid-template-columns: repeat(2, 24px); margin-left: auto; }
-.municipal-motif i { width: 24px; height: 24px; background: #35a4ef; border-radius: 0 100% 0 0; }
-.municipal-motif i:nth-child(2) { background: #f9cf13; transform: rotate(90deg); }
-.municipal-motif i:nth-child(3) { background: #f9424b; transform: rotate(270deg); }
-.municipal-motif i:nth-child(4) { background: #ff9f1b; transform: rotate(180deg); }
 
 .dashboard-layout .dashboard-sidebar {
   height: calc(100vh - 20px);
@@ -122,7 +116,6 @@
 
 .auth-page { position: relative; background: #f2f2f2; border-top: 10px solid #1b1b23; }
 .auth-panel { position: relative; overflow: hidden; border: 1px solid #e0e1e6; border-radius: 20px; box-shadow: 0 15px 55px #242d4512; padding: 42px; }
-.auth-panel::before { content: ""; display: block; width: 168px; height: 55px; margin-bottom: 28px; background: url("/identity/pelotas.svg") center / contain no-repeat; }
 .auth-panel::after { content: ""; position: absolute; right: 0; top: 0; width: 70px; height: 70px; background: #35a4ef; border-radius: 0 0 0 100%; }
 .auth-page .auth-brand { color: #2854bd; font-size: 13px; }
 .auth-page h1 { color: #25252d; font-weight: 800; letter-spacing: -.04em; }
@@ -135,9 +128,7 @@
 }
 @media (max-width: 900px) {
   .dashboard-layout { grid-template-columns: minmax(0, 1fr); }
-  .municipal-masthead { gap: 18px; padding: 16px 24px; min-height: 90px; }
-  .municipal-masthead > img { width: 136px; height: 42px; }
-  .municipal-masthead-title { padding-left: 18px; }
+  .municipal-masthead { gap: 16px; padding: 14px 24px; min-height: 76px; }
   .dashboard-layout .dashboard-sidebar { position: static; height: auto; min-height: 0; overflow: visible; padding: 16px 24px; border-right: 0; border-bottom: 1px solid var(--borda); }
   .dashboard-layout .dashboard-brand { padding: 0 0 12px; }
   .dashboard-layout .dashboard-nav { margin-top: 16px; gap: 16px; }
@@ -146,12 +137,9 @@
   .dashboard-layout .dashboard-profile { margin-top: 20px; padding-top: 16px; }
 }
 @media (max-width: 560px) {
-  .municipal-masthead { padding: 14px 18px; gap: 14px; }
-  .municipal-masthead > img { width: 116px; }
-  .municipal-masthead-title { padding-left: 14px; }
+  .municipal-masthead { padding: 12px 18px; gap: 12px; }
   .municipal-masthead-title strong { font-size: 16px; }
-  .municipal-masthead-title span { font-size: 11px; max-width: 130px; }
-  .municipal-motif { display: none; }
+  .municipal-masthead-title span { font-size: 11px; }
   .dashboard-layout .dashboard-main { padding: 24px 16px 32px; }
   .dashboard-layout .dashboard-header { flex-wrap: wrap; gap: 16px; }
   .dashboard-layout .dashboard-card { padding: 18px; border-radius: 12px; }
@@ -207,3 +195,36 @@
 .remessa-card { border-top: 1px solid #dce0e8; margin-top: 24px; padding-top: 20px; }
 .remessa-card li { margin: 12px 0; overflow-wrap: anywhere; }
 .remessas-panel code { overflow-wrap: anywhere; }
+
+/* Marca Minuano (cabeçalho, barra lateral e telas de acesso) */
+.minuano-masthead-logo {
+  display: block;
+  width: auto;
+  height: 30px;
+  max-width: 170px;
+  object-fit: contain;
+}
+
+.minuano-sidebar-logo {
+  display: block;
+  width: auto;
+  height: 26px;
+  max-width: 150px;
+  margin-bottom: 4px;
+  object-fit: contain;
+}
+
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.minuano-auth-logo {
+  display: block;
+  width: auto;
+  height: 32px;
+  max-width: 180px;
+  object-fit: contain;
+}

@@ -22,7 +22,7 @@ export default async function MapForecastPage() {
   return (
     <DashboardFrame activeItem="map">
       <DashboardHeader
-        action={<StatusBadge variant="info">Antes · Motor NEXO</StatusBadge>}
+        action={<StatusBadge variant="info">Antes · Motor Minuano</StatusBadge>}
         description="Simulação territorial (DEM + TWI urbano), malha viária OSM 10×, Monte Carlo 72h, IA (Hurdle + ExtraTrees + CQR + XAI) e projeções oficiais"
         title="Mapa e previsão"
       />
