@@ -2059,11 +2059,20 @@
   vertical-align: middle;
 }
 
+.whatsapp-report-table-scroll tbody tr {
+  cursor: pointer;
+}
+
+.whatsapp-report-table-scroll tbody tr:hover {
+  background: var(--cinza-100, #f4f7fb);
+}
+
 .whatsapp-report-table-scroll tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.whatsapp-report-table-scroll tbody tr.report-row-selected {
+.whatsapp-report-table-scroll tbody tr.report-row-selected,
+.whatsapp-report-table-scroll tbody tr.report-row-selected:hover {
   background: var(--azul-100);
 }
 

@@ -122,7 +122,10 @@ export function WhatsAppReportInbox({
           selectedId={selectedReport?.id}
           simulated={simulated}
         />
-        <WhatsAppReportDetails report={selectedReport} />
+        <WhatsAppReportDetails
+          key={selectedReport?.id ?? "empty"}
+          report={selectedReport}
+        />
       </div>
     </div>
   );

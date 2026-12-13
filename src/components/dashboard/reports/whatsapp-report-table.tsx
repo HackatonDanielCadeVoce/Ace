@@ -70,12 +70,16 @@ export function WhatsAppReportTable({
                   aria-selected={report.id === selectedId}
                   className={report.id === selectedId ? "report-row-selected" : ""}
                   key={report.id}
+                  onClick={() => onSelect(report.id)}
                 >
                   <td>
                     <button
                       aria-label={`Abrir relato ${report.id}, recebido às ${report.receivedAt}`}
                       className="report-row-open"
-                      onClick={() => onSelect(report.id)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onSelect(report.id);
+                      }}
                       type="button"
                     >
                       {report.receivedAt}
