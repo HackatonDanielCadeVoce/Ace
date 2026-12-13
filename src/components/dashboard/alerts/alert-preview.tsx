@@ -43,10 +43,15 @@ export function AlertPreview({
   title,
   validUntil,
 }: AlertPreviewProps) {
-  const severity = alertSeverities.find((item) => item.id === severityId);
-  if (!severity) {
-    throw new Error(`Nível de alerta desconhecido: ${severityId}`);
-  }
+  const normalizedSeverityId =
+    severityId === ("alerta" as string)
+      ? "severo"
+      : severityId === ("emergencia" as string)
+        ? "extremo"
+        : severityId;
+  const severity =
+    alertSeverities.find((item) => item.id === normalizedSeverityId) ??
+    alertSeverities[0];
 
   const areaSummary = areas.length
     ? areas.join(", ")

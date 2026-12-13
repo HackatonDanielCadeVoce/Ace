@@ -33,11 +33,26 @@ interface AlertSource {
   name: string;
 }
 
+type DbAlertSeverity = "informativo" | "atencao" | "alerta" | "emergencia";
+
+function toApiSeverity(severity: AlertSeverity): DbAlertSeverity {
+  if (severity === "severo") return "alerta";
+  if (severity === "extremo") return "emergencia";
+  return severity;
+}
+
+function fromApiSeverity(severity: string): AlertSeverity {
+  if (severity === "alerta" || severity === "severo") return "severo";
+  if (severity === "emergencia" || severity === "extremo") return "extremo";
+  if (severity === "atencao") return "atencao";
+  return "informativo";
+}
+
 interface AlertRecord {
   id: string;
   title: string;
   message: string;
-  severity: AlertSeverity;
+  severity: DbAlertSeverity | AlertSeverity;
   status: string;
   source_id: string;
   validFrom: string;
@@ -187,7 +202,7 @@ export function AlertComposer() {
 
   function loadDraft(alert: AlertRecord) {
     setDraft({
-      severity: alert.severity,
+      severity: fromApiSeverity(alert.severity),
       eventId: alert.event_id ?? "",
       sourceId: alert.source_id,
       title: alert.title,
@@ -200,13 +215,13 @@ export function AlertComposer() {
     });
     setDraftId(alert.id);
     setExpectedUpdatedAt(alert.updatedAt);
-    setMessage(`Editando rascunho ${alert.id}.`);
+    setMessage(`Editando rascunho "${alert.title}".`);
     setError("");
   }
 
   function startReplacement(alert: AlertRecord) {
     setDraft({
-      severity: alert.severity,
+      severity: fromApiSeverity(alert.severity),
       eventId: alert.event_id ?? "",
       sourceId: alert.source_id,
       title: alert.title,
@@ -231,28 +246,45 @@ export function AlertComposer() {
         .map((area) => area.name),
     [data.areas, draft.areas],
   );
-  const draftPayload = () => ({
-    id: draftId || null,
-    expectedUpdatedAt: expectedUpdatedAt || null,
-    title: draft.title,
-    message: draft.instructions,
-    severity: draft.severity,
-    sourceId: draft.sourceId,
-    eventId: draft.eventId || null,
-    areaIds: draft.areas,
-    validFrom: new Date(draft.validFrom).toISOString(),
-    validUntil: new Date(draft.validUntil).toISOString(),
-    substituteId: draft.substituteId || null,
-  });
+
+  function buildDraftPayload() {
+    const validFromDate = new Date(draft.validFrom);
+    const validUntilDate = new Date(draft.validUntil);
+    if (
+      !draft.validFrom ||
+      !draft.validUntil ||
+      Number.isNaN(validFromDate.getTime()) ||
+      Number.isNaN(validUntilDate.getTime())
+    ) {
+      throw new Error("Informe datas válidas de início e fim da validade.");
+    }
+    if (!draft.sourceId) {
+      throw new Error("Selecione uma fonte de dados ativa.");
+    }
+    return {
+      id: draftId || null,
+      expectedUpdatedAt: expectedUpdatedAt || null,
+      title: draft.title,
+      message: draft.instructions,
+      severity: toApiSeverity(draft.severity),
+      sourceId: draft.sourceId,
+      eventId: draft.eventId || null,
+      areaIds: draft.areas,
+      validFrom: validFromDate.toISOString(),
+      validUntil: validUntilDate.toISOString(),
+      substituteId: draft.substituteId || null,
+    };
+  }
 
   async function saveDraft() {
     setError("");
     setMessage("");
     setBusy(true);
     try {
+      const payload = buildDraftPayload();
       const result = await jsonRequest({
         action: "save",
-        draft: draftPayload(),
+        draft: payload,
       });
       setDraftId(result.id);
       setExpectedUpdatedAt(result.updatedAt);
@@ -266,18 +298,21 @@ export function AlertComposer() {
   }
 
   async function publishDraft() {
-    if (!draftId) {
-      setError("Salve o rascunho antes de solicitar a publicação.");
-      return;
-    }
     setError("");
     setMessage("");
     setBusy(true);
     try {
+      const payload = buildDraftPayload();
+      const saved = await jsonRequest({
+        action: "save",
+        draft: payload,
+      });
+      setDraftId(saved.id);
+      setExpectedUpdatedAt(saved.updatedAt);
       await jsonRequest({
         action: "publish",
-        id: draftId,
-        expectedUpdatedAt,
+        id: saved.id,
+        expectedUpdatedAt: saved.updatedAt,
         reason: reason || null,
       });
       resetDraft();
@@ -514,7 +549,6 @@ export function AlertComposer() {
               busy ||
               loading ||
               data.simulated ||
-              !draftId ||
               draft.areas.length === 0 ||
               tooManyActions
             }
