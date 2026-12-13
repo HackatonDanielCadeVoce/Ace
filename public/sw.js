@@ -1,6 +1,5 @@
-const CACHE_NAME = "nexus-shell-v2";
+const CACHE_NAME = "nexus-static-v3";
 const APP_SHELL = [
-  "/",
   "/manifest.webmanifest",
   "/nexus-mark.svg",
   "/icons/icon-192.png",
@@ -42,20 +41,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok && url.pathname === "/") {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
-          }
-          return response;
-        })
-        .catch(async () => {
-          const cache = await caches.open(CACHE_NAME);
-          return (await cache.match(request)) ?? (await cache.match("/")) ?? Response.error();
-        }),
-    );
+    event.respondWith(fetch(request).catch(() => Response.error()));
     return;
   }
 

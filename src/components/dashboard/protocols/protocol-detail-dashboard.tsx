@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { demoProtocolDetail } from "@/data/protocol-detail-demo";
+import type { ProtocolDetail } from "@/lib/protocol-contracts";
 
 import { DashboardHeader } from "../dashboard-header";
 import { DashboardIcon } from "../icon";
@@ -11,7 +11,33 @@ import {
   StatusBadge,
 } from "../ui";
 
-export function ProtocolDetailDashboard() {
+interface ProtocolDetailDashboardProps {
+  protocol: ProtocolDetail;
+}
+
+export function ProtocolDetailDashboard({
+  protocol,
+}: ProtocolDetailDashboardProps) {
+  const fields = [
+    { label: "Tipo", value: protocol.type },
+    {
+      label: "Descrição da solicitação",
+      value: "Texto livre não exibido nesta integração.",
+    },
+    { label: "Bairro", value: protocol.neighborhood },
+    {
+      label: "Endereço completo",
+      value: "Restrito nesta tela; exibimos somente o bairro.",
+    },
+    { label: "Origem", value: protocol.origin },
+    { label: "Recebido em", value: protocol.openedAt },
+    { label: "Prazo", value: protocol.deadline ?? "Sem prazo futuro registrado" },
+    {
+      label: "Dados do solicitante",
+      value: "Dados pessoais e de contato não são exibidos nesta integração.",
+    },
+  ];
+
   return (
     <div className="protocol-detail-page">
       <nav aria-label="Navegação estrutural" className="protocol-detail-breadcrumb">
@@ -19,17 +45,20 @@ export function ProtocolDetailDashboard() {
           <li>
             <Link href="/protocolos-laudos">Protocolos e laudos</Link>
           </li>
-          <li aria-current="page">{demoProtocolDetail.id}</li>
+          <li aria-current="page">{protocol.id}</li>
         </ol>
       </nav>
       <DashboardHeader
         action={
           <div className="protocol-detail-actions">
+            <StatusBadge variant={protocol.statusVariant}>
+              {protocol.status}
+            </StatusBadge>
             <div className="protocol-detail-action-group">
               <DashboardButton
                 aria-describedby="protocol-inspection-help"
                 disabled
-                title="Registrar vistoria será habilitado após a integração."
+                title="Registrar vistoria será habilitado após a integração das operações de escrita."
               >
                 <DashboardIcon name="check" size={18} />
                 Registrar vistoria
@@ -42,7 +71,7 @@ export function ProtocolDetailDashboard() {
               <DashboardButton
                 aria-describedby="protocol-report-help"
                 disabled
-                title="O laudo só poderá ser emitido após uma vistoria integrada."
+                title="A emissão de laudos será habilitada após a integração das operações de escrita."
                 variant="secondary"
               >
                 Emitir laudo
@@ -53,13 +82,9 @@ export function ProtocolDetailDashboard() {
             </div>
           </div>
         }
-        description={`${demoProtocolDetail.summary} · prazo da vistoria: ${demoProtocolDetail.deadline}`}
-        title={`${demoProtocolDetail.title} · ${demoProtocolDetail.id}`}
+        description={`Protocolo ${protocol.id} · aberto em ${protocol.openedAt}`}
+        title={`${protocol.type} · ${protocol.id}`}
       />
-      <p className="protocol-detail-demo-notice">
-        Demonstração visual: dados pessoais, fotos e andamento são fictícios e
-        não representam solicitações reais.
-      </p>
       <div className="protocol-detail-layout">
         <DashboardCard
           className="protocol-request-card"
@@ -70,29 +95,19 @@ export function ProtocolDetailDashboard() {
             title="Solicitação"
           />
           <dl className="protocol-detail-fields">
-            {demoProtocolDetail.requester.map((field) => (
+            {fields.map((field) => (
               <div key={field.label}>
                 <dt>{field.label}</dt>
                 <dd>{field.value}</dd>
               </div>
             ))}
           </dl>
-          <div
-            aria-label="Fotos enviadas (2)"
-            className="protocol-photos"
-            role="group"
-          >
-            <h3>Fotos enviadas (2)</h3>
-            <ul>
-              {demoProtocolDetail.photos.map((photo) => (
-                <li key={photo}>
-                  <div aria-label={`Imagem demonstrativa: ${photo}`} role="img">
-                    {photo}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <section aria-labelledby="protocol-documents-title" className="protocol-photos">
+            <h3 id="protocol-documents-title">Documentos e anexos</h3>
+            <p>
+              Arquivos privados não são disponibilizados nesta integração.
+            </p>
+          </section>
         </DashboardCard>
         <div className="protocol-detail-sidebar">
           <DashboardCard
@@ -101,43 +116,39 @@ export function ProtocolDetailDashboard() {
           >
             <DashboardSectionHeading
               id="protocol-timeline-title"
-              title="Andamento"
+              title="Andamento auditável"
             />
-            <ol className="protocol-timeline">
-              {demoProtocolDetail.timeline.map((step, index) => (
-                <li
-                  aria-current={step.state === "current" ? "step" : undefined}
-                  className={`protocol-timeline-step protocol-timeline-step-${step.state}`}
-                  key={step.title}
-                >
-                  <span className="protocol-timeline-indicator">
-                    <span className="protocol-timeline-marker">
-                      {step.state === "completed" && (
+            {protocol.timeline.length === 0 ? (
+              <p className="protocol-empty-message">
+                Não há eventos com autoria disponíveis para exibição.
+              </p>
+            ) : (
+              <ol className="protocol-timeline">
+                {protocol.timeline.map((step, index) => (
+                  <li
+                    className="protocol-timeline-step protocol-timeline-step-completed"
+                    key={step.id}
+                  >
+                    <span className="protocol-timeline-indicator">
+                      <span className="protocol-timeline-marker">
                         <DashboardIcon name="check" size={16} />
+                      </span>
+                      {index < protocol.timeline.length - 1 && (
+                        <span
+                          aria-hidden="true"
+                          className="protocol-timeline-connector"
+                        />
                       )}
                     </span>
-                    {index < demoProtocolDetail.timeline.length - 1 && (
-                      <span
-                        aria-hidden="true"
-                        className="protocol-timeline-connector"
-                      />
-                    )}
-                  </span>
-                  <span className="protocol-timeline-copy">
-                    <strong>
-                      {step.state === "completed" && (
-                        <span className="sr-only">Concluído: </span>
-                      )}
-                      {step.state === "current" && (
-                        <span className="sr-only">Etapa atual: </span>
-                      )}
-                      {step.title}
-                    </strong>
-                    <span>{step.detail}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
+                    <span className="protocol-timeline-copy">
+                      <strong>{step.title}</strong>
+                      <span>{step.detail}</span>
+                      <span>{step.author}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </DashboardCard>
           <DashboardCard
             className="protocol-agencies-card"
@@ -147,28 +158,42 @@ export function ProtocolDetailDashboard() {
               id="protocol-agencies-title"
               title="Órgãos envolvidos"
             />
-            <ul className="protocol-agencies">
-              {demoProtocolDetail.agencies.map((agency) => (
-                <li key={agency.name}>
-                  <span>
-                    <strong>{agency.name}</strong>
-                    <span>{agency.responsibility}</span>
-                  </span>
-                  <StatusBadge variant={agency.variant}>
-                    {agency.status === "Concluído" && (
-                      <DashboardIcon name="check" size={14} />
-                    )}
-                    {agency.status}
-                  </StatusBadge>
-                </li>
-              ))}
-            </ul>
+            {protocol.agencies.length === 0 ? (
+              <p className="protocol-empty-message">
+                Nenhum encaminhamento registrado.
+              </p>
+            ) : (
+              <ul className="protocol-agencies">
+                {protocol.agencies.map((agency) => (
+                  <li key={agency.id}>
+                    <span>
+                      <strong>{agency.name}</strong>
+                      <span>Encaminhamento registrado</span>
+                    </span>
+                    <StatusBadge
+                      variant={
+                        agency.status === "Concluído"
+                          ? "success"
+                          : agency.status === "Aguarda retorno"
+                            ? "attention"
+                            : "neutral"
+                      }
+                    >
+                      {agency.status === "Concluído" && (
+                        <DashboardIcon name="check" size={14} />
+                      )}
+                      {agency.status}
+                    </StatusBadge>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="protocol-detail-action-group protocol-forward-action-group">
               <DashboardButton
                 aria-describedby="protocol-forward-help"
                 className="protocol-forward-button"
                 disabled
-                title="O encaminhamento depende da integração com os órgãos."
+                title="O encaminhamento depende da integração das operações de escrita."
                 variant="secondary"
               >
                 Encaminhar a outro órgão

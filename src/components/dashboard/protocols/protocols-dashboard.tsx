@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 import {
-  demoProtocols,
-  protocolFilters,
+  protocolFilterIds,
   type ProtocolFilter,
-  type ProtocolSort,
-} from "@/data/protocols-demo";
+  type ProtocolListData,
+  type ProtocolListQuery,
+} from "@/lib/protocol-contracts";
 
 import { DashboardHeader } from "../dashboard-header";
 import { DashboardDataTable } from "../data-table";
@@ -26,30 +26,55 @@ const tableHeaders = [
   "Prazo",
 ];
 
-export function ProtocolsDashboard() {
-  const [activeFilter, setActiveFilter] = useState<ProtocolFilter>("all");
-  const [sort, setSort] = useState<ProtocolSort>("deadline");
-  const [selectedId, setSelectedId] = useState("PRT-2026-0412");
-  const filter = protocolFilters.find(({ id }) => id === activeFilter)!;
+const filterLabels: Record<ProtocolFilter, string> = {
+  all: "Todos",
+  collapse: "Risco de desabamento",
+  housing: "Moradia irregular e laudos",
+  tree: "Árvore com risco de queda",
+  fire: "Incêndio",
+  other: "Outros",
+};
 
-  const filteredProtocols = demoProtocols.filter(
-    (protocol) => activeFilter === "all" || protocol.category === activeFilter,
-  );
-  const visibleProtocols = [...filteredProtocols].sort((a, b) => {
-    if (sort === "deadline") {
-      if (a.id === selectedId) return -1;
-      if (b.id === selectedId) return 1;
-      if (!a.deadline) return 1;
-      if (!b.deadline) return -1;
-      return a.deadline.localeCompare(b.deadline);
-    }
+function formatDeadline(value: string | null): string {
+  if (!value) return "Sem prazo";
 
-    if (sort === "recent") {
-      return b.receivedAt.localeCompare(a.receivedAt);
-    }
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: "America/Sao_Paulo",
+  }).format(new Date(value));
+}
 
-    return a.neighborhood.localeCompare(b.neighborhood, "pt-BR");
-  });
+interface ProtocolsDashboardProps {
+  data: ProtocolListData;
+  query: ProtocolListQuery;
+}
+
+export function ProtocolsDashboard({ data, query }: ProtocolsDashboardProps) {
+  const router = useRouter();
+  const filters = protocolFilterIds.map((id) => ({
+    id,
+    label: filterLabels[id],
+    count: data.counts[id],
+  }));
+  const activeFilter = {
+    id: query.filter,
+    label: filterLabels[query.filter],
+    count: data.counts[query.filter],
+  };
+
+  function navigate(next: Partial<ProtocolListQuery>) {
+    const filter = next.filter ?? query.filter;
+    const sort = next.sort ?? query.sort;
+    const page = next.page ?? data.page;
+    const search = new URLSearchParams({
+      filter,
+      sort,
+      page: String(page),
+    });
+
+    router.push(`/protocolos-laudos?${search.toString()}`);
+  }
 
   const tableAction = (
     <label className="protocols-sort">
@@ -62,10 +87,10 @@ export function ProtocolsDashboard() {
             value === "recent" ||
             value === "neighborhood"
           ) {
-            setSort(value);
+            navigate({ sort: value, page: 1 });
           }
         }}
-        value={sort}
+        value={query.sort}
       >
         <option value="deadline">Prazo mais próximo</option>
         <option value="recent">Mais recentes</option>
@@ -74,35 +99,19 @@ export function ProtocolsDashboard() {
     </label>
   );
 
-  const rows = visibleProtocols.map((protocol) => ({
+  const rows = data.items.map((protocol) => ({
     id: protocol.id,
-    selected: selectedId === protocol.id,
     cells: [
-      protocol.id === "PRT-2026-0412" ? (
-        <Link
-          className="protocol-reference-button"
-          href={`/protocolos-laudos/${protocol.id}`}
-          key={`${protocol.id}-reference`}
-        >
-          {protocol.id}
-        </Link>
-      ) : (
-        <button
-          aria-pressed={selectedId === protocol.id}
-          className="protocol-reference-button"
-          key={`${protocol.id}-reference`}
-          onClick={() => setSelectedId(protocol.id)}
-          type="button"
-        >
-          {protocol.id}
-        </button>
-      ),
+      <Link
+        className="protocol-reference-button"
+        href={`/protocolos-laudos/${encodeURIComponent(protocol.id)}`}
+        key={`${protocol.id}-reference`}
+      >
+        {protocol.id}
+      </Link>,
       <span className="protocol-type-cell" key={`${protocol.id}-type`}>
         <DashboardIcon name={protocol.icon} size={20} />
-        <span>
-          <strong>{protocol.type}</strong>
-          {protocol.subtitle && <span>{protocol.subtitle}</span>}
-        </span>
+        <strong>{protocol.type}</strong>
       </span>,
       protocol.neighborhood,
       protocol.origin,
@@ -118,13 +127,16 @@ export function ProtocolsDashboard() {
       </StatusBadge>,
       protocol.deadlineUrgent ? (
         <strong className="protocol-deadline-urgent" key={`${protocol.id}-deadline`}>
-          {protocol.deadlineLabel}
+          {formatDeadline(protocol.deadline)}
         </strong>
       ) : (
-        protocol.deadlineLabel
+        formatDeadline(protocol.deadline)
       ),
     ],
   }));
+
+  const firstItem = data.total === 0 ? 0 : (data.page - 1) * data.pageSize + 1;
+  const lastItem = Math.min(data.page * data.pageSize, data.total);
 
   return (
     <div className="protocols-page">
@@ -132,7 +144,7 @@ export function ProtocolsDashboard() {
         action={
           <DashboardButton
             disabled
-            title="A criação de protocolos depende da integração com a API."
+            title="A criação de protocolos depende da implementação das operações de escrita."
           >
             <DashboardIcon name="plus" size={18} />
             Novo protocolo
@@ -141,16 +153,11 @@ export function ProtocolsDashboard() {
         description="Desastres individuais · situações isoladas que envolvem um ou mais órgãos"
         title="Protocolos e laudos"
       />
-      <p className="protocol-demo-notice">
-        Demonstração visual: os totais refletem o mockup e os cinco protocolos
-        listados são exemplos fictícios. Criar protocolos depende da integração
-        com a API.
-      </p>
       <FilterChipBar
-        activeFilter={activeFilter}
+        activeFilter={query.filter}
         ariaLabel="Filtrar protocolos por categoria"
-        filters={protocolFilters}
-        onChange={setActiveFilter}
+        filters={filters}
+        onChange={(filter) => navigate({ filter, page: 1 })}
       />
       <DashboardCard
         className="protocols-table-card"
@@ -159,15 +166,42 @@ export function ProtocolsDashboard() {
         <DashboardSectionHeading
           action={tableAction}
           id="protocols-table-title"
-          title={`${filter.count} protocolos abertos`}
+          title={`${activeFilter.count} ${activeFilter.count === 1 ? "protocolo" : "protocolos"}`}
         />
         <DashboardDataTable
           ariaLabel="Protocolos e prazos"
           className="protocols-table-scroll"
+          emptyMessage="Nenhum protocolo disponível para os filtros selecionados."
           headers={tableHeaders}
           minimumWidth={900}
           rows={rows}
         />
+        <nav aria-label="Paginação de protocolos" className="protocol-pagination">
+          <span>
+            {data.total === 0
+              ? "Nenhum protocolo encontrado"
+              : `Exibindo ${firstItem}–${lastItem} de ${data.total}`}
+          </span>
+          <div>
+            <DashboardButton
+              disabled={data.page <= 1}
+              onClick={() => navigate({ page: data.page - 1 })}
+              variant="secondary"
+            >
+              Anterior
+            </DashboardButton>
+            <span>
+              Página {data.page} de {data.totalPages}
+            </span>
+            <DashboardButton
+              disabled={data.page >= data.totalPages}
+              onClick={() => navigate({ page: data.page + 1 })}
+              variant="secondary"
+            >
+              Próxima
+            </DashboardButton>
+          </div>
+        </nav>
       </DashboardCard>
     </div>
   );

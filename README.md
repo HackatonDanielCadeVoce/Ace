@@ -4,7 +4,7 @@ Sistema web da Defesa Civil de Pelotas, com uma área pública para a comunidade
 
 ## Executar o frontend
 
-Requisitos: Node.js 18.18+ e acesso a uma instância PostgreSQL já configurada.
+Requisitos: Node.js 20+ e acesso a uma instância PostgreSQL já configurada.
 
 ```sh
 npm install
@@ -17,9 +17,9 @@ Edite `.env.local` com os dados de conexão do PostgreSQL existente e inicie o N
 npm run dev
 ```
 
-A aplicação fica em `http://localhost:3000`. O endpoint `GET /api/health/db` executa `SELECT 1` usando a conexão do servidor; sem `DATABASE_URL` responde com status `503`. O navegador nunca recebe credenciais nem se conecta diretamente ao banco.
+A aplicação fica em `http://localhost:3000`. Gere um `AUTH_SECRET` exclusivo para o ambiente (`openssl rand -base64 32`) e configure `AUTH_URL`. O endpoint `GET /api/health/db` executa `SELECT 1` usando a conexão do servidor; sem `DATABASE_URL` responde com status `503`. O navegador nunca recebe credenciais nem se conecta diretamente ao banco.
 
-O PWA publica o manifesto em `/manifest.webmanifest`, registra `public/sw.js` e mantém a página inicial em cache para oferecer um shell básico offline. Os recursos estáticos do Next.js são revalidados pela rede e só usam o cache como fallback offline. Alertas, mapas, protocolos, autenticação e fluxos operacionais ainda precisam de suas APIs e telas.
+O PWA publica o manifesto em `/manifest.webmanifest` e registra `public/sw.js`. Navegações e APIs sempre usam a rede e não são armazenadas em cache; apenas recursos estáticos públicos podem usar o cache como fallback offline. Telas autenticadas não ficam disponíveis offline.
 
 O VLibras Widget é carregado globalmente após a página ficar interativa, em todas as rotas. A tradução em Libras depende de conexão com a internet para carregar o serviço oficial.
 
@@ -37,15 +37,72 @@ Como o sistema ainda não possui autenticação administrativa, a API de estoque
 
 A tela de mapeamento de danos W06 está disponível em `/mapeamento-danos`. Ela reutiliza o mapa ilustrativo de W02 e mostra indicadores e áreas afetadas demonstrativos; salvar o evento no histórico depende de integração.
 
-A tela de protocolos e laudos W07 está disponível em `/protocolos-laudos`. Filtros e ordenação funcionam sobre exemplos fictícios; os totais são demonstrativos e criar protocolos depende da integração com a API.
+A tela de protocolos e laudos W07 está disponível em `/protocolos-laudos` e lê protocolos individuais do PostgreSQL no servidor, com filtros de categoria, ordenação e paginação. Os endpoints `GET /api/interno/protocolos` e `GET /api/interno/protocolos/[numero]` oferecem as leituras autenticadas. Criar e alterar protocolos permanece desabilitado.
 
-A tela de detalhes de protocolo W08 está disponível em `/protocolos-laudos/PRT-2026-0412`. Os dados pessoais e o andamento são fictícios; registrar vistoria, emitir laudo e encaminhar protocolos ainda dependem de integração.
+A tela W08 `/protocolos-laudos/[id]` carrega somente protocolos visíveis ao órgão do operador (ou ao operador com `ambito.transversal`). Exibe bairro, status, prazo, órgãos e fatos auditáveis; não consulta nem exibe CPF, contato, endereço completo, CadÚnico ou arquivos. Registrar vistoria, emitir laudo e encaminhar protocolos ainda dependem de tarefas futuras.
+
+### Login institucional
+
+A autenticação usa OIDC genérico via Auth.js. Configure no servidor `AUTH_OIDC_ISSUER`, `AUTH_OIDC_CLIENT_ID` e `AUTH_OIDC_CLIENT_SECRET`; o callback local é `http://localhost:3000/api/auth/callback/nexus-oidc`. O issuer deve usar HTTPS, exceto HTTP em loopback durante desenvolvimento. Sem configuração completa, o provedor permanece desativado e as páginas internas continuam protegidas.
+
+O acesso é negado por padrão. Um administrador deve criar/vincular manualmente um usuário interno ativo e seus perfis no banco. O valor de `dc.usuario_interno.identificador_autenticacao` deve ser exatamente `<issuer normalizado>|<sub OIDC>`; a aplicação não cria usuários automaticamente. O operador precisa da permissão `ocorrencia.ler` ou `protocolo.gerenciar` para W07/W08. `ambito.transversal` habilita a consulta além do órgão associado; sem essa permissão, a consulta restringe os resultados ao órgão do operador.
+
+Para demonstração local temporária, defina `AUTH_DEMO_LOGIN=true` no `.env.local` e reinicie o Next.js. A tela mostrará “Entrar na simulação” sem exigir OIDC; a identidade simulada usa uma organização fictícia sem acesso transversal e a interface exibe um aviso persistente. Esse modo só é habilitado quando `NODE_ENV` não é `production`, não representa autenticação e não deve ser usado para validar acesso a dados reais. Remova a variável ao terminar a demonstração.
 
 Os elementos compartilhados do painel — cartões, cabeçalhos, botões, status, barras de progresso e campos — ficam em `src/components/dashboard/ui.tsx`; tabelas e filtros reutilizáveis ficam em `src/components/dashboard/`.
 
 ## Banco de dados
 
-O PostgreSQL/PostGIS existente e sua documentação estão em [`database/README.md`](database/README.md). Este frontend não cria bancos, não executa migrações e não altera schemas ou dados. Configure uma conta de aplicação com os privilégios mínimos necessários; o endpoint de verificação precisa apenas abrir uma conexão e executar `SELECT 1`.
+O PostgreSQL/PostGIS existente e sua documentação estão em [`database/README.md`](database/README.md). Este frontend não cria bancos, não executa migrações no startup e não altera schemas ou dados operacionais. Configure uma conta de aplicação com os privilégios mínimos necessários; o endpoint de verificação precisa apenas abrir uma conexão e executar `SELECT 1`.
+
+### Credenciais locais da aplicação
+
+O acesso local usa o papel PostgreSQL `nexus_app`, separado do proprietário/superusuário `defesa_civil`. A senha foi gerada aleatoriamente e está somente em `.env.local`, arquivo ignorado pelo Git e com permissão restrita. Não copie o segredo para `.env.example`, documentação, logs ou commits. Em outros ambientes, injete `DATABASE_URL` por um gerenciador de segredos.
+
+Para T03/T04, `nexus_app` recebeu `CONNECT`, `USAGE` apenas em `dc` e grants `SELECT` por coluna estritamente necessários a autenticação e leitura de W07/W08. Não recebeu privilégios de escrita nem acesso ao schema `publico`. Os dados pessoais, endereço completo, observações, payloads e conteúdo de arquivos não foram concedidos. O escopo por órgão é aplicado em cada consulta do servidor; toda consulta operacional nova deve aplicar as mesmas regras de autorização e receber apenas grants explicitamente necessários. O papel ainda herda privilégios padrão de `PUBLIC` no banco e no schema `public` (incluindo `TEMP`); eles não foram revogados globalmente para evitar impacto em outros usuários. Nunca use `defesa_civil` como `DATABASE_URL`.
+
+O acesso local foi provisionado sem editar as migrations. Para repetir os grants em um ambiente aprovado, execute-os como administrador do banco depois de confirmar as tabelas/campos da versão instalada:
+
+```sql
+GRANT CONNECT ON DATABASE defesa_civil TO nexus_app;
+GRANT USAGE ON SCHEMA dc TO nexus_app;
+GRANT SELECT (id, orgao_id, ativo, identificador_autenticacao, nome_exibicao)
+  ON dc.usuario_interno TO nexus_app;
+GRANT SELECT (id, nome, sigla, ativo) ON dc.orgao TO nexus_app;
+GRANT SELECT (usuario_id, perfil_id) ON dc.usuario_perfil TO nexus_app;
+GRANT SELECT (id, nome, ativo) ON dc.perfil_acesso TO nexus_app;
+GRANT SELECT (perfil_id, permissao_id) ON dc.perfil_permissao TO nexus_app;
+GRANT SELECT (id, codigo) ON dc.permissao TO nexus_app;
+GRANT SELECT (id, numero, ocorrencia_id, aberto_em, responsavel_id, situacao)
+  ON dc.protocolo TO nexus_app;
+GRANT SELECT (id, classificacao, tipo_ocorrencia_id, local_id, recebido_em, registro_origem_id)
+  ON dc.ocorrencia TO nexus_app;
+GRANT SELECT (id, codigo, nome) ON dc.tipo_ocorrencia TO nexus_app;
+GRANT SELECT (id, bairro) ON dc.local TO nexus_app;
+GRANT SELECT (protocolo_id) ON dc.solicitacao_laudo TO nexus_app;
+GRANT SELECT (protocolo_id, orgao_id, situacao, prazo) ON dc.encaminhamento TO nexus_app;
+GRANT SELECT (protocolo_id, responsavel_id, equipe_id, situacao, prazo)
+  ON dc.tarefa_atendimento TO nexus_app;
+GRANT SELECT (id, orgao_id, ativo) ON dc.equipe TO nexus_app;
+GRANT SELECT (protocolo_id, situacao, agendada_em) ON dc.vistoria TO nexus_app;
+GRANT SELECT (id, protocolo_id, tipo, emitido_em)
+  ON dc.documento_emitido TO nexus_app;
+GRANT SELECT (id, protocolo_id, ocorrido_em, autor_id, situacao_anterior, situacao_nova)
+  ON dc.historico_protocolo TO nexus_app;
+GRANT SELECT (id, registro_externo_id) ON dc.registro_importado TO nexus_app;
+GRANT SELECT (id, sistema_origem_id) ON dc.registro_externo TO nexus_app;
+GRANT SELECT (id, nome) ON dc.sistema_origem TO nexus_app;
+```
+
+O grant de `SELECT` por coluna limita os campos, não as linhas; por isso a autorização por órgão/transversal precisa permanecer no serviço e ser validada em revisão. Não aplique `GRANT SELECT ON ALL TABLES`, não revogue privilégios de `PUBLIC` globalmente e não use `defesa_civil` como `DATABASE_URL`.
+
+Para rotacionar a senha no container local, abra uma sessão administrativa interativa e use o prompt protegido do `psql`:
+
+```sh
+docker exec -it database-db-1 psql -U defesa_civil -d defesa_civil
+```
+
+No prompt do `psql`, execute `\password nexus_app`, informe a nova senha e atualize `DATABASE_URL` em `.env.local`. Reinicie o servidor Next.js para carregar a configuração. Não passe senhas como argumento SQL ou na linha de comando.
 
 ## Documentação do projeto
 

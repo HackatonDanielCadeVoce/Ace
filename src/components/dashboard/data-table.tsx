@@ -9,6 +9,7 @@ export interface DashboardDataTableRow {
 interface DashboardDataTableProps {
   ariaLabel: string;
   className?: string;
+  emptyMessage?: string;
   headers: readonly string[];
   minimumWidth?: number;
   rows: readonly DashboardDataTableRow[];
@@ -17,6 +18,7 @@ interface DashboardDataTableProps {
 export function DashboardDataTable({
   ariaLabel,
   className = "",
+  emptyMessage = "Nenhum registro disponível.",
   headers,
   minimumWidth,
   rows,
@@ -37,17 +39,25 @@ export function DashboardDataTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr
-              aria-selected={row.selected || undefined}
-              className={row.selected ? "dashboard-data-table-row-selected" : undefined}
-              key={row.id}
-            >
-              {row.cells.map((cell, index) => (
-                <td key={`${row.id}-${headers[index] ?? index}`}>{cell}</td>
-              ))}
+          {rows.length === 0 ? (
+            <tr>
+              <td className="dashboard-data-table-empty" colSpan={headers.length}>
+                {emptyMessage}
+              </td>
             </tr>
-          ))}
+          ) : (
+            rows.map((row) => (
+              <tr
+                aria-selected={row.selected || undefined}
+                className={row.selected ? "dashboard-data-table-row-selected" : undefined}
+                key={row.id}
+              >
+                {row.cells.map((cell, index) => (
+                  <td key={`${row.id}-${headers[index] ?? index}`}>{cell}</td>
+                ))}
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </div>

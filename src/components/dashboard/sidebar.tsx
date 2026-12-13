@@ -1,7 +1,15 @@
 import Link from "next/link";
 
+import { signOut } from "@/auth";
+import {
+  canAccessArea,
+  type InternalArea,
+  type Operator,
+} from "@/lib/operator-auth";
+
 import { DashboardIcon, type DashboardIconName } from "./icon";
 
+<<<<<<< HEAD
 export type DashboardNavigationItem =
   | "dashboard"
   | "map"
@@ -11,6 +19,9 @@ export type DashboardNavigationItem =
   | "deliveries"
   | "damage"
   | "protocols";
+=======
+export type DashboardNavigationItem = InternalArea;
+>>>>>>> f75d4b5 (Auth)
 
 const sections: {
   label: string;
@@ -18,7 +29,6 @@ const sections: {
     id: DashboardNavigationItem;
     label: string;
     icon: DashboardIconName;
-    count?: string;
     href?: string;
   }[];
 }[] = [
@@ -35,7 +45,6 @@ const sections: {
         id: "reports",
         label: "Relatos do WhatsApp",
         icon: "message",
-        count: "12",
         href: "/relatos-whatsapp",
       },
       {
@@ -60,7 +69,6 @@ const sections: {
         id: "protocols",
         label: "Protocolos e laudos",
         icon: "file",
-        count: "38",
         href: "/protocolos-laudos",
       },
     ],
@@ -69,64 +77,83 @@ const sections: {
 
 export function DashboardSidebar({
   activeItem = "dashboard",
+  operator,
 }: {
   activeItem?: DashboardNavigationItem;
+  operator: Operator;
 }) {
+  async function endSession() {
+    "use server";
+    await signOut({ redirectTo: "/login" });
+  }
+
   return (
     <aside aria-label="Navegação do sistema" className="dashboard-sidebar">
       <Link aria-label="NEXO — painel" className="dashboard-brand" href="/">
         <strong>NEXO</strong>
         <span>Defesa Civil de Pelotas</span>
       </Link>
+      {operator.simulation && (
+        <p className="dashboard-simulation-notice" role="status">
+          Modo de simulação
+        </p>
+      )}
 
       <nav aria-label="Menu do sistema" className="dashboard-nav">
-        {sections.map((section) => (
-          <section className="dashboard-nav-section" key={section.label}>
-            <h2>{section.label}</h2>
-            <ul>
-              {section.items.map((item) => (
-                <li key={item.label}>
-                  {item.href ? (
-                    <Link
-                      aria-current={item.id === activeItem ? "page" : undefined}
-                      className={`dashboard-nav-item ${
-                        item.id === activeItem ? "dashboard-nav-item-active" : ""
-                      }`.trim()}
-                      href={item.href}
-                    >
-                      <DashboardIcon name={item.icon} size={20} />
-                      <span>{item.label}</span>
-                    </Link>
-                  ) : (
-                    <span
-                      aria-disabled="true"
-                      className="dashboard-nav-item dashboard-nav-item-disabled"
-                      title="Esta tela ainda está em preparação"
-                    >
-                      <DashboardIcon name={item.icon} size={20} />
-                      <span>{item.label}</span>
-                      <span className="sr-only">, tela ainda em preparação</span>
-                      {item.count && (
-                        <span className="dashboard-nav-count">{item.count}</span>
-                      )}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        {sections.map((section) => {
+          const visibleItems = section.items.filter((item) =>
+            canAccessArea(operator, item.id),
+          );
+          if (visibleItems.length === 0) return null;
+
+          return (
+            <section className="dashboard-nav-section" key={section.label}>
+              <h2>{section.label}</h2>
+              <ul>
+                {visibleItems.map((item) => (
+                  <li key={item.label}>
+                    {item.href ? (
+                      <Link
+                        aria-current={item.id === activeItem ? "page" : undefined}
+                        className={`dashboard-nav-item ${
+                          item.id === activeItem ? "dashboard-nav-item-active" : ""
+                        }`.trim()}
+                        href={item.href}
+                      >
+                        <DashboardIcon name={item.icon} size={20} />
+                        <span>{item.label}</span>
+                      </Link>
+                    ) : (
+                      <span
+                        aria-disabled="true"
+                        className="dashboard-nav-item dashboard-nav-item-disabled"
+                        title="Esta tela ainda está em preparação"
+                      >
+                        <DashboardIcon name={item.icon} size={20} />
+                        <span>{item.label}</span>
+                        <span className="sr-only">, tela ainda em preparação</span>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </nav>
 
       <div className="dashboard-profile">
         <span aria-hidden="true" className="dashboard-avatar">DC</span>
         <span>
-          <strong>Coordenação</strong>
-          <span>Perfil demonstrativo</span>
+          <strong>{operator.name}</strong>
+          <span>{operator.profileNames.join(", ") || operator.organizationName}</span>
         </span>
         <Link className="community-link" href="/comunidade">
           Portal da comunidade
         </Link>
+        <form action={endSession} className="dashboard-sign-out">
+          <button type="submit">Encerrar sessão</button>
+        </form>
       </div>
     </aside>
   );
