@@ -47,9 +47,13 @@ function csvCell(value: string) {
 export function WhatsAppReportInbox({
   initialReports = whatsappReportsDemo,
   simulated = true,
+  canManageDeliveries = false,
+  canManageProtocols = false,
 }: {
   initialReports?: WhatsAppReport[];
   simulated?: boolean;
+  canManageDeliveries?: boolean;
+  canManageProtocols?: boolean;
 }) {
   const [activeFilter, setActiveFilter] = useState<ReportFilter>(
     simulated ? "natural" : "all",
@@ -123,8 +127,11 @@ export function WhatsAppReportInbox({
           simulated={simulated}
         />
         <WhatsAppReportDetails
+          canManageDeliveries={canManageDeliveries}
+          canManageProtocols={canManageProtocols}
           key={selectedReport?.id ?? "empty"}
           report={selectedReport}
+          simulated={simulated}
         />
       </div>
     </div>

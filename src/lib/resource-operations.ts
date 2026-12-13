@@ -359,7 +359,8 @@ export async function getDeliveryOperationsData(operator: Operator) {
           neighborhood: string | null;
         }>(
           `SELECT family_occurrence.id, protocol.id AS protocol_id,
-                  protocol.numero AS protocol_number, location.bairro AS neighborhood
+                  protocol.numero AS protocol_number,
+                  COALESCE(location.bairro, occ_location.bairro) AS neighborhood
            FROM dc.familia_ocorrencia family_occurrence
            JOIN dc.protocolo protocol
              ON protocol.ocorrencia_id = family_occurrence.ocorrencia_id
@@ -368,9 +369,10 @@ export async function getDeliveryOperationsData(operator: Operator) {
            JOIN dc.ocorrencia occurrence ON occurrence.id = protocol.ocorrencia_id
            LEFT JOIN dc.imovel property ON property.id = occurrence.imovel_id
            LEFT JOIN dc.local location ON location.id = property.local_id
+           LEFT JOIN dc.local occ_location ON occ_location.id = occurrence.local_id
            WHERE protocol.situacao NOT IN ('encerrado', 'cancelado')
              AND ${scopedProtocol}
-           ORDER BY protocol.numero, location.bairro, family_occurrence.id`,
+           ORDER BY protocol.numero, COALESCE(location.bairro, occ_location.bairro), family_occurrence.id`,
           values,
         ),
         client.query<{

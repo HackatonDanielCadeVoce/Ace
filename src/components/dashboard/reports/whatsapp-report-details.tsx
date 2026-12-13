@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type {
@@ -12,14 +13,25 @@ import { DashboardButton, StatusBadge } from "../ui";
 
 interface WhatsAppReportDetailsProps {
   report?: WhatsAppReport;
+  simulated?: boolean;
+  canManageDeliveries?: boolean;
+  canManageProtocols?: boolean;
 }
 
 export function WhatsAppReportDetails({
   report,
+  simulated = true,
+  canManageDeliveries = false,
+  canManageProtocols = false,
 }: WhatsAppReportDetailsProps) {
+  const router = useRouter();
   const [previewPhoto, setPreviewPhoto] = useState<WhatsAppReportPhoto | null>(
     null,
   );
+  const [busyAction, setBusyAction] = useState<
+    "prepare_delivery" | "open_individual_protocol" | null
+  >(null);
+  const [actionError, setActionError] = useState("");
 
   if (!report) {
     return (
@@ -40,6 +52,81 @@ export function WhatsAppReportDetails({
   const categoryLabel =
     report.category === "natural" ? "Desastre natural" : "Desastre individual";
   const priorityVariant = report.priority === "alta" ? "danger" : "info";
+  const occurrenceId = report.occurrenceId;
+
+  const canIncludeInDelivery =
+    !simulated && Boolean(occurrenceId) && canManageDeliveries;
+  const canOpenIndividualProtocol =
+    !simulated &&
+    Boolean(occurrenceId) &&
+    canManageProtocols &&
+    report.category === "individual";
+
+  async function handlePrepareDelivery() {
+    if (!occurrenceId) return;
+    setBusyAction("prepare_delivery");
+    setActionError("");
+    try {
+      const response = await fetch(
+        `/api/interno/relatos-whatsapp/${encodeURIComponent(occurrenceId)}/acoes`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "prepare_delivery" }),
+        },
+      );
+      const result = (await response.json()) as {
+        targetValue?: string;
+        error?: string;
+      };
+      if (!response.ok || !result.targetValue) {
+        setActionError(
+          result.error ?? "Não foi possível preparar a entrega para este relato.",
+        );
+        return;
+      }
+      router.push(
+        `/entregas-recursos?novaEntrega=${encodeURIComponent(result.targetValue)}`,
+      );
+    } catch {
+      setActionError("Falha de rede ao preparar a entrega de materiais.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleOpenIndividualProtocol() {
+    if (!occurrenceId) return;
+    setBusyAction("open_individual_protocol");
+    setActionError("");
+    try {
+      const response = await fetch(
+        `/api/interno/relatos-whatsapp/${encodeURIComponent(occurrenceId)}/acoes`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "open_individual_protocol" }),
+        },
+      );
+      const result = (await response.json()) as {
+        protocolNumber?: string;
+        error?: string;
+      };
+      if (!response.ok || !result.protocolNumber) {
+        setActionError(
+          result.error ?? "Não foi possível abrir o protocolo individual.",
+        );
+        return;
+      }
+      router.push(
+        `/protocolos-laudos/${encodeURIComponent(result.protocolNumber)}`,
+      );
+    } catch {
+      setActionError("Falha de rede ao abrir o protocolo individual.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
 
   return (
     <section
@@ -167,6 +254,12 @@ export function WhatsAppReportDetails({
         </div>
       ) : null}
 
+      {actionError && (
+        <p className="stock-error" role="alert">
+          {actionError}
+        </p>
+      )}
+
       <div className="report-detail-actions">
         <DashboardButton
           className="report-detail-link"
@@ -178,18 +271,42 @@ export function WhatsAppReportDetails({
           Ver dados completos (acesso registrado)
         </DashboardButton>
         <DashboardButton
-          disabled
-          title="A integração com entregas de materiais ainda não está disponível."
+          disabled={!canIncludeInDelivery || busyAction !== null}
+          onClick={() => void handlePrepareDelivery()}
+          title={
+            simulated
+              ? "Indisponível na sessão de simulação."
+              : !canManageDeliveries
+                ? "A permissão entrega.gerenciar é necessária."
+                : "Prepara o vínculo do relato e abre o planejamento de entrega em Entregas de recursos."
+          }
         >
           <DashboardIcon name="truck" size={18} />
-          Incluir na entrega de materiais
+          {busyAction === "prepare_delivery"
+            ? "Preparando entrega…"
+            : "Incluir na entrega de materiais"}
         </DashboardButton>
         <DashboardButton
-          disabled
-          title="A integração com protocolos individuais ainda não está disponível."
+          disabled={!canOpenIndividualProtocol || busyAction !== null}
+          onClick={() => void handleOpenIndividualProtocol()}
+          title={
+            simulated
+              ? "Indisponível na sessão de simulação."
+              : report.category !== "individual"
+                ? "Protocolos individuais se aplicam apenas a desastres individuais."
+                : !canManageProtocols
+                  ? "A permissão protocolo.gerenciar é necessária."
+                  : report.protocolNumber
+                    ? `Abrir protocolo ${report.protocolNumber}`
+                    : "Abre um protocolo individual para este relato."
+          }
           variant="secondary"
         >
-          Abrir protocolo individual
+          {busyAction === "open_individual_protocol"
+            ? "Abrindo protocolo…"
+            : report.category === "individual" && report.protocolNumber
+              ? `Abrir protocolo ${report.protocolNumber}`
+              : "Abrir protocolo individual"}
         </DashboardButton>
       </div>
     </section>

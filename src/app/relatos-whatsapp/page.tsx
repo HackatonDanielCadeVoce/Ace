@@ -12,6 +12,8 @@ export default async function WhatsAppReportsPage() {
   return (
     <DashboardFrame activeItem="reports">
       <WhatsAppReportInbox
+        canManageDeliveries={operator.permissionCodes.includes("entrega.gerenciar")}
+        canManageProtocols={operator.permissionCodes.includes("protocolo.gerenciar")}
         initialReports={data.reports}
         simulated={data.simulated}
       />

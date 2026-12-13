@@ -5,6 +5,8 @@ export type WhatsAppReportPhoto = {
 
 export type WhatsAppReport = {
   id: string;
+  occurrenceId?: string;
+  protocolNumber?: string | null;
   receivedAt: string;
   person: string;
   neighborhood: string;
