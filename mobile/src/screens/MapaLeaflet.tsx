@@ -4,6 +4,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { origemDoMapa } from '../dados';
 import { FUNDO_OFFLINE } from '../dados/exemplo';
 import { corDoSetor, limitePelotas, poligonosPelotas, type LenteMapa, type SetorPelotas } from '../dados/mapaPelotas';
 import { formatarVento, rosaDosVentos } from '../lib/clima';
@@ -119,6 +120,8 @@ export function MapaLeaflet({
       style: { color: '#2854bd', weight: 2, dashArray: '7 5', fill: false, className: 'limite-pelotas' },
     }).addTo(m);
 
+    const paneAreas = m.createPane('areasPublicadasPane');
+    paneAreas.style.zIndex = '430';
     areasPublicadasRef.current = L.layerGroup().addTo(m);
     camadaRef.current = L.layerGroup().addTo(m);
     mapaRef.current = m;
@@ -203,13 +206,15 @@ export function MapaLeaflet({
     g.clearLayers();
     if (modo !== 'setores') return;
 
-    const prefixo = mapa.origem === 'exemplo' ? 'Exemplo offline' : 'Área publicada';
+    const origemMapa = origemDoMapa(mapa);
+    const prefixo = origemMapa === 'api' ? 'Área publicada' : origemMapa === 'exemplo' ? 'Exemplo offline' : 'Área salva';
     for (const area of mapa.alagamento) {
       if (area.contorno.length < 3) continue;
       const ativa = selecao?.tipo === 'area' && selecao.id === area.id;
       const rotulo = document.createElement('span');
       rotulo.textContent = `${prefixo} · ${area.nome} (risco ${area.risco})`;
       L.polygon(area.contorno, {
+        pane: 'areasPublicadasPane',
         color: ativa ? '#18386b' : '#2854bd',
         weight: ativa ? 3.5 : 2,
         dashArray: ativa ? undefined : '6 4',
@@ -221,7 +226,16 @@ export function MapaLeaflet({
         .on('click', () => aoSelecionarSetor(area.id, 'area'))
         .addTo(g);
     }
-  }, [modo, mapa.alagamento, mapa.origem, selecao?.id, selecao?.tipo, aoSelecionarSetor]);
+  }, [
+    modo,
+    mapa.alagamento,
+    mapa.origem,
+    mapa.atualizadoEm,
+    mapa.ventos.titulo,
+    selecao?.id,
+    selecao?.tipo,
+    aoSelecionarSetor,
+  ]);
 
   useEffect(() => {
     setoresRef.current?.setStyle((feature) => {
