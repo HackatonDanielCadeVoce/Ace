@@ -1,4 +1,4 @@
-const CACHE_NAME = "minuano-static-v1";
+const CACHE_NAME = "minuano-static-v2";
 const APP_SHELL = [
   "/manifest.webmanifest",
   "/minuano-mark.svg",
