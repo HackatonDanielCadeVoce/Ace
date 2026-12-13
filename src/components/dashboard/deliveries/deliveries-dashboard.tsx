@@ -66,25 +66,35 @@ const AGENCY_TYPES = [
   { value: "outro", label: "Outro órgão" },
 ] as const;
 
+export interface ShelterSupplyContext {
+  shelterName: string;
+  occupied?: string;
+  capacity?: string;
+  overflow?: string;
+  supplies?: string;
+}
+
 export function DeliveriesDashboard({
   initialDeliveryTarget,
+  shelterSupplyContext,
 }: {
   initialDeliveryTarget?: string;
+  shelterSupplyContext?: ShelterSupplyContext;
 }) {
   const [activeTab, setActiveTab] = useState<DeliveryTabId>("deliveries");
   const [showDeliveryForm, setShowDeliveryForm] = useState(
-    Boolean(initialDeliveryTarget),
+    Boolean(initialDeliveryTarget || shelterSupplyContext),
   );
   const [showCreateForm, setShowCreateForm] = useState<
     "team" | "organization" | "supplier" | null
   >(null);
 
   useEffect(() => {
-    if (initialDeliveryTarget) {
+    if (initialDeliveryTarget || shelterSupplyContext) {
       setActiveTab("deliveries");
       setShowDeliveryForm(true);
     }
-  }, [initialDeliveryTarget]);
+  }, [initialDeliveryTarget, shelterSupplyContext]);
   const [data, setData] = useState<ResourceData>(emptyData);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -343,6 +353,34 @@ export function DeliveriesDashboard({
         <p className="stock-success" role="status">
           {notice}
         </p>
+      )}
+      {shelterSupplyContext && (
+        <section
+          aria-label="Solicitação de reforço logístico para abrigo"
+          className="shelters-alert-banner"
+          role="status"
+        >
+          <div className="shelters-alert-banner-header">
+            <div>
+              <strong>
+                Reforço solicitado pelo abrigo {shelterSupplyContext.shelterName}
+                {shelterSupplyContext.occupied && shelterSupplyContext.capacity
+                  ? ` (${shelterSupplyContext.occupied}/${shelterSupplyContext.capacity} pessoas${
+                      shelterSupplyContext.overflow
+                        ? ` · Excedente +${shelterSupplyContext.overflow}`
+                        : ""
+                    })`
+                  : ""}
+              </strong>
+              {shelterSupplyContext.supplies && (
+                <p>
+                  Insumos sugeridos pela ocupação atual:{" "}
+                  <strong>{shelterSupplyContext.supplies}</strong>.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
       )}
       {data.simulated && (
         <p className="map-demo-notice">

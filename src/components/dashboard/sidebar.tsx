@@ -33,6 +33,7 @@ const sections: {
     items: [
       { id: "map", label: "Mapa e previsão", icon: "map", href: "/mapa-previsao" },
       { id: "alerts", label: "Alertas", icon: "megaphone", href: "/alertas/novo" },
+      { id: "shelters", label: "Abrigos", icon: "house", href: "/abrigos" },
       {
         id: "reports",
         label: "Relatos do WhatsApp",

@@ -13,6 +13,7 @@ export type InternalArea =
   | "dashboard"
   | "map"
   | "alerts"
+  | "shelters"
   | "reports"
   | "stock"
   | "deliveries"
@@ -51,6 +52,7 @@ const areaPermissions: Record<InternalArea, readonly string[]> = {
   dashboard: ["ocorrencia.ler", "protocolo.gerenciar"],
   map: ["ocorrencia.ler"],
   alerts: ["alerta.publicar"],
+  shelters: ["abrigo.gerenciar", "ocorrencia.ler"],
   reports: ["ocorrencia.ler"],
   stock: ["estoque.gerenciar"],
   deliveries: ["estoque.gerenciar", "entrega.gerenciar"],

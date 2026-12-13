@@ -108,3 +108,8 @@ BEGIN
     EXECUTE 'GRANT SELECT ON dc.reserva_remessa TO nexus_app';
   END IF;
 END $$;
+
+-- Operações de abrigo, acolhimento de famílias e leitura de saldo de estoque (/abrigos)
+GRANT SELECT, INSERT, UPDATE ON dc.operacao_abrigo, dc.acolhimento, dc.pessoa_acolhida TO nexus_app;
+GRANT SELECT, INSERT, UPDATE ON dc.familia, dc.membro_familia TO nexus_app;
+GRANT SELECT ON dc.saldo_estoque TO nexus_app;
