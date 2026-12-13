@@ -124,6 +124,7 @@ interface StockData {
 interface StockDashboardProps {
   deliveries?: boolean;
   showForm?: boolean;
+  initialFamilyOccurrenceValue?: string;
 }
 
 type StockAction = "material.create" | "stock.entry" | "stock.transfer";
@@ -151,6 +152,7 @@ function formatDate(value: string) {
 export function StockDashboard({
   deliveries = false,
   showForm = true,
+  initialFamilyOccurrenceValue,
 }: StockDashboardProps) {
   const [data, setData] = useState<StockData>(emptyData);
   const [loading, setLoading] = useState(true);
@@ -159,6 +161,16 @@ export function StockDashboard({
   const [notice, setNotice] = useState("");
   const [stockAction, setStockAction] = useState<StockAction>("stock.entry");
   const [plannedRows, setPlannedRows] = useState([0]);
+  const [selectedFamily, setSelectedFamily] = useState(
+    initialFamilyOccurrenceValue ?? "",
+  );
+  const [plannedAtDefault, setPlannedAtDefault] = useState(localDateTimeValue);
+
+  useEffect(() => {
+    if (initialFamilyOccurrenceValue) {
+      setSelectedFamily(initialFamilyOccurrenceValue);
+    }
+  }, [initialFamilyOccurrenceValue]);
 
   const endpoint = deliveries ? "/api/entregas" : "/api/estoque";
   const materials = useMemo(
@@ -167,8 +179,10 @@ export function StockDashboard({
   );
 
   const refresh = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
-    setError("");
+    if (!quiet) {
+      setLoading(true);
+      setError("");
+    }
     try {
       const response = await fetch(endpoint, { cache: "no-store" });
       const result = await response.json();
@@ -177,13 +191,15 @@ export function StockDashboard({
       }
       setData({ ...emptyData, ...result });
     } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : "Não foi possível carregar os dados.",
-      );
+      if (!quiet) {
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Não foi possível carregar os dados.",
+        );
+      }
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [endpoint]);
 
@@ -282,24 +298,29 @@ export function StockDashboard({
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
-    const quantities = form.getAll("quantity");
-    const selectedMaterials = form.getAll("materialId");
-    const planned = Number(quantities[0]);
+    const quantities = form.getAll("quantity").map((value) => String(value ?? "").trim());
+    const selectedMaterials = form.getAll("materialId").map((value) => String(value ?? "").trim());
     const plannedAt = String(form.get("plannedAt") ?? "");
     const reason = String(form.get("reason") ?? "").trim();
-    const familySelection = String(form.get("familyOccurrenceId") ?? "");
     const family = data.families.find(
-      (item) => `${item.protocol_id}:${item.id}` === familySelection,
+      (item) => `${item.protocol_id}:${item.id}` === selectedFamily,
     );
+    const invalidItems =
+      selectedMaterials.length === 0 ||
+      selectedMaterials.some((materialId, index) => {
+        const qty = Number(quantities[index]);
+        return !materialId || !Number.isFinite(qty) || qty <= 0;
+      });
     if (
-      !Number.isFinite(planned) ||
-      planned <= 0 ||
+      !family ||
+      invalidItems ||
       !plannedAt ||
       Number.isNaN(Date.parse(plannedAt)) ||
-      !reason ||
-      !family
+      reason.length < 3
     ) {
-      setError("Preencha a quantidade, a data e a justificativa.");
+      setError(
+        "Selecione família/protocolo, informe material e quantidade positiva, data planejada e justificativa (mín. 3 caracteres).",
+      );
       return;
     }
     const succeeded = await submitAction(
@@ -309,11 +330,19 @@ export function StockDashboard({
         familyOccurrenceId: family.id,
         plannedAt: new Date(plannedAt).toISOString(),
         reason,
-        items: selectedMaterials.map((materialId, index) => ({ materialId, planned: String(quantities[index] ?? "") })),
+        items: selectedMaterials.map((materialId, index) => ({
+          materialId,
+          planned: quantities[index],
+        })),
       },
       "Entrega planejada.",
     );
-    if (succeeded) { formElement.reset(); setPlannedRows([0]); }
+    if (succeeded) {
+      formElement.reset();
+      setPlannedRows([0]);
+      setPlannedAtDefault(localDateTimeValue());
+      window.dispatchEvent(new Event("remessas-atualizadas"));
+    }
   }
 
   async function returnDelivery(
@@ -376,50 +405,96 @@ export function StockDashboard({
             }
           />
           {showForm && !data.simulated && (
-            <form className="stock-form" onSubmit={planDelivery}>
+            <form className="delivery-plan-form" onSubmit={planDelivery}>
               <StockSelect
-                label="Família / protocolo"
+                label="Família / protocolo *"
                 name="familyOccurrenceId"
-                required
+                onChange={(event) => setSelectedFamily(event.target.value)}
                 options={data.families.map((family) => ({
                   value: `${family.protocol_id}:${family.id}`,
                   label: family.label,
                 }))}
-              />
-              {plannedRows.map((row, index) => <div className="stock-inline-form registry-wide" key={row}><StockSelect
-                label="Material"
-                name="materialId"
                 required
-                options={materials.map((material) => ({
-                  value: material.id,
-                  label: `${material.name} (${material.unit})`,
-                }))}
+                value={selectedFamily}
               />
-              <StockInput
-                label="Quantidade planejada"
-                name="quantity"
-                type="number"
-                min="0.001"
-                step="any"
-                required
-              />
-              {plannedRows.length > 1 && <DashboardButton type="button" variant="secondary" onClick={() => setPlannedRows(rows => rows.filter(id => id !== row))} aria-label={`Remover material ${index + 1}`}>Remover</DashboardButton>}</div>)}
-              <DashboardButton type="button" variant="secondary" disabled={plannedRows.length >= 30} onClick={() => setPlannedRows(rows => [...rows, Math.max(...rows) + 1])}>Adicionar material</DashboardButton>
-              <StockInput
-                label="Data planejada"
-                name="plannedAt"
-                type="datetime-local"
-                defaultValue={localDateTimeValue()}
-                required
-              />
-              <StockInput
-                label="Justificativa"
-                name="reason"
-                required
-              />
-              <DashboardButton type="submit" disabled={working}>
-                Planejar entrega
-              </DashboardButton>
+
+              <div className="delivery-plan-materials">
+                <span className="delivery-plan-section-label">
+                  Materiais da entrega *
+                </span>
+                {plannedRows.map((row, index) => (
+                  <div className="delivery-plan-material-row" key={row}>
+                    <StockSelect
+                      label="Material"
+                      name="materialId"
+                      options={materials.map((material) => ({
+                        value: material.id,
+                        label: `${material.name} (${material.unit})`,
+                      }))}
+                      required
+                    />
+                    <StockInput
+                      label="Quantidade planejada"
+                      min="0.001"
+                      name="quantity"
+                      placeholder="Ex.: 2"
+                      required
+                      step="any"
+                      type="number"
+                    />
+                    {plannedRows.length > 1 && (
+                      <DashboardButton
+                        aria-label={`Remover material ${index + 1}`}
+                        onClick={() =>
+                          setPlannedRows((rows) =>
+                            rows.filter((id) => id !== row),
+                          )
+                        }
+                        type="button"
+                        variant="secondary"
+                      >
+                        Remover
+                      </DashboardButton>
+                    )}
+                  </div>
+                ))}
+                <div>
+                  <DashboardButton
+                    disabled={plannedRows.length >= 30}
+                    onClick={() =>
+                      setPlannedRows((rows) => [...rows, Math.max(...rows) + 1])
+                    }
+                    type="button"
+                    variant="secondary"
+                  >
+                    + Adicionar material
+                  </DashboardButton>
+                </div>
+              </div>
+
+              <div className="delivery-plan-row">
+                <StockInput
+                  defaultValue={plannedAtDefault}
+                  label="Data planejada *"
+                  name="plannedAt"
+                  required
+                  type="datetime-local"
+                />
+                <StockInput
+                  label="Justificativa *"
+                  maxLength={500}
+                  minLength={3}
+                  name="reason"
+                  placeholder="Ex.: Reposição emergencial após relato via WhatsApp"
+                  required
+                />
+              </div>
+
+              <div className="delivery-plan-actions">
+                <DashboardButton disabled={working} type="submit">
+                  {working ? "Planejando…" : "Planejar entrega"}
+                </DashboardButton>
+              </div>
             </form>
           )}
 

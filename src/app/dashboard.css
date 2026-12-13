@@ -4233,3 +4233,68 @@
     flex: 1 1 auto;
   }
 }
+
+
+/* =========================================================================
+ * FORMULÁRIO DE NOVA ENTREGA (/entregas-recursos)
+ * ========================================================================= */
+.delivery-plan-form {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie, #f8fafc);
+}
+
+.delivery-plan-materials {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.delivery-plan-section-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--azul-900);
+}
+
+.delivery-plan-material-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(160px, 0.9fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.delivery-plan-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.9fr) minmax(0, 1.5fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.delivery-plan-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid var(--borda);
+}
+
+.delivery-plan-actions .dashboard-button {
+  min-height: 44px;
+  padding: 8px 18px;
+}
+
+@media (max-width: 820px) {
+  .delivery-plan-material-row,
+  .delivery-plan-row {
+    grid-template-columns: 1fr;
+  }
+
+  .delivery-plan-actions .dashboard-button {
+    width: 100%;
+  }
+}

@@ -29,9 +29,22 @@ const emptyData: ResourceData = {
   suppliers: [],
 };
 
-export function DeliveriesDashboard() {
+export function DeliveriesDashboard({
+  initialDeliveryTarget,
+}: {
+  initialDeliveryTarget?: string;
+}) {
   const [activeTab, setActiveTab] = useState<DeliveryTabId>("deliveries");
-  const [showDeliveryForm, setShowDeliveryForm] = useState(false);
+  const [showDeliveryForm, setShowDeliveryForm] = useState(
+    Boolean(initialDeliveryTarget),
+  );
+
+  useEffect(() => {
+    if (initialDeliveryTarget) {
+      setActiveTab("deliveries");
+      setShowDeliveryForm(true);
+    }
+  }, [initialDeliveryTarget]);
   const [data, setData] = useState<ResourceData>(emptyData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -139,7 +152,11 @@ export function DeliveriesDashboard() {
         {activeTab === "deliveries" ? (
           <>
             {tableAction}
-            <StockDashboard deliveries showForm={showDeliveryForm} />
+            <StockDashboard
+              deliveries
+              initialFamilyOccurrenceValue={initialDeliveryTarget}
+              showForm={showDeliveryForm}
+            />
             <RemessasPanel />
           </>
         ) : loading ? (
