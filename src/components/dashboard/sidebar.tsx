@@ -9,19 +9,7 @@ import {
 
 import { DashboardIcon, type DashboardIconName } from "./icon";
 
-<<<<<<< HEAD
-export type DashboardNavigationItem =
-  | "dashboard"
-  | "map"
-  | "alerts"
-  | "reports"
-  | "stock"
-  | "deliveries"
-  | "damage"
-  | "protocols";
-=======
 export type DashboardNavigationItem = InternalArea;
->>>>>>> f75d4b5 (Auth)
 
 const sections: {
   label: string;

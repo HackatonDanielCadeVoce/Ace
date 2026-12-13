@@ -5,18 +5,27 @@ import type { ProtocolDetail } from "@/lib/protocol-contracts";
 import { DashboardHeader } from "../dashboard-header";
 import { DashboardIcon } from "../icon";
 import {
-  DashboardButton,
   DashboardCard,
+  DashboardLink,
   DashboardSectionHeading,
   StatusBadge,
 } from "../ui";
+import { ProtocolOperationsPanel } from "./protocol-operations-panel";
 
 interface ProtocolDetailDashboardProps {
+  canInspect: boolean;
+  canIssue: boolean;
+  canManage: boolean;
   protocol: ProtocolDetail;
+  simulation: boolean;
 }
 
 export function ProtocolDetailDashboard({
+  canInspect,
+  canIssue,
+  canManage,
   protocol,
+  simulation,
 }: ProtocolDetailDashboardProps) {
   const fields = [
     { label: "Tipo", value: protocol.type },
@@ -54,36 +63,32 @@ export function ProtocolDetailDashboard({
             <StatusBadge variant={protocol.statusVariant}>
               {protocol.status}
             </StatusBadge>
-            <div className="protocol-detail-action-group">
-              <DashboardButton
-                aria-describedby="protocol-inspection-help"
-                disabled
-                title="Registrar vistoria será habilitado após a integração das operações de escrita."
-              >
-                <DashboardIcon name="check" size={18} />
-                Registrar vistoria
-              </DashboardButton>
-              <span id="protocol-inspection-help">
-                Disponível após a integração
-              </span>
-            </div>
-            <div className="protocol-detail-action-group">
-              <DashboardButton
-                aria-describedby="protocol-report-help"
-                disabled
-                title="A emissão de laudos será habilitada após a integração das operações de escrita."
-                variant="secondary"
-              >
+            {canManage && (
+              <DashboardLink href="#protocol-workflow-title" variant="secondary">
+                Workflow
+              </DashboardLink>
+            )}
+            {canInspect && (
+              <DashboardLink href="#protocol-inspections-title">
+                Vistorias e arquivos
+              </DashboardLink>
+            )}
+            {canIssue && (
+              <DashboardLink href="#protocol-reports-title" variant="secondary">
                 Emitir laudo
-              </DashboardButton>
-              <span id="protocol-report-help">
-                Disponível após a vistoria e integração
-              </span>
-            </div>
+              </DashboardLink>
+            )}
           </div>
         }
         description={`Protocolo ${protocol.id} · aberto em ${protocol.openedAt}`}
         title={`${protocol.type} · ${protocol.id}`}
+      />
+      <ProtocolOperationsPanel
+        canInspect={canInspect}
+        canIssue={canIssue}
+        canManage={canManage}
+        protocolNumber={protocol.id}
+        simulation={simulation}
       />
       <div className="protocol-detail-layout">
         <DashboardCard
@@ -188,20 +193,11 @@ export function ProtocolDetailDashboard({
                 ))}
               </ul>
             )}
-            <div className="protocol-detail-action-group protocol-forward-action-group">
-              <DashboardButton
-                aria-describedby="protocol-forward-help"
-                className="protocol-forward-button"
-                disabled
-                title="O encaminhamento depende da integração das operações de escrita."
-                variant="secondary"
-              >
+            {canManage && (
+              <DashboardLink href="#protocol-workflow-title" variant="secondary">
                 Encaminhar a outro órgão
-              </DashboardButton>
-              <span id="protocol-forward-help">
-                Disponível após a integração com os órgãos
-              </span>
-            </div>
+              </DashboardLink>
+            )}
           </DashboardCard>
         </div>
       </div>

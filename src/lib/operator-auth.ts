@@ -15,6 +15,7 @@ export type InternalArea =
   | "map"
   | "alerts"
   | "reports"
+  | "stock"
   | "deliveries"
   | "damage"
   | "protocols";
@@ -49,6 +50,7 @@ const areaPermissions: Record<InternalArea, readonly string[]> = {
   map: ["ocorrencia.ler"],
   alerts: ["alerta.publicar"],
   reports: ["ocorrencia.ler"],
+  stock: ["estoque.gerenciar"],
   deliveries: ["estoque.gerenciar", "entrega.gerenciar"],
   damage: ["ocorrencia.ler"],
   protocols: ["ocorrencia.ler", "protocolo.gerenciar"],
@@ -149,6 +151,10 @@ export function canAccessArea(
 
 export function canReadProtocols(operator: Operator): boolean {
   return canAccessArea(operator, "protocols");
+}
+
+export function canManageProtocols(operator: Operator): boolean {
+  return operator.permissionCodes.includes("protocolo.gerenciar");
 }
 
 export async function requireOperator(area: InternalArea): Promise<Operator> {

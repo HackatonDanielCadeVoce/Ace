@@ -1380,6 +1380,175 @@
   font-size: 14px;
 }
 
+.protocol-operations {
+  display: grid;
+  gap: 16px;
+}
+
+.protocol-operation-card {
+  display: grid;
+  gap: 16px;
+}
+
+.protocol-operation-card .dashboard-card-heading {
+  margin-bottom: 0;
+}
+
+.protocol-operation-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  align-items: end;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.protocol-operation-form > label,
+.protocol-operation-inspection-actions label,
+.protocol-file-review > label {
+  display: grid;
+  gap: 5px;
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.protocol-operation-form input,
+.protocol-operation-form select,
+.protocol-operation-form textarea,
+.protocol-operation-list input,
+.protocol-operation-list select,
+.protocol-operation-list textarea,
+.protocol-file-review input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 15px;
+}
+
+.protocol-operation-form textarea,
+.protocol-operation-list textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.protocol-operation-form button,
+.protocol-operation-list button,
+.protocol-file-review button {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid var(--azul-700);
+  border-radius: 6px;
+  background: var(--azul-700);
+  color: #ffffff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.protocol-operation-form button:disabled,
+.protocol-operation-list button:disabled,
+.protocol-file-review button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.protocol-operation-form input:focus-visible,
+.protocol-operation-form select:focus-visible,
+.protocol-operation-form textarea:focus-visible,
+.protocol-operation-list input:focus-visible,
+.protocol-operation-list select:focus-visible,
+.protocol-operation-list textarea:focus-visible,
+.protocol-file-review input:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.protocol-operation-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.protocol-operation-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 2fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.protocol-operation-list > li > span {
+  display: grid;
+  gap: 3px;
+}
+
+.protocol-operation-list > li > span > span,
+.protocol-document-row {
+  color: var(--texto-2);
+  font-size: 14px;
+}
+
+.protocol-operation-list form {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(140px, 2fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.protocol-operation-inspection-actions {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 12px;
+}
+
+.protocol-operation-inspection-actions form,
+.protocol-file-review {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  align-items: end;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--superficie);
+}
+
+.protocol-file-review > span,
+.protocol-document-row {
+  margin: 0;
+}
+
+.protocol-operation-error,
+.protocol-operation-success {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.protocol-operation-error {
+  border: 1px solid #e5a5a2;
+  background: #fff0ef;
+  color: #7a201c;
+}
+
+.protocol-operation-success {
+  border: 1px solid #8fc5a3;
+  background: #eaf6ee;
+  color: #245c35;
+}
+
 .protocol-detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
