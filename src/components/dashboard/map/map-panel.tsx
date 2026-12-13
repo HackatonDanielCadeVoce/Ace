@@ -177,7 +177,7 @@ export function MapPanel({ data }: { data: PublicMapData }) {
       {activeLayer === "simulation" && (
         <section aria-label="Simulação experimental e logística IA" className="map-sim-panel">
           <div className="map-sim-header">
-            <strong>Cenário experimental (Motor NEXO + DEM/TWI)</strong>
+            <strong>Cenário experimental (Motor Minuano + DEM/TWI)</strong>
             <StatusBadge variant="info">Uso analítico</StatusBadge>
           </div>
           <div className="map-sim-grid">

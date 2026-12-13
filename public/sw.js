@@ -1,7 +1,9 @@
-const CACHE_NAME = "nexus-static-v3";
+const CACHE_NAME = "minuano-static-v1";
 const APP_SHELL = [
   "/manifest.webmanifest",
-  "/nexus-mark.svg",
+  "/minuano-mark.svg",
+  "/identity/minuano-logo.svg",
+  "/identity/minuano-logo-light.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
 ];
@@ -20,7 +22,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith("nexus-shell-") && key !== CACHE_NAME)
+            .filter((key) => (key.startsWith("nexus-") || key.startsWith("minuano-")) && key !== CACHE_NAME)
             .map((key) => caches.delete(key)),
         ),
       )
@@ -70,7 +72,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname === "/nexus-mark.svg" || url.pathname.startsWith("/icons/")) {
+  if (
+    url.pathname === "/minuano-mark.svg" ||
+    url.pathname.startsWith("/identity/minuano-") ||
+    url.pathname.startsWith("/icons/")
+  ) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>

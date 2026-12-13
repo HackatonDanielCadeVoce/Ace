@@ -19,15 +19,18 @@ export async function DashboardFrame({
 
   return (
     <div className="dashboard-layout">
-      <header className="municipal-masthead" aria-label="Identidade do município">
-        {/* Marca institucional mantida localmente para funcionar sem CDN. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/identity/pelotas.svg" alt="Governo de Pelotas" width={168} height={52} />
+      <header className="municipal-masthead" aria-label="Identidade do sistema">
         <div className="municipal-masthead-title">
-          <strong>NEXO</strong>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Minuano"
+            className="minuano-masthead-logo"
+            height={30}
+            src="/identity/minuano-logo.svg"
+            width={148}
+          />
           <span>Defesa Civil de Pelotas</span>
         </div>
-        <div className="municipal-motif" aria-hidden="true"><i /><i /><i /><i /></div>
       </header>
       <DashboardSidebar activeItem={activeItem} operator={operator} />
       <main aria-labelledby="dashboard-title" className="dashboard-main">

@@ -10,10 +10,16 @@ export default async function CommunityHome() {
   return (
     <>
       <header className="site-header">
-        <a aria-label="NEXUS — início" className="brand" href="#inicio">
-          <span aria-hidden="true" className="brand-mark">N</span>
+        <a aria-label="Minuano — início" className="brand" href="#inicio">
           <span className="brand-copy">
-            <strong>NEXUS</strong>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              alt="Minuano"
+              className="minuano-community-logo"
+              height={32}
+              src="/identity/minuano-logo-light.svg"
+              width={158}
+            />
             <span>Defesa Civil de Pelotas</span>
           </span>
         </a>
@@ -70,10 +76,16 @@ export default async function CommunityHome() {
       </main>
 
       <footer className="site-footer">
-        <a aria-label="NEXUS — início" className="brand brand-footer" href="#inicio">
-          <span aria-hidden="true" className="brand-mark">N</span>
+        <a aria-label="Minuano — início" className="brand brand-footer" href="#inicio">
           <span className="brand-copy">
-            <strong>NEXUS</strong>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              alt="Minuano"
+              className="minuano-community-logo"
+              height={28}
+              src="/identity/minuano-logo-light.svg"
+              width={138}
+            />
             <span>Defesa Civil de Pelotas</span>
           </span>
         </a>

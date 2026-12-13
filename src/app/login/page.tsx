@@ -84,7 +84,17 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main className="auth-page">
       <section aria-labelledby="auth-title" className="auth-panel">
-        <p className="auth-brand">NEXUS · Defesa Civil de Pelotas</p>
+        <div className="auth-brand">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Minuano"
+            className="minuano-auth-logo"
+            height={32}
+            src="/identity/minuano-logo.svg"
+            width={158}
+          />
+          <span>Defesa Civil de Pelotas</span>
+        </div>
         <h1 id="auth-title">Acesso interno</h1>
         <p>Entre com seu usuário e senha cadastrados.</p>
 

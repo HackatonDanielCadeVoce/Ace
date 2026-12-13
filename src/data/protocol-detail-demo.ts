@@ -15,7 +15,7 @@ export const demoProtocolDetail = {
     { label: "Finalidade", value: "Programa habitacional" },
     { label: "Pessoas na moradia", value: "5" },
     { label: "CadÚnico", value: "Inscrita · cadastro de 01/2026" },
-    { label: "Origem", value: "App NEXO · 12/12, 14h40" },
+    { label: "Origem", value: "App Minuano · 12/12, 14h40" },
   ],
   photos: ["Fachada", "Rachadura"],
   timeline: [

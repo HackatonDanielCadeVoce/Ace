@@ -103,7 +103,7 @@ export function PredictiveWorkspace({
     return (
       <>
         <p className="map-demo-notice">
-          Motor preditivo FastAPI (NEXO) indisponível no momento. Exibindo o
+          Motor preditivo FastAPI (Minuano) indisponível no momento. Exibindo o
           mapa público conectado ao PostgreSQL.
         </p>
         <div className="map-dashboard-grid">

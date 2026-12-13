@@ -82,8 +82,15 @@ export function DashboardSidebar({
 
   return (
     <aside aria-label="Navegação do sistema" className="dashboard-sidebar">
-      <Link aria-label="NEXO — painel" className="dashboard-brand" href="/">
-        <strong>NEXO</strong>
+      <Link aria-label="Minuano — painel" className="dashboard-brand" href="/">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          alt="Minuano"
+          className="minuano-sidebar-logo"
+          height={26}
+          src="/identity/minuano-logo.svg"
+          width={128}
+        />
         <span>Defesa Civil de Pelotas</span>
       </Link>
       <nav aria-label="Menu do sistema" className="dashboard-nav">

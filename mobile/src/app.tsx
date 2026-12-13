@@ -73,7 +73,7 @@ export function App() {
 
   // Ao trocar de tela: título da aba e foco no título (leitor de tela).
   useEffect(() => {
-    document.title = `${TITULOS[rota.caminho] ?? 'NEXO'} · NEXO Defesa Civil de Pelotas`;
+    document.title = `${TITULOS[rota.caminho] ?? 'Minuano'} · Minuano Defesa Civil de Pelotas`;
     if (primeira.current) {
       primeira.current = false;
       return;

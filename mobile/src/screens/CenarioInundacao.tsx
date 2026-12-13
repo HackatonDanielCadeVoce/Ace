@@ -144,7 +144,7 @@ export function CenarioInundacao({
       <details class="cartao mapa-cenario-detalhes">
         <summary>Como ler a simulação</summary>
         <p>
-          O modelo NEXO calculou {parametros.n_scenarios} cenários. A faixa central foi de {numero.format(resumo.expostos_p10)}
+          O modelo Minuano calculou {parametros.n_scenarios} cenários. A faixa central foi de {numero.format(resumo.expostos_p10)}
           {' '}a {numero.format(resumo.expostos_p90)} pessoas possivelmente atingidas.
         </p>
         <p>Consulte os avisos da Defesa Civil para saber a situação atual.</p>
