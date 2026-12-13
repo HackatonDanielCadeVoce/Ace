@@ -70,7 +70,7 @@ export function MeusPedidos() {
 
         {anteriores.length > 0 && (
           <section aria-labelledby="t-anteriores" class="secao" style={{ gap: '8px' }}>
-            <h2 id="t-anteriores" style={{ fontSize: '17px', fontWeight: 700 }}>
+            <h2 id="t-anteriores" class="titulo-secao" style={{ fontSize: '18px' }}>
               Pedidos anteriores
             </h2>
             <ul class="secao" style={{ gap: '8px' }}>

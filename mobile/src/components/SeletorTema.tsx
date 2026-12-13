@@ -12,7 +12,7 @@ export function SeletorTema() {
   return (
     <section class="cartao tema-caixa" aria-labelledby="t-tema">
       <div class="tema-caixa__cab">
-        <h2 id="t-tema" class="tema-caixa__titulo">
+        <h2 id="t-tema" class="tema-caixa__titulo titulo-secao">
           Aparência da tela
         </h2>
         <span class="legenda-texto">Modo escuro economiza bateria quando falta energia.</span>

@@ -38,7 +38,7 @@ async function ir(rota, arquivo, { altura = 844, espera = 400 } = {}) {
 await ir('/', 'A01-Inicio');
 await ir('/alerta', 'A02-Alerta', { altura: 1520 });
 await ir('/mapa', 'A03-Mapa', { espera: 2500 });
-await ir('/mapa?modo=alagamento', 'A03-Mapa-alagamento', { espera: 1500 });
+await ir('/mapa?modo=abrigos', 'A03-Mapa-abrigos', { espera: 1500 });
 await ir('/mapa?modo=ventos', 'A03-Mapa-ventos', { espera: 1500 });
 await ir('/relatar', 'A04-Relatar');
 await ir('/laudo/1', 'A05-Laudo-situacao');

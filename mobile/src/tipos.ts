@@ -69,11 +69,19 @@ export interface ClimaAtual {
   umidadePct: number;
   ventoKmh: number;
   rajadaKmh: number;
+  direcaoVentoGraus?: number;
   chuvaMm: number;
   codigoWmo: number;
   condicao: CondicaoClima;
   descricao: string;
   ehDia: boolean;
+}
+
+export interface HoraVento {
+  em: string;
+  ventoKmh: number;
+  rajadaKmh: number;
+  direcaoGraus: number;
 }
 
 export interface DiaPrevisao {
@@ -96,6 +104,7 @@ export interface Previsao {
   fonte?: 'open-meteo' | 'exemplo';
   atual?: ClimaAtual;
   dias?: DiaPrevisao[];
+  proximasHorasVento?: HoraVento[];
 }
 
 export interface Abrigo {
@@ -139,6 +148,7 @@ export interface FaixaVento {
 
 export interface DadosMapa {
   atualizadoEm: string;
+  origem?: 'api' | 'exemplo';
   alagamento: AreaAlagamento[];
   ventos: FaixaVento;
 }

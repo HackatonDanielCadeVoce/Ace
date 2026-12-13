@@ -24,10 +24,12 @@ export function CabecalhoInicio() {
             <span class="cab__marca-sub">Defesa Civil de Pelotas</span>
           </div>
         </div>
-        <a class="cab__ligar" href={`tel:${TELEFONES.defesaCivil}`} aria-label="Ligar para a Defesa Civil, 199">
-          <Phone size={20} aria-hidden="true" />
-          199
-        </a>
+        <div class="cab__direita">
+          <a class="cab__ligar" href={`tel:${TELEFONES.defesaCivil}`} aria-label="Ligar para a Defesa Civil, 199">
+            <Phone size={20} aria-hidden="true" />
+            199
+          </a>
+        </div>
       </div>
       <IndicadorConexao />
     </header>

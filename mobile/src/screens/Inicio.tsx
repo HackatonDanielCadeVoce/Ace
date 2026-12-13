@@ -92,7 +92,7 @@ export function Inicio() {
               caminho="/mapa"
               Icone={IconeMapa}
               titulo="Mapa de riscos e abrigos"
-              sub="Abrigos, alagamento e ventos fortes"
+              sub="Áreas de risco, abrigos e ventos fortes"
             />
             <ItemAcao
               caminho="/relatar"
@@ -157,7 +157,9 @@ function ItemAcao({
   return (
     <li>
       <a href={externo ? caminho : href(caminho)} target={externo ? '_blank' : undefined} rel={externo ? 'noopener noreferrer' : undefined}>
-        <Icone size={24} aria-hidden="true" class="lista-acoes__icone" />
+        <span class="lista-acoes__badge" aria-hidden="true">
+          <Icone size={22} class="lista-acoes__icone" />
+        </span>
         <span class="lista-acoes__texto">
           <span class="lista-acoes__titulo">{titulo}</span>
           <span class="lista-acoes__sub">{sub}</span>

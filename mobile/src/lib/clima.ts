@@ -6,6 +6,7 @@ import type {
   ClimaAtual,
   CondicaoClima,
   DiaPrevisao,
+  HoraVento,
   LocalClima,
   Previsao,
   UnidadesClima,
@@ -61,6 +62,7 @@ export function interpretarCodigoWmo(codigo: number): { condicao: CondicaoClima;
 
 interface RespostaOpenMeteo {
   current?: {
+    time?: string;
     temperature_2m?: number;
     relative_humidity_2m?: number;
     apparent_temperature?: number;
@@ -69,6 +71,13 @@ interface RespostaOpenMeteo {
     weather_code?: number;
     wind_speed_10m?: number;
     wind_gusts_10m?: number;
+    wind_direction_10m?: number;
+  };
+  hourly?: {
+    time?: string[];
+    wind_speed_10m?: number[];
+    wind_gusts_10m?: number[];
+    wind_direction_10m?: number[];
   };
   daily?: {
     time?: string[];
@@ -91,11 +100,17 @@ function nomeDiaCurto(dataIso: string, indice: number): string {
   return curto.charAt(0).toUpperCase() + curto.slice(1);
 }
 
+function normalizarIsoPelotas(iso: string): string {
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(iso)) return `${iso}:00-03:00`;
+  return iso;
+}
+
 export async function buscarClimaOpenMeteo(local: LocalClima): Promise<Previsao> {
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(String(local.lat))}` +
     `&longitude=${encodeURIComponent(String(local.lng))}` +
-    '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_gusts_10m' +
+    '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m' +
+    '&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m' +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max' +
     '&timezone=America%2FSao_Paulo&forecast_days=4';
 
@@ -126,6 +141,41 @@ export async function buscarClimaOpenMeteo(local: LocalClima): Promise<Previsao>
     };
   });
 
+  const horasLista = json.hourly?.time ?? [];
+  const agoraRefMs = c.time ? Date.parse(normalizarIsoPelotas(c.time)) : Date.now();
+  const proximasHorasVento: HoraVento[] = [];
+  if (horasLista.length > 0) {
+    const futuras = horasLista
+      .map((em, idx) => ({ em: normalizarIsoPelotas(em), idx }))
+      .filter(({ em }) => {
+        const ms = Date.parse(em);
+        return Number.isFinite(ms) ? ms >= agoraRefMs - 15 * 60_000 : true;
+      })
+      .slice(0, 12);
+
+    const amostras: HoraVento[] = futuras.map(({ em, idx }) => {
+      const vento = json.hourly?.wind_speed_10m?.[idx] ?? c.wind_speed_10m ?? 0;
+      const rajada = json.hourly?.wind_gusts_10m?.[idx] ?? vento;
+      const direcao = json.hourly?.wind_direction_10m?.[idx] ?? c.wind_direction_10m ?? 0;
+      return {
+        em,
+        ventoKmh: Math.round(vento),
+        rajadaKmh: Math.round(Math.max(vento, rajada)),
+        direcaoGraus: Math.round(direcao),
+      };
+    });
+
+    if (amostras.length <= 6) {
+      proximasHorasVento.push(...amostras);
+    } else {
+      for (let j = 0; j < amostras.length && proximasHorasVento.length < 6; j += 2) {
+        const bloco = amostras.slice(j, j + 2);
+        const pico = bloco.reduce((melhor, atual) => (atual.rajadaKmh > melhor.rajadaKmh ? atual : melhor), bloco[0]);
+        proximasHorasVento.push(pico);
+      }
+    }
+  }
+
   const chuvaHojeMm = Math.max(c.precipitation ?? 0, dias[0]?.chuvaMm ?? 0);
   const atual: ClimaAtual = {
     temperaturaC: c.temperature_2m ?? 0,
@@ -133,6 +183,7 @@ export async function buscarClimaOpenMeteo(local: LocalClima): Promise<Previsao>
     umidadePct: Math.round(c.relative_humidity_2m ?? 0),
     ventoKmh: c.wind_speed_10m ?? 0,
     rajadaKmh: c.wind_gusts_10m ?? c.wind_speed_10m ?? 0,
+    direcaoVentoGraus: typeof c.wind_direction_10m === 'number' ? Math.round(c.wind_direction_10m) : undefined,
     chuvaMm: chuvaHojeMm,
     codigoWmo: codigoAtual,
     condicao: interpAtual.condicao,
@@ -152,6 +203,7 @@ export async function buscarClimaOpenMeteo(local: LocalClima): Promise<Previsao>
     fonte: 'open-meteo',
     atual,
     dias,
+    proximasHorasVento,
     itens: [
       { rotulo: 'Vento hoje', valor: `${Math.round(rajadaHoje)} km/h` },
       { rotulo: `Chuva ${dias[1]?.rotulo.toLowerCase() ?? 'amanhã'}`, valor: resumoDia(dias[1]) },
@@ -197,4 +249,80 @@ export function formatarChuva(mm: number, unidadeVento: UnidadeVento): MedidaFor
       ? mm.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
       : String(Math.round(mm));
   return { valor, unidade: 'mm', textoAcessivel: `${valor} milímetros` };
+}
+
+const PONTOS_VENTO = [
+  { sigla: 'N', nome: 'Norte' },
+  { sigla: 'NE', nome: 'Nordeste' },
+  { sigla: 'L', nome: 'Leste' },
+  { sigla: 'SE', nome: 'Sudeste' },
+  { sigla: 'S', nome: 'Sul' },
+  { sigla: 'SO', nome: 'Sudoeste' },
+  { sigla: 'O', nome: 'Oeste' },
+  { sigla: 'NO', nome: 'Noroeste' },
+] as const;
+
+export function rosaDosVentos(graus = 0): {
+  sigla: string;
+  nome: string;
+  paraOnde: string;
+  grausOrigem: number;
+  grausFluxo: number;
+} {
+  const norm = ((Math.round(graus) % 360) + 360) % 360;
+  const idx = Math.round(norm / 45) % 8;
+  const oposto = (idx + 4) % 8;
+  return {
+    sigla: PONTOS_VENTO[idx].sigla,
+    nome: PONTOS_VENTO[idx].nome,
+    paraOnde: PONTOS_VENTO[oposto].nome,
+    grausOrigem: norm,
+    grausFluxo: (norm + 180) % 360,
+  };
+}
+
+export interface ClassificacaoVento {
+  nivel: 'normal' | 'atencao' | 'forte' | 'severo';
+  rotulo: string;
+  resumo: string;
+  chipClass: string;
+}
+
+export function classificarVento(ventoKmh: number, rajadaKmh: number): ClassificacaoVento {
+  const pico = Math.max(ventoKmh, rajadaKmh);
+  if (pico >= 90) {
+    return {
+      nivel: 'severo',
+      rotulo: 'Vendaval severo',
+      resumo: 'Alto risco de queda de árvores e destelhamento. Fique em local fechado, longe de janelas.',
+      chipClass: 'chip--severo',
+    };
+  }
+  if (pico >= 60) {
+    return {
+      nivel: 'forte',
+      rotulo: 'Rajadas fortes',
+      resumo: 'Risco de queda de galhos, placas e danos em telhados leves. Recolha objetos soltos.',
+      chipClass: 'chip--alto',
+    };
+  }
+  if (pico >= 35) {
+    return {
+      nivel: 'atencao',
+      rotulo: 'Vento de atenção',
+      resumo: 'Vento moderado a forte. Atenção perto da orla, árvores antigas e estruturas leves.',
+      chipClass: 'chip--medio',
+    };
+  }
+  return {
+    nivel: 'normal',
+    rotulo: 'Vento normal',
+    resumo: 'Sem indicativo de rajadas fortes no momento. Acompanhe os avisos oficiais.',
+    chipClass: 'chip--sucesso',
+  };
+}
+
+export function ventoEmpurraLagoa(graus = 0, rajadaKmh = 0): boolean {
+  const norm = ((graus % 360) + 360) % 360;
+  return rajadaKmh >= 35 && norm >= 110 && norm <= 245;
 }

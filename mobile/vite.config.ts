@@ -24,8 +24,8 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#0A2E5C',
-        background_color: '#F3F5F8',
+        theme_color: '#18386b',
+        background_color: '#f5f5f7',
         categories: ['utilities', 'weather', 'government'],
         icons: [
           { src: 'icone-192.png', sizes: '192x192', type: 'image/png' },

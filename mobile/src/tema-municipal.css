@@ -1,4 +1,4 @@
-/* Identidade do portal de Pelotas, aplicada à interface da população. */
+/* Identidade do portal da Prefeitura de Pelotas (pelotas.com.br), alinhada ao incremento municipal e à acessibilidade WCAG. */
 @font-face { font-family: 'Rawline Local'; src: url('../public/identity/rawline-400.ttf') format('truetype'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Rawline Local'; src: url('../public/identity/rawline-600.ttf') format('truetype'); font-weight: 600; font-display: swap; }
 @font-face { font-family: 'Rawline Local'; src: url('../public/identity/rawline-700.ttf') format('truetype'); font-weight: 700; font-display: swap; }
@@ -9,17 +9,373 @@
   --azul-700: #2854bd;
   --azul-100: #edf3ff;
   --azul-texto-claro: #d5e3f5;
+  --pelotas-ciano: #35a4ef;
+  --pelotas-amarelo: #f9cf13;
+  --pelotas-vermelho: #f9424b;
+  --pelotas-laranja: #ff9f1b;
   --tinta: #25252d;
   --texto-2: #5b5e69;
   --texto-3: #626577;
   --borda: #e0e1e6;
-  --borda-forte: #929bad;
+  --borda-forte: #8b91a1;
   --superficie: #f5f5f7;
+  --foco: #f8cd22;
   --fonte: 'Rawline Local', system-ui, sans-serif;
   --raio: 16px;
-  --raio-botao: 26px;
+  --raio-botao: 24px;
 }
+
 body { background: #e9ebf0; }
+.tela { border-top-color: #1b1b23; }
+
+/* Cabeçalhos municipais (mantém border-top: 0 no .cab para preservar 100% a área segura no topo) */
+.cab {
+  position: relative;
+  background: #f2f2f2;
+  color: var(--tinta);
+  border-top: 0;
+  border-bottom: 1px solid var(--borda);
+  box-shadow: inset 0 6px 0 #1b1b23;
+}
+.cab:not(:has(.progresso, .faixa-nivel))::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 64px;
+  height: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--pelotas-ciano);
+  pointer-events: none;
+}
+.cab__linha { min-height: 74px; padding-block: 10px; }
+.cab__linha--voltar,
+.cab__linha--alerta { min-height: 58px; padding: 8px 16px 8px 6px; }
+.cab__marca { flex-direction: row; align-items: center; gap: 12px; min-width: 0; }
+.cab__logo-municipal { width: 108px; height: 34px; object-fit: contain; flex-shrink: 0; }
+.cab__identidade { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 1px solid #d2d4dd; min-width: 0; }
+.cab__marca-nome { font-size: 16px; font-weight: 800; letter-spacing: 0.04em; color: var(--tinta); }
+.cab__marca-sub { color: var(--texto-2); font-size: 11px; max-width: 112px; line-height: 1.25; }
+.cab__direita { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.cab__motivo { display: grid; grid-template-columns: repeat(2, 10px); flex-shrink: 0; }
+.cab__motivo i { display: block; width: 10px; height: 10px; background: var(--pelotas-ciano); border-radius: 0 100% 0 0; }
+.cab__motivo i:nth-child(2) { background: var(--pelotas-amarelo); transform: rotate(90deg); }
+.cab__motivo i:nth-child(3) { background: var(--pelotas-vermelho); transform: rotate(270deg); }
+.cab__motivo i:nth-child(4) { background: var(--pelotas-laranja); transform: rotate(180deg); }
+.cab__titulo { font-weight: 800; letter-spacing: -0.03em; overflow-wrap: anywhere; min-width: 0; color: var(--tinta); }
+.cab__meta { color: var(--texto-2); font-size: 13px; font-weight: 600; }
+.cab__voltar,
+.cab__voltar:hover { color: var(--azul-700); }
+.cab__ligar { padding: 0 13px; border: 0; background: var(--azul-700); color: #ffffff; font-size: 16px; border-radius: 24px; }
+.cab__ligar:hover { background: var(--azul-900); color: #ffffff; }
+.progresso { background: #dae3f5; }
+.progresso__barra { background: var(--azul-700); }
+
+/* Navegação inferior e cartões */
+.nav-inferior { padding: 4px 8px; gap: 4px; box-shadow: 0 -4px 18px #252d4508; }
+.nav-inferior a { border-top: 3px solid transparent; margin: 0; min-height: 64px; border-radius: 14px; font-size: 12px; }
+.nav-inferior a[aria-current='page'] { background: var(--azul-100); color: var(--azul-700); border-top-color: var(--pelotas-ciano); }
+.cartao { border: 1px solid #e4e5eb; box-shadow: 0 3px 12px #252d450c; }
+.cartao-alerta__titulo { font-weight: 800; letter-spacing: -0.02em; }
+.cartao-alerta__corpo { padding: 18px 20px; }
+
+/* Títulos de seção com o marcador ciano em D de Pelotas */
+.titulo-secao {
+  position: relative;
+  padding-left: 22px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--tinta);
+}
+.titulo-secao::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.38em;
+  width: 12px;
+  height: 12px;
+  background: var(--pelotas-ciano);
+  border-radius: 0 100% 100% 0;
+}
+
+/* Avisos institucionais */
+.aviso-info:not(.aviso-info--neutro) {
+  border-radius: 0 12px 12px 0;
+  border-left: 4px solid var(--pelotas-ciano);
+  background: #edf4fb;
+  color: #18386b;
+}
+
+/* Lista de ações na Home */
+.lista-acoes { overflow: hidden; }
+.lista-acoes a { min-height: 78px; padding: 14px 16px; gap: 14px; }
+.lista-acoes__badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--azul-100);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.lista-acoes a:hover .lista-acoes__badge { background: #dce8ff; }
+.lista-acoes__titulo { font-weight: 700; font-size: 16px; }
+.lista-acoes__sub { font-size: 13px; }
+.lista-acoes__icone { width: 22px; height: 22px; }
+
+.btn { border-width: 1px; padding: 12px 20px; }
+.btn--sec { border-color: #9aafd9; }
+
+/* Cartão de clima (preserva alinhamento tabular dos 3 <dd> em subgrid) */
+.previsao { padding: 16px; }
+.previsao__titulo { font-size: 18px; }
+.previsao__hero { background: var(--azul-100); border-color: #d6e2f8; }
+.previsao__metricas { background: #ffffff; border-color: #e2e6ef; padding: 12px; }
+.previsao__dia { background: #ffffff; border-color: #e4e5eb; }
+.previsao dl.previsao__metricas dd { font-variant-numeric: tabular-nums; }
+
+/* Campos e chips */
+input:not([type='range'], [type='checkbox'], [type='radio']),
+select,
+textarea { border-radius: 10px; }
+.chip--severo { background: var(--alerta-severo-bg); color: var(--alerta-severo-fg); }
+
+/* Navegação do Mapa (3 modos sem simulação) */
+.camadas {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px var(--margem);
+  background: #ffffff;
+}
+.camada {
+  min-height: 54px;
+  padding: 6px 8px;
+  border-width: 1px;
+  border-color: #cbd5ed;
+  border-radius: 18px;
+  background: #f8faff;
+  color: var(--azul-900);
+  font-size: 13px;
+  font-weight: 700;
+  flex-direction: column;
+  gap: 3px;
+  text-align: center;
+}
+.camada span { min-width: 0; overflow-wrap: anywhere; }
+.camada[aria-pressed='true'] {
+  background: var(--azul-700);
+  border-color: var(--azul-700);
+  border-bottom: 3px solid var(--pelotas-ciano);
+  color: #ffffff;
+}
+.mapa-ajustes { background: #fafbfe; border-bottom: 1px solid var(--borda); }
+
+/* Resumo e filtros de Áreas de risco */
+.mapa-resumo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mapa-resumo-card {
+  position: relative;
+  overflow: hidden;
+  padding: 12px 10px;
+  border: 1px solid #e0e1e6;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 3px 10px #252d4508;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mapa-resumo-card::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 0 0 0 18px;
+  background: #e6f4ff;
+  pointer-events: none;
+}
+.mapa-resumo-card__rotulo { font-size: 12px; font-weight: 700; color: var(--texto-2); line-height: 1.25; padding-right: 14px; }
+.mapa-resumo-card__valor { font-size: 24px; font-weight: 800; color: var(--tinta); line-height: 1.1; }
+.mapa-resumo-card__sub { font-size: 11px; color: var(--texto-3); line-height: 1.25; }
+
+.mapa-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.mapa-filtro-chip {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #cbd5ed;
+  border-radius: 22px;
+  background: #ffffff;
+  color: var(--tinta);
+  font-size: 13px;
+  font-weight: 700;
+}
+.mapa-filtro-chip[aria-pressed='true'] {
+  background: var(--azul-700);
+  border-color: var(--azul-700);
+  color: #ffffff;
+}
+
+/* Dossiê de setor selecionado e listas do mapa */
+.setor-dossie {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-left: 4px solid var(--pelotas-ciano);
+}
+.setor-dossie__topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.setor-dossie__titulos { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.setor-dossie__titulos h3 { font-size: 18px; font-weight: 800; line-height: 1.25; color: var(--tinta); }
+.setor-dossie__fechar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  color: var(--tinta);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.setor-metricas,
+.vento-metricas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+}
+.setor-metricas > div,
+.vento-metricas > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.setor-metricas dt,
+.vento-metricas dt { font-size: 12px; font-weight: 700; color: var(--texto-2); }
+.setor-metricas dd,
+.vento-metricas dd { font-size: 19px; font-weight: 800; color: var(--azul-900); line-height: 1.2; }
+.setor-metricas > div > span,
+.vento-metricas > div > span { font-size: 12px; color: var(--texto-2); line-height: 1.3; }
+.setor-dossie__mec { font-size: 14px; line-height: 1.45; color: var(--tinta); }
+.setor-dossie__desc { font-size: 14px; line-height: 1.5; color: var(--texto-2); }
+.setor-dossie__abrigo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--azul-100);
+  color: var(--azul-900);
+}
+.setor-dossie__abrigo > div:first-child { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.setor-dossie__acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.mapa-lista-cartao,
+.mapa-dc-bloco { padding: 8px 14px; }
+.mapa-dc-bloco { display: flex; flex-direction: column; gap: 8px; padding-block: 14px; }
+.mapa-dc-bloco__cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lista-mapa__setor { padding: 12px 6px; }
+.lista-mapa__setor.lista-mapa__item--selecionado { padding: 12px 10px; }
+
+.amostra--area-dc {
+  width: 16px;
+  height: 12px;
+  border: 2px dashed var(--azul-700);
+  border-radius: 3px;
+  background: rgba(53, 164, 239, 0.25);
+}
+.amostra--vetor-vento {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--azul-900);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Painel e previsão de Ventos fortes */
+.vento-painel,
+.vento-horas,
+.vento-boletim { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.vento-painel__topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.vento-painel__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; padding-left: 22px; }
+.vento-painel__acoes { display: flex; align-items: center; gap: 8px; }
+.vento-direcao { display: inline-flex; align-items: center; gap: 6px; }
+.vento-direcao svg { flex-shrink: 0; }
+.vento-unidades-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--borda);
+}
+.vento-horas__lista { display: flex; flex-direction: column; gap: 10px; }
+.vento-horas__item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+}
+.vento-horas__item--pico { background: #fdf5e6; border-color: #e8c474; }
+.vento-horas__hora { font-size: 15px; font-weight: 800; color: var(--azul-900); }
+.vento-horas__barra-wrap { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.vento-horas__barra-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; }
+.vento-horas__dir { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--texto-2); }
+.vento-horas__seta { display: inline-block; font-weight: 800; color: var(--azul-700); line-height: 1; }
+.vento-horas__trilha { display: block; height: 8px; border-radius: 999px; background: #dde2ec; overflow: hidden; }
+.vento-horas__fill { display: block; height: 8px; border-radius: 999px; }
+.vento-horas__fill--normal { background: var(--azul-700); }
+.vento-horas__fill--atencao { background: #d97706; }
+.vento-horas__fill--severo { background: var(--alerta-severo-bg); }
+.vento-horas__fill--extremo { background: var(--alerta-extremo-bg); }
+.vento-boletim__cab { display: flex; align-items: center; gap: 8px; }
+.vento-boletim__cab svg { display: none; }
+
+/* Vetor de vento circular sobre o Leaflet (zero colisão com rótulos de bairros) */
+.marcador-vento {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(24, 56, 107, 0.94);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+}
+.marcador-vento__seta { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.mapa .leaflet-tooltip.mapa-tooltip {
+  background: #ffffff;
+  color: var(--tinta);
+  border: 1px solid var(--borda-forte);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+
+/* Compatibilidade com componente legado CondicoesTempo */
 .tempo-atual { display: grid; gap: 12px; padding: 18px; }
 .tempo-cabecalho { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .tempo-cabecalho .titulo-secao { font-size: 18px; }
@@ -36,57 +392,34 @@ body { background: #e9ebf0; }
 .tempo-proximas li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--borda); }
 .tempo-proximas li span { font-size: 13px; }
 .tempo-aviso { background: #fff8dc; color: #70520b; padding: 10px; border-radius: 8px; font-size: 13px; }
-.tela { border-top-color: #1b1b23; }
-.cab { position: relative; background: #f2f2f2; color: var(--tinta); border-top: 0; border-bottom: 1px solid var(--borda); box-shadow: inset 0 6px 0 #1b1b23; }
-.cab__linha { min-height: 76px; padding-block: 12px; }
-.cab__marca { flex-direction: row; align-items: center; gap: 12px; min-width: 0; }
-.cab__logo-municipal { width: 110px; height: 34px; object-fit: contain; flex-shrink: 0; }
-.cab__identidade { display: flex; flex-direction: column; gap: 3px; padding-left: 12px; border-left: 1px solid #d2d4dd; }
-.cab__marca-nome { font-size: 16px; font-weight: 800; }
-.cab__marca-sub { color: var(--texto-2); font-size: 11px; max-width: 100px; }
-.cab__titulo { font-weight: 800; letter-spacing: -.035em; overflow-wrap: anywhere; min-width: 0; }
-.cab__meta { color: var(--texto-2); font-size: 13px; }
-.cab__voltar, .cab__voltar:hover { color: var(--azul-700); }
-.cab__ligar { padding: 0 11px; border: 0; background: var(--azul-700); color: white; font-size: 16px; }
-.cab__ligar:hover { background: var(--azul-900); color: white; }
-.progresso { background: #dae3f5; }
-.progresso__barra { background: var(--azul-700); }
-.nav-inferior { padding: 4px 8px; gap: 4px; box-shadow: 0 -4px 18px #252d4508; }
-.nav-inferior a { border-top: 0; margin: 0; min-height: 64px; border-radius: 16px; font-size: 12px; }
-.nav-inferior a[aria-current='page'] { background: var(--azul-100); color: var(--azul-700); }
-.cartao { box-shadow: 0 3px 12px #252d450a; }
-.cartao-alerta__titulo { font-weight: 800; letter-spacing: -.02em; }
-.cartao-alerta__corpo { padding: 20px; }
-.lista-acoes { overflow: hidden; }
-.lista-acoes a { min-height: 82px; padding: 16px; gap: 14px; }
-.lista-acoes__titulo { font-weight: 700; font-size: 16px; }
-.lista-acoes__sub { font-size: 13px; }
-.lista-acoes__icone { width: 24px; height: 24px; }
-.btn { border-width: 1px; padding: 12px 20px; }
-.btn--sec { border-color: #9aafd9; }
-.titulo-secao { position: relative; padding-left: 22px; font-weight: 800; letter-spacing: -.025em; }
-.titulo-secao::before { content: ''; position: absolute; left: 0; top: .42em; width: 12px; height: 12px; background: #35a4ef; border-radius: 0 100% 100% 0; }
-.previsao dl { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 14px 4px; }
-.camada { border-width: 1px; border-radius: 22px; font-size: 14px; min-height: 48px; }
-.camada[aria-pressed='true'] { background: var(--azul-700); border-color: var(--azul-700); color: white; }
-.mapa-ajustes { background: #fafbfe; }
-.mapa-cenario-contexto { border-radius: 0; background: #edf3ff; color: var(--azul-900); }
-.ajuste-simulacao { border-radius: 12px; background: #fff; }
-.ajuste-simulacao output { font-variant-numeric: tabular-nums; }
-input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea { border-radius: 10px; }
-@media (max-width: 359px) {
-  .cab__marca { gap: 8px; }
-  .cab__logo-municipal { width: 84px; }
-  .cab__identidade { padding-left: 8px; }
-  .cab__marca-sub { font-size: 10px; max-width: 84px; }
-}
+
+/* Entregas por código */
 .remessa-mobile .cartao { padding: 20px; }
 .remessa-input { width: 100%; min-width: 0; padding: 14px; border: 1px solid #a2acbf; border-radius: 10px; font: inherit; background: white; color: var(--tinta); }
 .remessa-mobile p, .remessa-mobile li { overflow-wrap: anywhere; }
 .remessa-timeline { list-style: none; padding-left: 12px; border-left: 3px solid #2854bd; }
 .remessa-timeline li { padding: 0 0 18px 12px; }
-.remessa-timeline time { font-size: 14px; color: var(--tinta-suave, #56627a); }
+.remessa-timeline time { font-size: 14px; color: var(--texto-2); }
 .remessa-mobile button { white-space: normal; }
+
+@media (max-width: 359px) {
+  .cab__motivo { display: none; }
+  .cab__marca { gap: 8px; }
+  .cab__logo-municipal { width: 84px; }
+  .cab__identidade { padding-left: 8px; }
+  .cab__marca-sub { font-size: 10px; max-width: 84px; }
+  .camada { font-size: 11.5px; padding: 6px 4px; }
+  .mapa-resumo-card { padding: 10px 8px; }
+  .mapa-resumo-card__valor { font-size: 20px; }
+}
+
+@media (forced-colors: active) {
+  .camada[aria-pressed='true'],
+  .mapa-filtro-chip[aria-pressed='true'] {
+    border: 2px solid Highlight;
+  }
+  .titulo-secao::before { background: Highlight; }
+}
 
 /* Preserva Modo Escuro (OLED) e Alto Contraste sobre a identidade municipal */
 :root[data-tema='escuro'] {
@@ -107,19 +440,49 @@ input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea {
 :root[data-tema='escuro'] .cab { background: var(--azul-900); color: var(--tinta); border-bottom-color: var(--borda); box-shadow: inset 0 6px 0 var(--azul-700); }
 :root[data-tema='escuro'] .cab__logo-municipal { background: #ffffff; padding: 3px 6px; border-radius: 6px; }
 :root[data-tema='escuro'] .cab__identidade { border-left-color: var(--borda); }
+:root[data-tema='escuro'] .cab__marca-nome,
+:root[data-tema='escuro'] .cab__titulo,
+:root[data-tema='escuro'] .titulo-secao,
+:root[data-tema='escuro'] .mapa-resumo-card__valor,
+:root[data-tema='escuro'] .setor-dossie__titulos h3,
+:root[data-tema='escuro'] .setor-dossie__mec { color: var(--tinta); }
 :root[data-tema='escuro'] .cab__voltar,
 :root[data-tema='escuro'] .cab__voltar:hover,
 :root[data-tema='escuro'] .tempo-atualizar,
-:root[data-tema='escuro'] .tempo-proximas summary { color: #93c5fd; }
+:root[data-tema='escuro'] .tempo-proximas summary,
+:root[data-tema='escuro'] .vento-horas__seta { color: #93c5fd; }
 :root[data-tema='escuro'] .cab__ligar { background: var(--azul-700); color: #ffffff; }
+:root[data-tema='escuro'] .previsao__hero { background: var(--azul-100); border-color: var(--borda); }
+:root[data-tema='escuro'] .previsao__metricas,
+:root[data-tema='escuro'] .previsao__dia,
 :root[data-tema='escuro'] .previsao dl,
-:root[data-tema='escuro'] .ajuste-simulacao,
-:root[data-tema='escuro'] .tempo-atualizar { background: var(--azul-100); border-color: var(--borda); }
-:root[data-tema='escuro'] .mapa-ajustes { background: var(--branco); }
-:root[data-tema='escuro'] .mapa-cenario-contexto { background: var(--azul-100); color: #bfdbfe; }
+:root[data-tema='escuro'] .tempo-atualizar,
+:root[data-tema='escuro'] .mapa-resumo-card,
+:root[data-tema='escuro'] .mapa-filtro-chip,
+:root[data-tema='escuro'] .remessa-input { background: var(--branco); border-color: var(--borda); color: var(--tinta); }
+:root[data-tema='escuro'] .mapa-resumo-card::after { background: #163052; }
+:root[data-tema='escuro'] .mapa-ajustes,
+:root[data-tema='escuro'] .camadas { background: var(--branco); border-color: var(--borda); }
+:root[data-tema='escuro'] .camada { background: #0f1b2e; border-color: #385880; color: #dbeafe; }
+:root[data-tema='escuro'] .camada[aria-pressed='true'],
+:root[data-tema='escuro'] .mapa-filtro-chip[aria-pressed='true'] { background: var(--azul-700); border-color: #7cc4ff; color: #ffffff; }
+:root[data-tema='escuro'] .lista-acoes__badge { background: var(--azul-100); }
+:root[data-tema='escuro'] .aviso-info:not(.aviso-info--neutro) { background: var(--azul-100); color: #dbeafe; border-left-color: var(--pelotas-ciano); }
+:root[data-tema='escuro'] .setor-metricas,
+:root[data-tema='escuro'] .vento-metricas,
+:root[data-tema='escuro'] .vento-horas__item,
+:root[data-tema='escuro'] .setor-dossie__fechar { background: #09111c; border-color: var(--borda); color: var(--tinta); }
+:root[data-tema='escuro'] .setor-metricas dd,
+:root[data-tema='escuro'] .vento-metricas dd,
+:root[data-tema='escuro'] .vento-horas__hora { color: #93c5fd; }
+:root[data-tema='escuro'] .setor-dossie__abrigo { background: var(--azul-100); color: #dbeafe; }
+:root[data-tema='escuro'] .vento-horas__item--pico { background: #261b0b; border-color: #8a6424; }
+:root[data-tema='escuro'] .vento-horas__trilha { background: #1e293b; }
+:root[data-tema='escuro'] .marcador-vento { background: var(--azul-700); color: #ffffff; border-color: #ffffff; }
+:root[data-tema='escuro'] .mapa .leaflet-tooltip.mapa-tooltip { background: #0d1624; color: #f1f5f9; border-color: #64748b; }
 :root[data-tema='escuro'] .nav-inferior { box-shadow: none; background: var(--branco); border-top: 1px solid var(--borda); }
-:root[data-tema='escuro'] .nav-inferior a[aria-current='page'] { background: var(--azul-100); color: #93c5fd; }
-:root[data-tema='escuro'] .cartao { box-shadow: none; }
+:root[data-tema='escuro'] .nav-inferior a[aria-current='page'] { background: var(--azul-100); color: #93c5fd; border-top-color: var(--pelotas-ciano); }
+:root[data-tema='escuro'] .cartao { box-shadow: none; border-color: var(--borda); }
 
 :root[data-tema='alto-contraste'] {
   color-scheme: dark;
@@ -137,17 +500,46 @@ input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea {
 }
 :root[data-tema='alto-contraste'] body { background: #000000; color: #ffffff; }
 :root[data-tema='alto-contraste'] .cab { background: #000000; color: #ffffff; border-bottom: 2px solid #ffffff; box-shadow: inset 0 6px 0 #f7c948; }
+:root[data-tema='alto-contraste'] .cab:not(:has(.progresso, .faixa-nivel))::after { background: #f7c948; }
 :root[data-tema='alto-contraste'] .cab__logo-municipal { background: #ffffff; padding: 3px 6px; border-radius: 6px; }
 :root[data-tema='alto-contraste'] .cab__identidade { border-left-color: #ffffff; }
+:root[data-tema='alto-contraste'] .cab__marca-nome,
+:root[data-tema='alto-contraste'] .cab__titulo,
+:root[data-tema='alto-contraste'] .titulo-secao,
+:root[data-tema='alto-contraste'] .mapa-resumo-card__valor,
+:root[data-tema='alto-contraste'] .setor-dossie__titulos h3,
+:root[data-tema='alto-contraste'] .setor-dossie__mec,
+:root[data-tema='alto-contraste'] .vento-horas__hora { color: #ffffff; }
 :root[data-tema='alto-contraste'] .cab__voltar,
-:root[data-tema='alto-contraste'] .cab__voltar:hover { color: #7dd3fc; }
+:root[data-tema='alto-contraste'] .cab__voltar:hover,
+:root[data-tema='alto-contraste'] .vento-horas__seta { color: #7dd3fc; }
 :root[data-tema='alto-contraste'] .cab__ligar,
 :root[data-tema='alto-contraste'] .cab__ligar:hover { background: #f7c948; color: #000000; border: 2px solid #ffffff; }
+:root[data-tema='alto-contraste'] .previsao__hero,
+:root[data-tema='alto-contraste'] .previsao__metricas,
+:root[data-tema='alto-contraste'] .previsao__dia,
 :root[data-tema='alto-contraste'] .previsao dl,
-:root[data-tema='alto-contraste'] .ajuste-simulacao,
 :root[data-tema='alto-contraste'] .mapa-ajustes,
-:root[data-tema='alto-contraste'] .mapa-cenario-contexto { background: #000000; color: #ffffff; border-color: #ffffff; }
-:root[data-tema='alto-contraste'] .camada[aria-pressed='true'] { background: #f7c948; border-color: #ffffff; color: #000000; }
+:root[data-tema='alto-contraste'] .camadas,
+:root[data-tema='alto-contraste'] .mapa-resumo-card,
+:root[data-tema='alto-contraste'] .setor-metricas,
+:root[data-tema='alto-contraste'] .vento-metricas,
+:root[data-tema='alto-contraste'] .vento-horas__item,
+:root[data-tema='alto-contraste'] .setor-dossie__abrigo,
+:root[data-tema='alto-contraste'] .setor-dossie__fechar,
+:root[data-tema='alto-contraste'] .remessa-input { background: #000000; color: #ffffff; border: 2px solid #ffffff; }
+:root[data-tema='alto-contraste'] .mapa-resumo-card::after { background: #222222; }
+:root[data-tema='alto-contraste'] .setor-metricas dd,
+:root[data-tema='alto-contraste'] .vento-metricas dd { color: #f7c948; }
+:root[data-tema='alto-contraste'] .camada,
+:root[data-tema='alto-contraste'] .mapa-filtro-chip { background: #000000; border: 2px solid #ffffff; color: #ffffff; }
+:root[data-tema='alto-contraste'] .camada[aria-pressed='true'],
+:root[data-tema='alto-contraste'] .mapa-filtro-chip[aria-pressed='true'] { background: #f7c948; border-color: #ffffff; color: #000000; }
+:root[data-tema='alto-contraste'] .aviso-info:not(.aviso-info--neutro) { background: #000000; color: #ffffff; border: 2px solid #ffffff; border-left: 6px solid #f7c948; }
+:root[data-tema='alto-contraste'] .lista-acoes__badge { background: #111111; border: 1px solid #ffffff; }
+:root[data-tema='alto-contraste'] .marcador-vento { background: #000000; color: #f7c948; border: 2px solid #ffffff; }
+:root[data-tema='alto-contraste'] .mapa .leaflet-tooltip.mapa-tooltip { background: #000000; color: #ffffff; border: 2px solid #ffffff; }
+:root[data-tema='alto-contraste'] .vento-horas__trilha { background: #222222; border: 1px solid #ffffff; }
 :root[data-tema='alto-contraste'] .nav-inferior { box-shadow: none; background: #000000; border-top: 2px solid #ffffff; }
 :root[data-tema='alto-contraste'] .nav-inferior a[aria-current='page'] { background: #111111; color: #f7c948; border-top: 3px solid #f7c948; }
 :root[data-tema='alto-contraste'] .cartao { box-shadow: none; border: 2px solid #ffffff; }

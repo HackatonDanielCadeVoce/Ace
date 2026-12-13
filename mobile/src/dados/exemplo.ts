@@ -42,12 +42,21 @@ export const PREVISAO_EXEMPLO: Previsao = {
     umidadePct: 76,
     ventoKmh: 38,
     rajadaKmh: 90,
+    direcaoVentoGraus: 225,
     chuvaMm: 12.4,
     codigoWmo: 95,
     condicao: 'tempestade',
     descricao: 'Tempestade com raios',
     ehDia: true,
   },
+  proximasHorasVento: [
+    { em: '2026-12-12T15:00:00-03:00', ventoKmh: 40, rajadaKmh: 62, direcaoGraus: 220 },
+    { em: '2026-12-12T17:00:00-03:00', ventoKmh: 48, rajadaKmh: 82, direcaoGraus: 215 },
+    { em: '2026-12-12T19:00:00-03:00', ventoKmh: 52, rajadaKmh: 90, direcaoGraus: 205 },
+    { em: '2026-12-12T21:00:00-03:00', ventoKmh: 44, rajadaKmh: 76, direcaoGraus: 195 },
+    { em: '2026-12-12T23:00:00-03:00', ventoKmh: 34, rajadaKmh: 58, direcaoGraus: 190 },
+    { em: '2026-12-13T01:00:00-03:00', ventoKmh: 28, rajadaKmh: 46, direcaoGraus: 185 },
+  ],
   dias: [
     {
       data: '2026-12-12',
@@ -158,6 +167,7 @@ export const ABRIGOS_EXEMPLO: Abrigo[] = [
 
 export const MAPA_EXEMPLO: DadosMapa = {
   atualizadoEm: '2026-12-12T14:32:00-03:00',
+  origem: 'exemplo',
   alagamento: [
     {
       id: 'laranjal',

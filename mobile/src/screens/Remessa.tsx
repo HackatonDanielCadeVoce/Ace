@@ -44,7 +44,7 @@ export function EntregaPorCodigo({ cidadao = false }: { cidadao?: boolean }) {
     finally { setBusy(false); }
   }
   return <section class="secao remessa-mobile">
-    <h2>{cidadao ? 'Acompanhar entregas de recursos' : 'Realizar entrega'}</h2>
+    <h2 class="titulo-secao">{cidadao ? 'Acompanhar entregas de recursos' : 'Realizar entrega'}</h2>
     {!online && <p role="status" class="aviso-info">Sem conexão. As ações serão liberadas quando a internet voltar.</p>}
     {error && <p class="aviso-info" role="alert">{error}</p>}
     {!delivery ? <form class="cartao secao" onSubmit={e => { e.preventDefault(); void action('entrar', { codigo: code }); }}>

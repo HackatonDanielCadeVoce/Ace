@@ -1,4 +1,3 @@
-import { BookOpen } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 
 type GuiaId = 'ventos' | 'alagamento' | 'raios';
@@ -79,12 +78,11 @@ export function TirinhasDefesaCivil({ tituloAlerta }: { tituloAlerta: string }) 
   return (
     <section aria-labelledby="t-guia-visual" class="cartao tirinhas">
       <div class="tirinhas__topo">
-        <BookOpen size={20} aria-hidden="true" />
         <div>
           <h2 id="t-guia-visual" class="titulo-secao" style={{ fontSize: '18px' }}>
             Guia visual de proteção
           </h2>
-          <p class="legenda-texto">Instruções em tirinha para agir com segurança antes, durante e depois.</p>
+          <p class="legenda-texto" style={{ marginTop: '4px' }}>Instruções em tirinha para agir com segurança antes, durante e depois.</p>
         </div>
       </div>
 

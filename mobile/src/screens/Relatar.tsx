@@ -26,7 +26,7 @@ export function Relatar() {
           </p>
         </div>
         <section aria-labelledby="t-tenha" class="secao">
-          <h3 id="t-tenha" style={{ fontSize: '18px', fontWeight: 700 }}>
+          <h3 id="t-tenha" class="titulo-secao" style={{ fontSize: '18px' }}>
             Tenha em mãos
           </h3>
           <ul class="lista-check lista-check--sucesso">
