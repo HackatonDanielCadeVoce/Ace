@@ -4,28 +4,34 @@ import { ForecastTable } from "@/components/dashboard/map/forecast-table";
 import { MapPanel } from "@/components/dashboard/map/map-panel";
 import { RegionalPredictions } from "@/components/dashboard/map/regional-predictions";
 import { StatusBadge } from "@/components/dashboard/ui";
-import {
-  forecastDemo,
-  regionalPredictionsDemo,
-} from "@/data/map-demo";
+import { requireOperator } from "@/lib/operator-auth";
+import { getPublicMapData } from "@/lib/public-map";
 
-export default function MapForecastPage() {
+export default async function MapForecastPage() {
+  const operator = await requireOperator("map");
+  const data = await getPublicMapData(operator);
+
   return (
     <DashboardFrame activeItem="map">
       <DashboardHeader
         action={<StatusBadge variant="info">Antes</StatusBadge>}
-        description="Antes do desastre · informações públicas e predição de eventos"
+        description="Antes do desastre · alertas, áreas e abrigos publicados"
         title="Mapa e previsão"
       />
       <p className="map-demo-notice">
-        Demonstração visual: mapa, previsão e indicadores abaixo não são dados
-        oficiais nem atualizados em tempo real.
+        Dados publicados e válidos consultados no servidor. A previsão está
+        indisponível até integrar uma fonte autorizada.
       </p>
+      {data.simulated && (
+        <p className="map-demo-notice">
+          A sessão simulada não carrega dados operacionais.
+        </p>
+      )}
       <div className="map-dashboard-grid">
-        <MapPanel />
+        <MapPanel data={data} />
         <div className="map-side-column">
-          <ForecastTable forecast={forecastDemo} />
-          <RegionalPredictions regions={regionalPredictionsDemo} />
+          <ForecastTable />
+          <RegionalPredictions data={data} />
         </div>
       </div>
     </DashboardFrame>

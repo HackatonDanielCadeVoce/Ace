@@ -2870,7 +2870,18 @@
 .stock-table { width: 100%; border-collapse: collapse; text-align: left; }
 .stock-table th, .stock-table td { padding: 12px; border-bottom: 1px solid var(--borda); }
 .stock-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.stock-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 16px; align-items: end; }
+.stock-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 16px; align-items: flex-end; }
+.stock-delivery-list { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.stock-delivery { display: grid; gap: 16px; padding: 18px; border: 1px solid var(--borda); border-radius: 12px; }
+.stock-delivery-heading { display: flex; justify-content: space-between; gap: 16px; }
+.stock-delivery-heading > div, .stock-receipt { display: grid; gap: 6px; }
+.stock-delivery-heading > div > span, .stock-delivery-items { color: var(--texto-2); }
+.stock-delivery-items { display: grid; gap: 4px; margin: 0; padding-left: 20px; }
+.stock-inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.stock-inline-form > .form-field { flex: 1 1 220px; }
+.stock-receipt { justify-items: start; padding: 12px; border-radius: 8px; background: var(--azul-100); }
+.stock-empty { color: var(--texto-2); }
+.stock-checkbox { display: flex; align-items: center; gap: 8px; min-height: 48px; }
 .stock-field { display: grid; gap: 6px; font-weight: 600; }
 .stock-field .form-control { width: 100%; min-width: 0; }
 .stock-checkbox { display: flex; gap: 8px; align-items: center; }

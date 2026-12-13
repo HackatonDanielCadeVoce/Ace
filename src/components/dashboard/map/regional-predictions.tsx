@@ -1,50 +1,45 @@
-import type { regionalPredictionsDemo } from "@/data/map-demo";
+import type { PublicMapData } from "@/lib/public-map";
 
-import { DashboardIcon } from "../icon";
-import {
-  DashboardCard,
-  DashboardLink,
-  DashboardSectionHeading,
-  StatusBadge,
-} from "../ui";
+import { DashboardCard, DashboardSectionHeading } from "../ui";
 
-interface RegionalPredictionsProps {
-  regions: typeof regionalPredictionsDemo;
-}
-
-export function RegionalPredictions({ regions }: RegionalPredictionsProps) {
+export function RegionalPredictions({ data }: { data: PublicMapData }) {
   return (
     <DashboardCard
-      labelledBy="regional-predictions-title"
       className="regional-predictions-card"
-      id="lista-regional"
+      labelledBy="regional-predictions-title"
     >
       <DashboardSectionHeading
         id="regional-predictions-title"
-        title="Predição por região"
+        title="Dados públicos disponíveis"
       />
-      <ul className="regional-predictions-list">
-        {regions.map((region) => (
-          <li key={region.region}>
-            <div className="regional-prediction-heading">
-              <strong>{region.region}</strong>
-              <StatusBadge variant={region.tone}>{region.status}</StatusBadge>
+      {data.simulated ? (
+        <p>A sessão simulada não carrega dados operacionais.</p>
+      ) : (
+        <ul className="regional-predictions-list">
+          <li>
+            <div>
+              <strong>Áreas vigentes</strong>
+              <p>{data.areas.length} projeções geográficas públicas</p>
             </div>
-            <p>{region.description}</p>
           </li>
-        ))}
-      </ul>
+          <li>
+            <div>
+              <strong>Abrigos em operação</strong>
+              <p>{data.shelters.length} pontos públicos com localização disponível</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <strong>Alertas ativos</strong>
+              <p>{data.alerts.length} alertas dentro da validade</p>
+            </div>
+          </li>
+        </ul>
+      )}
       <p className="prediction-model-note">
-        Modelo preditivo demonstrativo. Os resultados reais dependem da
-        integração com dados meteorológicos, geográficos e históricos validados.
+        Os números refletem apenas views públicas do banco; previsão
+        meteorológica e ocupação de abrigos não estão publicadas.
       </p>
-      <DashboardLink
-        className="prediction-cta"
-        href="/alertas/novo"
-      >
-        <DashboardIcon name="megaphone" size={19} />
-        Criar alerta a partir da predição
-      </DashboardLink>
     </DashboardCard>
   );
 }

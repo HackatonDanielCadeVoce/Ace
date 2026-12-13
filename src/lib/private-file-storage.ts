@@ -251,6 +251,106 @@ export async function uploadInspectionFile(
   }
 }
 
+export async function uploadDeliveryReceipt(
+  operator: Operator,
+  deliveryId: string,
+  file: File,
+): Promise<PrivateFileMetadata> {
+  if (operator.simulation) {
+    throw new ProtocolWorkflowError(
+      "Uploads estão desabilitados na sessão de simulação.",
+      403,
+    );
+  }
+  if (!operator.permissionCodes.includes("entrega.gerenciar")) {
+    throw new ProtocolWorkflowError(
+      "A permissão entrega.gerenciar é necessária para anexar comprovantes.",
+      403,
+    );
+  }
+  if (file.size > privateFileMaxSizeBytes) {
+    throw new ProtocolWorkflowError("O arquivo não pode exceder 10 MB.", 400);
+  }
+  if (!uuidPattern.test(deliveryId)) {
+    throw new ProtocolWorkflowError("Entrega inválida.", 400);
+  }
+
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const stored = await storeBytes(file, bytes);
+  try {
+    return await withTransaction(
+      {
+        userId: operator.id,
+        reason: `Upload de comprovante da entrega ${deliveryId}`,
+      },
+      async (client) => {
+        const delivery = await client.query<{ id: string }>(
+          `SELECT delivery.id
+           FROM dc.entrega delivery
+           JOIN dc.protocolo protocol ON protocol.id = delivery.protocolo_id
+           LEFT JOIN dc.usuario_interno responsible
+             ON responsible.id = protocol.responsavel_id
+           WHERE delivery.id = $1
+             AND delivery.situacao = 'planejada'
+             AND delivery.comprovante_id IS NULL
+             AND (
+               responsible.orgao_id = $2
+               OR EXISTS (
+                 SELECT 1 FROM dc.encaminhamento forwarding
+                 WHERE forwarding.protocolo_id = protocol.id
+                   AND forwarding.orgao_id = $2
+               )
+               OR EXISTS (
+                 SELECT 1 FROM dc.tarefa_atendimento task
+                 LEFT JOIN dc.equipe team ON team.id = task.equipe_id
+                 WHERE task.protocolo_id = protocol.id
+                   AND (
+                     task.responsavel_id = $3
+                     OR (team.orgao_id = $2 AND team.ativo)
+                   )
+               )
+             )
+           FOR UPDATE OF delivery`,
+          [deliveryId, operator.organizationId, operator.id],
+        );
+        if (!delivery.rowCount) {
+          throw new ProtocolWorkflowError(
+            "Entrega planejada não encontrada, já possui comprovante ou está fora do escopo.",
+            404,
+          );
+        }
+
+        const inserted = await client.query<{
+          id: string;
+          received_at: Date;
+        }>(
+          `INSERT INTO dc.arquivo
+             (chave_armazenamento, nome_original, mime_type, tamanho_bytes,
+              hash_conteudo, recebido_em, origem, situacao)
+           VALUES ($1, $2, $3, $4, $5, clock_timestamp(), 'upload_interno', 'recebido')
+           RETURNING id, recebido_em AS received_at`,
+          [stored.key, stored.name, stored.mimeType, stored.sizeBytes, stored.hash],
+        );
+        await client.query(
+          `UPDATE dc.entrega SET comprovante_id = $2 WHERE id = $1`,
+          [deliveryId, inserted.rows[0].id],
+        );
+        return {
+          id: inserted.rows[0].id,
+          name: stored.name,
+          mimeType: stored.mimeType,
+          sizeBytes: stored.sizeBytes,
+          status: "recebido",
+          receivedAt: inserted.rows[0].received_at.toISOString(),
+        };
+      },
+    );
+  } catch (error) {
+    await discardStoredFile(stored.key);
+    throw error;
+  }
+}
+
 export async function reviewInspectionFile(
   operator: Operator,
   fileId: string,
@@ -265,10 +365,11 @@ export async function reviewInspectionFile(
   }
   if (
     !operator.permissionCodes.includes("documento.emitir") &&
-    !operator.permissionCodes.includes("vistoria.gerenciar")
+    !operator.permissionCodes.includes("vistoria.gerenciar") &&
+    !operator.permissionCodes.includes("entrega.gerenciar")
   ) {
     throw new ProtocolWorkflowError(
-      "Permissão de vistoria ou emissão de documento necessária.",
+      "Permissão de vistoria, entrega ou emissão de documento necessária.",
       403,
     );
   }
@@ -282,28 +383,70 @@ export async function reviewInspectionFile(
       reason: reason.trim(),
     },
     async (client) => {
-      const file = await client.query(
-        `SELECT arquivo.id
+      const canReviewInspection =
+        operator.permissionCodes.includes("documento.emitir") ||
+        operator.permissionCodes.includes("vistoria.gerenciar");
+      const canReviewDelivery =
+        operator.permissionCodes.includes("entrega.gerenciar");
+      const file = await client.query<{
+        id: string;
+        attached_to_delivery: boolean;
+      }>(
+        `SELECT arquivo.id,
+                EXISTS (
+                  SELECT 1 FROM dc.entrega delivery
+                  WHERE delivery.comprovante_id = arquivo.id
+                    AND delivery.situacao = 'planejada'
+                ) AS attached_to_delivery
          FROM dc.arquivo
-         JOIN dc.vistoria_arquivo ON vistoria_arquivo.arquivo_id = arquivo.id
-         JOIN dc.vistoria ON vistoria.id = vistoria_arquivo.vistoria_id
-         JOIN dc.protocolo ON protocolo.id = vistoria.protocolo_id
          WHERE arquivo.id = $1
            AND arquivo.situacao = 'recebido'
            AND (
-             $4::boolean
-             OR protocolo.responsavel_id IN (
-               SELECT id FROM dc.usuario_interno
-               WHERE orgao_id = $2 AND ativo
-             )
-             OR EXISTS (
-               SELECT 1 FROM dc.encaminhamento
-               WHERE protocolo_id = protocolo.id AND orgao_id = $2
-             )
-             OR EXISTS (
-               SELECT 1 FROM dc.tarefa_atendimento
-               WHERE protocolo_id = protocolo.id AND responsavel_id = $3
-             )
+             ($5::boolean AND EXISTS (
+               SELECT 1
+               FROM dc.vistoria_arquivo inspection_file
+               JOIN dc.vistoria inspection
+                 ON inspection.id = inspection_file.vistoria_id
+               JOIN dc.protocolo protocol ON protocol.id = inspection.protocolo_id
+               WHERE inspection_file.arquivo_id = arquivo.id
+                 AND (
+                   $4::boolean
+                   OR protocol.responsavel_id IN (
+                     SELECT id FROM dc.usuario_interno
+                     WHERE orgao_id = $2 AND ativo
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.encaminhamento
+                     WHERE protocolo_id = protocol.id AND orgao_id = $2
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.tarefa_atendimento
+                     WHERE protocolo_id = protocol.id AND responsavel_id = $3
+                   )
+                 )
+             ))
+             OR ($6::boolean AND EXISTS (
+               SELECT 1
+               FROM dc.entrega delivery
+               JOIN dc.protocolo protocol ON protocol.id = delivery.protocolo_id
+               WHERE delivery.comprovante_id = arquivo.id
+                 AND delivery.situacao = 'planejada'
+                 AND (
+                   $4::boolean
+                   OR protocol.responsavel_id IN (
+                     SELECT id FROM dc.usuario_interno
+                     WHERE orgao_id = $2 AND ativo
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.encaminhamento
+                     WHERE protocolo_id = protocol.id AND orgao_id = $2
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.tarefa_atendimento
+                     WHERE protocolo_id = protocol.id AND responsavel_id = $3
+                   )
+                 )
+             ))
            )
          FOR UPDATE OF arquivo`,
         [
@@ -311,6 +454,8 @@ export async function reviewInspectionFile(
           operator.organizationId,
           operator.id,
           operator.permissionCodes.includes("ambito.transversal"),
+          canReviewInspection,
+          canReviewDelivery,
         ],
       );
       if (!file.rowCount) {
@@ -324,6 +469,14 @@ export async function reviewInspectionFile(
         `UPDATE dc.arquivo SET situacao = $2 WHERE id = $1`,
         [fileId, decision],
       );
+      if (decision === "bloqueado" && file.rows[0].attached_to_delivery) {
+        await client.query(
+          `UPDATE dc.entrega
+           SET comprovante_id = NULL
+           WHERE comprovante_id = $1 AND situacao = 'planejada'`,
+          [fileId],
+        );
+      }
     },
   );
 }
@@ -340,7 +493,8 @@ export async function readInspectionFile(
   }
   if (
     !operator.permissionCodes.includes("vistoria.gerenciar") &&
-    !operator.permissionCodes.includes("documento.emitir")
+    !operator.permissionCodes.includes("documento.emitir") &&
+    !operator.permissionCodes.includes("entrega.gerenciar")
   ) {
     throw new ProtocolWorkflowError(
       "Permissão específica para arquivos é necessária.",
@@ -348,6 +502,11 @@ export async function readInspectionFile(
     );
   }
 
+  const canReadInspection =
+    operator.permissionCodes.includes("vistoria.gerenciar") ||
+    operator.permissionCodes.includes("documento.emitir");
+  const canReadDelivery =
+    operator.permissionCodes.includes("entrega.gerenciar");
   const result = await withReadOnlyTransaction(
     { userId: operator.id },
     (client) =>
@@ -367,25 +526,54 @@ export async function readInspectionFile(
                 arquivo.hash_conteudo AS hash,
                 arquivo.recebido_em AS received_at
          FROM dc.arquivo
-         JOIN dc.vistoria_arquivo ON vistoria_arquivo.arquivo_id = arquivo.id
-         JOIN dc.vistoria ON vistoria.id = vistoria_arquivo.vistoria_id
-         JOIN dc.protocolo ON protocolo.id = vistoria.protocolo_id
          WHERE arquivo.id = $1
-           AND arquivo.situacao = 'disponivel'
+           AND arquivo.situacao IN ('recebido', 'disponivel')
            AND (
-             $4::boolean
-             OR protocolo.responsavel_id IN (
-               SELECT id FROM dc.usuario_interno
-               WHERE orgao_id = $2 AND ativo
-             )
-             OR EXISTS (
-               SELECT 1 FROM dc.encaminhamento
-               WHERE protocolo_id = protocolo.id AND orgao_id = $2
-             )
-             OR EXISTS (
-               SELECT 1 FROM dc.tarefa_atendimento
-               WHERE protocolo_id = protocolo.id AND responsavel_id = $3
-             )
+             ($5::boolean AND EXISTS (
+               SELECT 1
+               FROM dc.vistoria_arquivo inspection_file
+               JOIN dc.vistoria inspection
+                 ON inspection.id = inspection_file.vistoria_id
+               JOIN dc.protocolo protocol ON protocol.id = inspection.protocolo_id
+               WHERE inspection_file.arquivo_id = arquivo.id
+                 AND (
+                   $4::boolean
+                   OR protocol.responsavel_id IN (
+                     SELECT id FROM dc.usuario_interno
+                     WHERE orgao_id = $2 AND ativo
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.encaminhamento
+                     WHERE protocolo_id = protocol.id AND orgao_id = $2
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.tarefa_atendimento
+                     WHERE protocolo_id = protocol.id AND responsavel_id = $3
+                   )
+                 )
+             ))
+             OR ($6::boolean AND EXISTS (
+               SELECT 1
+               FROM dc.entrega delivery
+               JOIN dc.protocolo protocol ON protocol.id = delivery.protocolo_id
+               WHERE delivery.comprovante_id = arquivo.id
+                 AND delivery.situacao IN ('planejada', 'realizada')
+                 AND (
+                   $4::boolean
+                   OR protocol.responsavel_id IN (
+                     SELECT id FROM dc.usuario_interno
+                     WHERE orgao_id = $2 AND ativo
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.encaminhamento
+                     WHERE protocolo_id = protocol.id AND orgao_id = $2
+                   )
+                   OR EXISTS (
+                     SELECT 1 FROM dc.tarefa_atendimento
+                     WHERE protocolo_id = protocol.id AND responsavel_id = $3
+                   )
+                 )
+             ))
            )
          LIMIT 1`,
         [
@@ -393,6 +581,8 @@ export async function readInspectionFile(
           operator.organizationId,
           operator.id,
           operator.permissionCodes.includes("ambito.transversal"),
+          canReadInspection,
+          canReadDelivery,
         ],
       ),
   );

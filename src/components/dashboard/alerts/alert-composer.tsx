@@ -1,11 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import {
-  alertDraftDefaults,
-  type AlertSeverity,
-} from "@/data/alert-demo";
+import type { AlertSeverity } from "@/data/alert-demo";
 
 import { AlertAreaSelector } from "./alert-area-selector";
 import { AlertChannelSelector } from "./alert-channel-selector";
@@ -13,27 +10,166 @@ import { AlertPreview } from "./alert-preview";
 import { AlertSeverityPicker } from "./alert-severity-picker";
 import { AlertStepper } from "./alert-stepper";
 import { DashboardIcon } from "../icon";
-import { FormField, DashboardButton } from "../ui";
+import { FormField, DashboardButton, StatusBadge } from "../ui";
+
+interface AlertArea {
+  id: string;
+  name: string;
+  category: string;
+  source_id: string;
+  source: string;
+  validFrom: string;
+  validUntil: string | null;
+}
+
+interface AlertEvent {
+  id: string;
+  name: string;
+  status: string;
+}
+
+interface AlertSource {
+  id: string;
+  name: string;
+}
+
+interface AlertRecord {
+  id: string;
+  title: string;
+  message: string;
+  severity: AlertSeverity;
+  status: string;
+  source_id: string;
+  validFrom: string;
+  validUntil: string;
+  updatedAt: string;
+  substitute_id: string | null;
+  area_ids: string[];
+  event_id: string | null;
+}
+
+interface AlertData {
+  simulated: boolean;
+  sources: AlertSource[];
+  areas: AlertArea[];
+  events: AlertEvent[];
+  alerts: AlertRecord[];
+}
 
 interface AlertDraftState {
   severity: AlertSeverity;
-  eventType: string;
+  eventId: string;
+  sourceId: string;
   title: string;
   areas: string[];
   instructions: string;
+  validFrom: string;
   validUntil: string;
+  substituteId: string;
   channels: {
     whatsapp: boolean;
     website: boolean;
   };
 }
 
-export function AlertComposer() {
-  const [draft, setDraft] = useState<AlertDraftState>({
-    ...alertDraftDefaults,
-    areas: [...alertDraftDefaults.areas],
-    channels: { ...alertDraftDefaults.channels },
+interface AlertMutationResponse {
+  id: string;
+  updatedAt: string;
+  error?: string;
+}
+
+function dateTimeLocal(value: Date): string {
+  const offset = value.getTimezoneOffset() * 60_000;
+  return new Date(value.getTime() - offset).toISOString().slice(0, 16);
+}
+
+function toLocalDateTime(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : dateTimeLocal(date);
+}
+
+function initialDraft(): AlertDraftState {
+  const now = new Date();
+  const until = new Date(now.getTime() + 6 * 60 * 60 * 1000);
+  return {
+    severity: "severo",
+    eventId: "",
+    sourceId: "",
+    title: "",
+    areas: [],
+    instructions: "",
+    validFrom: dateTimeLocal(now),
+    validUntil: dateTimeLocal(until),
+    substituteId: "",
+    channels: { whatsapp: true, website: true },
+  };
+}
+
+async function jsonRequest(
+  body: Record<string, unknown>,
+): Promise<AlertMutationResponse> {
+  const response = await fetch("/api/interno/alertas", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
+  const result = (await response.json()) as AlertMutationResponse;
+  if (!response.ok) {
+    throw new Error(result.error ?? "Não foi possível concluir a operação.");
+  }
+  return result;
+}
+
+export function AlertComposer() {
+  const [draft, setDraft] = useState<AlertDraftState>(initialDraft);
+  const [data, setData] = useState<AlertData>({
+    simulated: false,
+    sources: [],
+    areas: [],
+    events: [],
+    alerts: [],
+  });
+  const [draftId, setDraftId] = useState("");
+  const [expectedUpdatedAt, setExpectedUpdatedAt] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  async function refresh() {
+    const response = await fetch("/api/interno/alertas", { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error ?? "Falha ao carregar alertas.");
+    }
+    setData(result as AlertData);
+  }
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/interno/alertas", { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error ?? "Falha ao carregar alertas.");
+        }
+        if (active) setData(result as AlertData);
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(
+            cause instanceof Error ? cause.message : "Falha ao carregar alertas.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function updateDraft<Key extends keyof AlertDraftState>(
     key: Key,
@@ -42,8 +178,137 @@ export function AlertComposer() {
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
-  function preventSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function resetDraft() {
+    setDraft(initialDraft());
+    setDraftId("");
+    setExpectedUpdatedAt("");
+    setReason("");
+  }
+
+  function loadDraft(alert: AlertRecord) {
+    setDraft({
+      severity: alert.severity,
+      eventId: alert.event_id ?? "",
+      sourceId: alert.source_id,
+      title: alert.title,
+      areas: alert.area_ids,
+      instructions: alert.message,
+      validFrom: toLocalDateTime(alert.validFrom),
+      validUntil: toLocalDateTime(alert.validUntil),
+      substituteId: alert.substitute_id ?? "",
+      channels: { whatsapp: true, website: true },
+    });
+    setDraftId(alert.id);
+    setExpectedUpdatedAt(alert.updatedAt);
+    setMessage(`Editando rascunho ${alert.id}.`);
+    setError("");
+  }
+
+  function startReplacement(alert: AlertRecord) {
+    setDraft({
+      severity: alert.severity,
+      eventId: alert.event_id ?? "",
+      sourceId: alert.source_id,
+      title: alert.title,
+      areas: alert.area_ids,
+      instructions: alert.message,
+      validFrom: dateTimeLocal(new Date()),
+      validUntil: toLocalDateTime(alert.validUntil),
+      substituteId: alert.id,
+      channels: { whatsapp: true, website: true },
+    });
+    setDraftId("");
+    setExpectedUpdatedAt("");
+    setReason("");
+    setMessage("Edite o novo conteúdo; o alerta atual só será retirado ao publicar o substituto.");
+    setError("");
+  }
+
+  const selectedAreaNames = useMemo(
+    () =>
+      data.areas
+        .filter((area) => draft.areas.includes(area.id))
+        .map((area) => area.name),
+    [data.areas, draft.areas],
+  );
+  const draftPayload = () => ({
+    id: draftId || null,
+    expectedUpdatedAt: expectedUpdatedAt || null,
+    title: draft.title,
+    message: draft.instructions,
+    severity: draft.severity,
+    sourceId: draft.sourceId,
+    eventId: draft.eventId || null,
+    areaIds: draft.areas,
+    validFrom: new Date(draft.validFrom).toISOString(),
+    validUntil: new Date(draft.validUntil).toISOString(),
+    substituteId: draft.substituteId || null,
+  });
+
+  async function saveDraft() {
+    setError("");
+    setMessage("");
+    setBusy(true);
+    try {
+      const result = await jsonRequest({
+        action: "save",
+        draft: draftPayload(),
+      });
+      setDraftId(result.id);
+      setExpectedUpdatedAt(result.updatedAt);
+      await refresh();
+      setMessage("Rascunho salvo. Revise as áreas e a validade antes de publicar.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Falha ao salvar rascunho.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function publishDraft() {
+    if (!draftId) {
+      setError("Salve o rascunho antes de solicitar a publicação.");
+      return;
+    }
+    setError("");
+    setMessage("");
+    setBusy(true);
+    try {
+      await jsonRequest({
+        action: "publish",
+        id: draftId,
+        expectedUpdatedAt,
+        reason: reason || null,
+      });
+      resetDraft();
+      await refresh();
+      setMessage("Alerta publicado. Nenhuma mensagem foi enviada por canais externos.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Falha ao publicar alerta.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function withdraw(alert: AlertRecord) {
+    setError("");
+    setMessage("");
+    setBusy(true);
+    try {
+      await jsonRequest({
+        action: "withdraw",
+        id: alert.id,
+        expectedUpdatedAt: alert.updatedAt,
+        reason,
+      });
+      setReason("");
+      await refresh();
+      setMessage("Alerta retirado da projeção pública.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Falha ao retirar alerta.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const actionCount = draft.instructions
@@ -63,16 +328,27 @@ export function AlertComposer() {
       <header className="alert-page-header">
         <div>
           <h1 id="dashboard-title">Novo alerta</h1>
-          <p>Durante o desastre · um formulário gera as mensagens de todos os canais</p>
+          <p>Rascunho, revisão de abrangência e publicação institucional</p>
         </div>
         <AlertStepper />
       </header>
 
       <p className="map-demo-notice">
-        Prévia demonstrativa. Este formulário não publica nem envia alertas.
+        A publicação habilita o alerta nas projeções públicas aprovadas. Esta tela
+        não envia mensagens por WhatsApp, SMS ou outros canais.
       </p>
+      {data.simulated && (
+        <p className="map-demo-notice">
+          A sessão simulada não carrega nem altera alertas operacionais.
+        </p>
+      )}
+      {error && <p className="stock-error" role="alert">{error}</p>}
+      {message && <p className="stock-success" role="status">{message}</p>}
 
-      <form className="alert-composer-grid" onSubmit={preventSubmit}>
+      <form
+        className="alert-composer-grid"
+        onSubmit={(event) => event.preventDefault()}
+      >
         <section aria-label="Conteúdo do alerta" className="dashboard-card alert-form-card">
           <AlertSeverityPicker
             onChange={(severity) => updateDraft("severity", severity)}
@@ -80,31 +356,66 @@ export function AlertComposer() {
           />
 
           <div className="alert-fields-grid">
-            <FormField id="alert-event" label="Tipo de evento">
+            <FormField id="alert-event" label="Evento relacionado">
               <select
                 className="form-control"
                 id="alert-event"
-                onChange={(event) => updateDraft("eventType", event.target.value)}
-                value={draft.eventType}
+                onChange={(event) => updateDraft("eventId", event.target.value)}
+                value={draft.eventId}
               >
-                <option>Vendaval e granizo</option>
-                <option>Enchente</option>
-                <option>Ciclone</option>
-                <option>Tempestade</option>
+                <option value="">Sem evento vinculado</option>
+                {data.events.map((event) => (
+                  <option key={event.id} value={event.id}>{event.name}</option>
+                ))}
               </select>
             </FormField>
+            <FormField id="alert-source" label="Fonte">
+              <select
+                className="form-control"
+                id="alert-source"
+                onChange={(event) => updateDraft("sourceId", event.target.value)}
+                required
+                value={draft.sourceId}
+              >
+                <option value="">Selecione uma fonte ativa</option>
+                {data.sources.map((source) => (
+                  <option key={source.id} value={source.id}>{source.name}</option>
+                ))}
+              </select>
+            </FormField>
+          </div>
+          {data.alerts.some((alert) => alert.status === "publicado") && (
+            <FormField id="alert-substitute" label="Substitui alerta publicado">
+              <select
+                className="form-control"
+                id="alert-substitute"
+                onChange={(event) => updateDraft("substituteId", event.target.value)}
+                value={draft.substituteId}
+              >
+                <option value="">Não substitui</option>
+                {data.alerts
+                  .filter((alert) => alert.status === "publicado")
+                  .map((alert) => (
+                    <option key={alert.id} value={alert.id}>{alert.title}</option>
+                  ))}
+              </select>
+            </FormField>
+          )}
+          <div className="alert-fields-grid">
             <FormField id="alert-title" label="Título curto">
               <input
                 className="form-control"
                 id="alert-title"
-                maxLength={70}
+                maxLength={160}
                 onChange={(event) => updateDraft("title", event.target.value)}
+                required
                 value={draft.title}
               />
             </FormField>
           </div>
 
           <AlertAreaSelector
+            areas={data.areas}
             onChange={(areas) => updateDraft("areas", areas)}
             value={draft.areas}
           />
@@ -120,6 +431,7 @@ export function AlertComposer() {
               className="form-control form-control-textarea"
               id="alert-instructions"
               onChange={(event) => updateDraft("instructions", event.target.value)}
+              required
               rows={3}
               value={draft.instructions}
             />
@@ -131,24 +443,35 @@ export function AlertComposer() {
           </FormField>
 
           <div className="alert-fields-grid">
+            <FormField id="alert-valid-from" label="Válido a partir de">
+              <input
+                className="form-control"
+                id="alert-valid-from"
+                onChange={(event) => updateDraft("validFrom", event.target.value)}
+                required
+                type="datetime-local"
+                value={draft.validFrom}
+              />
+            </FormField>
             <FormField id="alert-valid-until" label="Válido até">
               <input
                 className="form-control"
                 id="alert-valid-until"
                 onChange={(event) => updateDraft("validUntil", event.target.value)}
+                required
                 type="datetime-local"
                 value={draft.validUntil}
               />
             </FormField>
-            <AlertChannelSelector
-              channels={draft.channels}
-              onChange={(channels) => updateDraft("channels", channels)}
-            />
           </div>
+          <AlertChannelSelector
+            channels={draft.channels}
+            onChange={(channels) => updateDraft("channels", channels)}
+          />
         </section>
 
         <AlertPreview
-          areas={draft.areas}
+          areas={selectedAreaNames}
           channels={draft.channels}
           instructions={draft.instructions}
           severityId={draft.severity}
@@ -157,28 +480,114 @@ export function AlertComposer() {
         />
       </form>
 
+      <FormField
+        hint="Obrigatório para retirar ou substituir um alerta publicado."
+        id="alert-reason"
+        label="Motivo da retirada ou substituição"
+      >
+        <textarea
+          className="form-control form-control-textarea"
+          id="alert-reason"
+          maxLength={500}
+          onChange={(event) => setReason(event.target.value)}
+          rows={2}
+          value={reason}
+        />
+      </FormField>
+
       <footer className="alert-composer-actions">
         <p>
           <DashboardIcon name="alert-info" size={20} />
-          Nada é enviado nesta etapa. Revisão de alcance e publicação ainda não
-          estão conectadas.
+          Confira fonte, áreas e validade. Estimativa de alcance e população não
+          está disponível.
         </p>
         <div>
           <DashboardButton
-            disabled
-            title="O salvamento de rascunhos será habilitado após a integração"
+            disabled={busy || loading || data.simulated || tooManyActions}
+            onClick={saveDraft}
             variant="secondary"
           >
             Salvar rascunho
           </DashboardButton>
           <DashboardButton
-            disabled
-            title="A revisão de alcance estará disponível em uma próxima etapa"
+            disabled={
+              busy ||
+              loading ||
+              data.simulated ||
+              !draftId ||
+              draft.areas.length === 0 ||
+              tooManyActions
+            }
+            onClick={publishDraft}
           >
-            Revisar alcance
+            Revisar e publicar
+          </DashboardButton>
+          <DashboardButton
+            disabled={busy || loading || data.simulated}
+            onClick={resetDraft}
+            variant="subtle"
+          >
+            Novo alerta
           </DashboardButton>
         </div>
       </footer>
+
+      <section
+        aria-labelledby="alerts-list-title"
+        className="dashboard-card alert-form-card"
+      >
+        <h2 id="alerts-list-title">Alertas e rascunhos recentes</h2>
+        {loading && <p>Carregando alertas…</p>}
+        {!loading && data.alerts.length === 0 && (
+          <p>Nenhum alerta registrado.</p>
+        )}
+        <ul className="delivery-summary-list">
+          {data.alerts.map((alert) => (
+            <li key={alert.id}>
+              <div>
+                <strong>{alert.title}</strong>
+                <span>
+                  <StatusBadge variant={alert.status === "publicado" ? "success" : "neutral"}>
+                    {alert.status}
+                  </StatusBadge>
+                  {" · válido até "}
+                  {new Intl.DateTimeFormat("pt-BR", {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  }).format(new Date(alert.validUntil))}
+                </span>
+              </div>
+              {alert.status === "rascunho" && (
+                <DashboardButton
+                  disabled={busy || data.simulated}
+                  onClick={() => loadDraft(alert)}
+                  variant="secondary"
+                >
+                  Editar rascunho
+                </DashboardButton>
+              )}
+              {alert.status === "publicado" && (
+                <div>
+                  <DashboardButton
+                    disabled={busy || data.simulated || !reason.trim()}
+                    onClick={() => withdraw(alert)}
+                    variant="secondary"
+                  >
+                    Retirar
+                  </DashboardButton>
+                  <DashboardButton
+                    disabled={busy || data.simulated}
+                    onClick={() => startReplacement(alert)}
+                    variant="subtle"
+                  >
+                    Criar substituto
+                  </DashboardButton>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

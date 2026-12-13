@@ -1,12 +1,29 @@
-import { affectedAreasDemo } from "@/data/damage-demo";
+import { DashboardCard, DashboardSectionHeading } from "../ui";
 
-import {
-  DashboardCard,
-  DashboardSectionHeading,
-  ProgressBar,
-} from "../ui";
+interface DamageAggregate {
+  neighborhood: string;
+  category: string;
+  nature: "declarado" | "verificado";
+  propertyCount: number;
+}
 
-export function AffectedAreasTable() {
+interface AffectedAreasTableProps {
+  aggregates: DamageAggregate[];
+  loading: boolean;
+}
+
+const categoryLabels: Record<string, string> = {
+  cobertura: "Cobertura",
+  estrutura: "Estrutura",
+  bens_domesticos: "Bens domésticos",
+  infraestrutura: "Infraestrutura",
+  outro: "Outro",
+};
+
+export function AffectedAreasTable({
+  aggregates,
+  loading,
+}: AffectedAreasTableProps) {
   return (
     <DashboardCard
       className="affected-areas-card"
@@ -14,40 +31,40 @@ export function AffectedAreasTable() {
     >
       <DashboardSectionHeading
         id="affected-areas-title"
-        title="Áreas afetadas"
+        title="Danos por bairro e categoria"
       />
-      <div className="affected-areas-table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Bairro</th>
-              <th scope="col">Imóveis</th>
-              <th scope="col">Vulneráveis</th>
-              <th scope="col">Atendidos</th>
-            </tr>
-          </thead>
-          <tbody>
-            {affectedAreasDemo.map((area) => (
-              <tr key={area.neighborhood}>
-                <th scope="row">{area.neighborhood}</th>
-                <td>{area.properties}</td>
-                <td>{area.vulnerableFamilies}</td>
-                <td>
-                  <div className="damage-attendance">
-                    <ProgressBar
-                      className="damage-attendance-progress"
-                      label={`${area.neighborhood} atendido`}
-                      max={100}
-                      value={area.attended}
-                    />
-                    <span>{area.attended}%</span>
-                  </div>
-                </td>
+      {loading && <p>Carregando agregados…</p>}
+      {!loading && aggregates.length === 0 && (
+        <p>Não há grupos com cinco ou mais imóveis distintos para este evento.</p>
+      )}
+      {!loading && aggregates.length > 0 && (
+        <div className="affected-areas-table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Bairro</th>
+                <th scope="col">Categoria</th>
+                <th scope="col">Procedência</th>
+                <th scope="col">Imóveis distintos</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {aggregates.map((item) => (
+                <tr
+                  key={`${item.neighborhood}:${item.category}:${item.nature}`}
+                >
+                  <th scope="row">{item.neighborhood}</th>
+                  <td>{categoryLabels[item.category] ?? item.category}</td>
+                  <td>
+                    {item.nature === "verificado" ? "Verificado" : "Declarado"}
+                  </td>
+                  <td>{item.propertyCount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </DashboardCard>
   );
 }

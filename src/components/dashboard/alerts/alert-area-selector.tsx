@@ -1,47 +1,51 @@
 "use client";
 
-import { alertAreas } from "@/data/alert-demo";
-
 import { DashboardButton } from "../ui";
 
+interface AlertAreaOption {
+  id: string;
+  name: string;
+}
+
 interface AlertAreaSelectorProps {
+  areas: AlertAreaOption[];
   onChange: (areas: string[]) => void;
   value: readonly string[];
 }
 
 export function AlertAreaSelector({
+  areas,
   onChange,
   value,
 }: AlertAreaSelectorProps) {
-  function toggleArea(area: string) {
-    if (area === alertAreas[0]) {
-      onChange(value.includes(area) ? [] : [area]);
-      return;
-    }
-
-    const selected = value.filter((selectedArea) => selectedArea !== alertAreas[0]);
+  function toggleArea(areaId: string) {
     onChange(
-      selected.includes(area)
-        ? selected.filter((selectedArea) => selectedArea !== area)
-        : [...selected, area],
+      value.includes(areaId)
+        ? value.filter((selectedArea) => selectedArea !== areaId)
+        : [...value, areaId],
     );
   }
 
-  function removeArea(area: string) {
-    onChange(value.filter((selectedArea) => selectedArea !== area));
+  function removeArea(areaId: string) {
+    onChange(value.filter((selectedArea) => selectedArea !== areaId));
   }
+
+  const selectedAreas = value.flatMap((id) => {
+    const area = areas.find((option) => option.id === id);
+    return area ? [area] : [];
+  });
 
   return (
     <fieldset aria-describedby="alert-areas-hint" className="alert-form-fieldset">
       <legend>Áreas atingidas</legend>
       <div aria-label="Áreas selecionadas" className="selected-areas">
-        {value.map((area) => (
-          <span className="area-chip" key={area}>
-            {area}
+        {selectedAreas.map((area) => (
+          <span className="area-chip" key={area.id}>
+            {area.name}
             <DashboardButton
-              aria-label={`Remover ${area}`}
+              aria-label={`Remover ${area.name}`}
               className="area-chip-remove"
-              onClick={() => removeArea(area)}
+              onClick={() => removeArea(area.id)}
               variant="subtle"
             >
               ×
@@ -51,22 +55,25 @@ export function AlertAreaSelector({
         <details className="area-picker">
           <summary>+ Selecionar áreas</summary>
           <div className="area-picker-options">
-            {alertAreas.map((area) => (
-              <label key={area}>
+            {areas.map((area) => (
+              <label key={area.id}>
                 <input
-                  checked={value.includes(area)}
-                  onChange={() => toggleArea(area)}
+                  checked={value.includes(area.id)}
+                  onChange={() => toggleArea(area.id)}
                   type="checkbox"
                 />
-                {area}
+                {area.name}
               </label>
             ))}
+            {areas.length === 0 && (
+              <span>Nenhuma área pública válida cadastrada.</span>
+            )}
           </div>
         </details>
       </div>
       <p className="form-field-hint" id="alert-areas-hint">
-        Alcance e população estimada só estarão disponíveis após a integração
-        geográfica.
+        A publicação usa somente áreas públicas cadastradas e dentro da validade.
+        Não há estimativa populacional nesta etapa.
       </p>
     </fieldset>
   );

@@ -1,87 +1,69 @@
-import {
-  involvedAgenciesDemo,
-  suppliersDemo,
-} from "@/data/deliveries-demo";
+import { DashboardCard, DashboardLink, DashboardSectionHeading } from "../ui";
 
-import { DashboardCard, DashboardSectionHeading, DashboardLink, StatusBadge } from "../ui";
-import { DashboardButton } from "../ui";
-
-function MaterialStockCard() {
-  return (
-    <DashboardCard className="delivery-overview-card material-stock-card" labelledBy="material-stock-title">
-      <DashboardSectionHeading id="material-stock-title" title="Banco de materiais" />
-      <p>Consulte os saldos e registre materiais, entradas e entregas na p?gina de estoque.</p>
-      <DashboardLink href="/estoque" variant="secondary">Abrir estoque</DashboardLink>
-    </DashboardCard>
-  );
+interface NamedResource {
+  id: string;
+  name: string;
 }
 
-function InvolvedAgenciesCard() {
-  return (
-    <DashboardCard
-      className="delivery-overview-card"
-      labelledBy="involved-agencies-title"
-    >
-      <DashboardSectionHeading
-        id="involved-agencies-title"
-        title="Órgãos envolvidos"
-      />
-      <ul className="delivery-summary-list">
-        {involvedAgenciesDemo.map((agency) => (
-          <li key={agency.id}>
-            <div>
-              <strong>{agency.name}</strong>
-              <span>{agency.details}</span>
-            </div>
-            <StatusBadge variant={agency.variant}>{agency.status}</StatusBadge>
-          </li>
-        ))}
-      </ul>
-      <p className="delivery-protocol-note">
-        Protocolo de entrega: conferir o CadÚnico, fotografar a entrega e colher
-        a confirmação do receptor.
-      </p>
-    </DashboardCard>
-  );
+interface DeliveriesOverviewProps {
+  organizations: NamedResource[];
+  suppliers: NamedResource[];
+  teams: (NamedResource & { active: boolean })[];
 }
 
-function SuppliersCard() {
-  return (
-    <DashboardCard
-      className="delivery-overview-card"
-      labelledBy="suppliers-title"
-    >
-      <DashboardSectionHeading id="suppliers-title" title="Fornecedores" />
-      <ul className="delivery-summary-list supplier-summary-list">
-        {suppliersDemo.map((supplier) => (
-          <li key={supplier.id}>
-            <div>
-              <strong>{supplier.name}</strong>
-              <span>{supplier.details}</span>
-            </div>
-            <StatusBadge variant={supplier.variant}>{supplier.status}</StatusBadge>
-          </li>
-        ))}
-      </ul>
-      <DashboardButton
-        className="supplier-register-button"
-        disabled
-        title="O cadastro de fornecedores será habilitado após a integração."
-        variant="secondary"
-      >
-        <span aria-hidden="true">+</span>
-        Cadastrar fornecedor
-      </DashboardButton>
-    </DashboardCard>
-  );
-}
-
-export function DeliveriesOverview() {
+export function DeliveriesOverview({
+  organizations,
+  suppliers,
+  teams,
+}: DeliveriesOverviewProps) {
   return (
     <div className="deliveries-overview">
-      <MaterialStockCard />
-      <InvolvedAgenciesCard />
-      <SuppliersCard />
+      <DashboardCard
+        className="delivery-overview-card material-stock-card"
+        labelledBy="material-stock-title"
+      >
+        <DashboardSectionHeading
+          id="material-stock-title"
+          title="Banco de materiais"
+        />
+        <p>Consulte saldos e registre operações de estoque.</p>
+        <DashboardLink href="/estoque" variant="secondary">
+          Abrir estoque
+        </DashboardLink>
+      </DashboardCard>
+
+      <DashboardCard
+        className="delivery-overview-card"
+        labelledBy="delivery-teams-overview-title"
+      >
+        <DashboardSectionHeading
+          id="delivery-teams-overview-title"
+          title={`Equipes (${teams.length})`}
+        />
+        <ul className="delivery-summary-list">
+          {teams.map((team) => (
+            <li key={team.id}>
+              <div>
+                <strong>{team.name}</strong>
+                <span>{team.active ? "Ativa" : "Inativa"}</span>
+              </div>
+            </li>
+          ))}
+          {!teams.length && <li>Nenhuma equipe disponível no seu órgão.</li>}
+        </ul>
+      </DashboardCard>
+
+      <DashboardCard
+        className="delivery-overview-card"
+        labelledBy="delivery-resources-overview-title"
+      >
+        <DashboardSectionHeading
+          id="delivery-resources-overview-title"
+          title="Recursos vinculados"
+        />
+        <p>{organizations.length} órgão(s) em protocolos no seu escopo.</p>
+        <p>{suppliers.length} fornecedor(es) ativo(s) disponível(is).</p>
+      </DashboardCard>
     </div>
   );
 }

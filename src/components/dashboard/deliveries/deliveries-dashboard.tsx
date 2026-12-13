@@ -1,12 +1,6 @@
 "use client";
 
-import { useState } from "react";
-
-import {
-  deliveryTables,
-  deliveryTabs,
-  type DeliveryTabId,
-} from "@/data/deliveries-demo";
+import { useEffect, useMemo, useState } from "react";
 
 import { DashboardHeader } from "../dashboard-header";
 import { StockDashboard } from "../stock-dashboard";
@@ -14,10 +8,96 @@ import { DashboardButton, StatusBadge } from "../ui";
 import { DeliveriesOverview } from "./deliveries-overview";
 import { ResourceTable } from "./resource-table";
 
+type DeliveryTabId = "deliveries" | "teams" | "agencies" | "suppliers";
+
+interface ResourceData {
+  simulated: boolean;
+  teams: { id: string; name: string; active: boolean }[];
+  organizations: { id: string; name: string }[];
+  suppliers: { id: string; name: string }[];
+}
+
+const tabs: { id: DeliveryTabId; label: string }[] = [
+  { id: "deliveries", label: "Entregas" },
+  { id: "teams", label: "Equipes" },
+  { id: "agencies", label: "Órgãos envolvidos" },
+  { id: "suppliers", label: "Fornecedores" },
+];
+
+const emptyData: ResourceData = {
+  simulated: false,
+  teams: [],
+  organizations: [],
+  suppliers: [],
+};
+
 export function DeliveriesDashboard() {
   const [activeTab, setActiveTab] = useState<DeliveryTabId>("deliveries");
   const [showDeliveryForm, setShowDeliveryForm] = useState(false);
-  const selectedTable = deliveryTables[activeTab];
+  const [data, setData] = useState<ResourceData>(emptyData);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function loadResources() {
+      setLoading(true);
+      setError("");
+      try {
+        const response = await fetch("/api/entregas", { cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error ?? "Não foi possível carregar os recursos.");
+        }
+        if (active) setData({ ...emptyData, ...result });
+      } catch (requestError) {
+        if (active) {
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Não foi possível carregar os recursos.",
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void loadResources();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const selectedTable = useMemo(() => {
+    if (activeTab === "teams") {
+      return {
+        title: "Equipes",
+        headers: ["Equipe", "Situação"],
+        rows: data.teams.map((team) => ({
+          id: team.id,
+          cells: [team.name, team.active ? "Ativa" : "Inativa"],
+        })),
+      };
+    }
+    if (activeTab === "agencies") {
+      return {
+        title: "Órgãos envolvidos",
+        headers: ["Órgão"],
+        rows: data.organizations.map((organization) => ({
+          id: organization.id,
+          cells: [organization.name],
+        })),
+      };
+    }
+    return {
+      title: "Fornecedores ativos",
+      headers: ["Fornecedor"],
+      rows: data.suppliers.map((supplier) => ({
+        id: supplier.id,
+        cells: [supplier.name],
+      })),
+    };
+  }, [activeTab, data]);
   const activeTabId = `delivery-tab-${activeTab}`;
 
   const tableAction =
@@ -33,18 +113,19 @@ export function DeliveriesDashboard() {
   return (
     <div className="deliveries-page">
       <DashboardHeader
-        action={<StatusBadge variant="success">Depois</StatusBadge>}
+        action={<StatusBadge variant="success">Integrado</StatusBadge>}
         description="Distribuição de materiais e acompanhamento das entregas"
         title="Entregas de recursos"
       />
-      <p className="map-demo-notice">
-        As entregas registradas usam o banco e atualizam o estoque. Equipes,
-        órgãos e fornecedores ainda apresentam dados demonstrativos.
-      </p>
+      {error && <p className="stock-error" role="alert">{error}</p>}
+      {data.simulated && (
+        <p className="map-demo-notice">
+          A sessão de simulação não carrega dados de entregas ou recursos.
+        </p>
+      )}
       <div aria-label="Seções de entregas" className="delivery-tabs" role="tablist">
-        {deliveryTabs.map((tab) => {
+        {tabs.map((tab) => {
           const selected = tab.id === activeTab;
-
           return (
             <button
               aria-controls="delivery-tab-panel"
@@ -67,17 +148,29 @@ export function DeliveriesDashboard() {
         id="delivery-tab-panel"
         role="tabpanel"
       >
-        {activeTab === "deliveries" ? <>
-          {tableAction}
-          <StockDashboard deliveries showForm={showDeliveryForm} />
-        </> : <ResourceTable
-          headers={selectedTable.headers}
-          labelledBy="delivery-table-title"
-          rows={selectedTable.rows}
-          title={selectedTable.title}
-        />}
+        {activeTab === "deliveries" ? (
+          <>
+            {tableAction}
+            <StockDashboard deliveries showForm={showDeliveryForm} />
+          </>
+        ) : loading ? (
+          <p className="dashboard-feedback">Carregando recursos...</p>
+        ) : (
+          <ResourceTable
+            headers={selectedTable.headers}
+            labelledBy="delivery-resource-table-title"
+            rows={selectedTable.rows}
+            title={selectedTable.title}
+          />
+        )}
       </section>
-      <DeliveriesOverview />
+      {!loading && (
+        <DeliveriesOverview
+          organizations={data.organizations}
+          suppliers={data.suppliers}
+          teams={data.teams}
+        />
+      )}
     </div>
   );
 }
