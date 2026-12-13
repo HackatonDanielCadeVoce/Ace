@@ -19,7 +19,6 @@ export const deliveryTabs = [
   { id: "teams", label: "Equipes" },
   { id: "agencies", label: "Órgãos envolvidos" },
   { id: "suppliers", label: "Fornecedores" },
-  { id: "stock", label: "Banco de materiais" },
 ] as const;
 
 export type DeliveryTabId = (typeof deliveryTabs)[number]["id"];
@@ -122,46 +121,8 @@ export const deliveryTables: Record<
       },
     ],
   },
-  stock: {
-    title: "Banco de materiais · vendaval de 08/12",
-    headers: ["Material", "Em estoque", "Pedidos", "Situação"],
-    rows: [
-      {
-        id: "stock-roof-tiles",
-        cells: ["Telhas de fibrocimento", "1.260", "1.990"],
-        status: { label: "Faltam 730", variant: "danger" },
-      },
-      {
-        id: "stock-tarps",
-        cells: ["Lonas", "380", "90"],
-        status: { label: "Suficiente", variant: "success" },
-      },
-      {
-        id: "stock-mattresses",
-        cells: ["Colchões", "96", "40"],
-        status: { label: "Suficiente", variant: "success" },
-      },
-      {
-        id: "stock-food-baskets",
-        cells: ["Cestas básicas", "210", "120"],
-        status: { label: "Suficiente", variant: "success" },
-      },
-      {
-        id: "stock-hygiene-kits",
-        cells: ["Kits de higiene", "54", "75"],
-        status: { label: "Faltam 21", variant: "danger" },
-      },
-    ],
-  },
-};
 
-export const materialStockDemo = [
-  { id: "roof-tiles", label: "Telhas de fibrocimento", stock: 1260, ordered: 1990 },
-  { id: "tarps", label: "Lonas", stock: 380, ordered: 90 },
-  { id: "mattresses", label: "Colchões", stock: 96, ordered: 40 },
-  { id: "food-baskets", label: "Cestas básicas", stock: 210, ordered: 120 },
-  { id: "hygiene-kits", label: "Kits de higiene", stock: 54, ordered: 75 },
-] as const;
+};
 
 export const involvedAgenciesDemo = [
   {

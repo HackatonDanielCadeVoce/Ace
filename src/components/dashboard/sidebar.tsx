@@ -7,6 +7,7 @@ export type DashboardNavigationItem =
   | "map"
   | "alerts"
   | "reports"
+  | "stock"
   | "deliveries"
   | "damage"
   | "protocols";
@@ -43,6 +44,7 @@ const sections: {
         icon: "truck",
         href: "/entregas-recursos",
       },
+      { id: "stock", label: "Estoque de materiais", icon: "layers", href: "/estoque" },
       {
         id: "damage",
         label: "Mapeamento de danos",

@@ -29,7 +29,11 @@ A criação de alertas W03 está disponível em `/alertas/novo`. O formulário e
 
 A tela de relatos do WhatsApp W04 está disponível em `/relatos-whatsapp`. Filtros, seleção de relato e exportação CSV funcionam sobre exemplos fictícios locais; WhatsApp, CadÚnico, dados completos, entregas e protocolos ainda não estão integrados.
 
-A tela de entregas de recursos W05 está disponível em `/entregas-recursos`. As abas mostram dados ilustrativos de entregas, equipes, órgãos, fornecedores e estoque; criar entregas e cadastrar fornecedores ainda dependem de integração.
+A tela de entregas de recursos W05 está disponível em `/entregas-recursos`. A aba Entregas lista os registros do banco e oferece **Nova entrega**. As abas de equipes, órgãos e fornecedores continuam demonstrativas.
+
+O controle em `/estoque` usa o PostgreSQL configurado em `DATABASE_URL`, com as migrações de `database/` aplicadas. Nessa página são cadastrados materiais e registradas entradas. As entregas são registradas exclusivamente em **Entregas de recursos → Nova entrega**, um material por registro. O depósito, o responsável, o protocolo, a família vinculada, o recebedor e o comprovante disponível devem existir no banco. Entrega e saída são gravadas na mesma transação, com atualização automática do saldo; não há uma segunda operação manual de baixa. O estoque recarrega ao abrir a página ou retornar o foco à janela. Os endpoints `/api/estoque` e `/api/entregas` aceitam apenas suas respectivas operações.
+
+Como o sistema ainda não possui autenticação administrativa, a API de estoque só é habilitada em desenvolvimento local; antes de disponibilizá-la em produção, integre identidade, permissões por órgão e acesso aos dados pessoais. Não há criação automática de usuários, depósitos, comprovantes ou dados de exemplo. A conexão deve usar uma conta de banco apropriada para essas operações e a auditoria; dados e arquivos sensíveis exigem controle de acesso.
 
 A tela de mapeamento de danos W06 está disponível em `/mapeamento-danos`. Ela reutiliza o mapa ilustrativo de W02 e mostra indicadores e áreas afetadas demonstrativos; salvar o evento no histórico depende de integração.
 

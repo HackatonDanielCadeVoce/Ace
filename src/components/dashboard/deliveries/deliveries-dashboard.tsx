@@ -9,24 +9,24 @@ import {
 } from "@/data/deliveries-demo";
 
 import { DashboardHeader } from "../dashboard-header";
-import { DashboardIcon } from "../icon";
+import { StockDashboard } from "../stock-dashboard";
 import { DashboardButton, StatusBadge } from "../ui";
 import { DeliveriesOverview } from "./deliveries-overview";
 import { ResourceTable } from "./resource-table";
 
 export function DeliveriesDashboard() {
   const [activeTab, setActiveTab] = useState<DeliveryTabId>("deliveries");
+  const [showDeliveryForm, setShowDeliveryForm] = useState(false);
   const selectedTable = deliveryTables[activeTab];
   const activeTabId = `delivery-tab-${activeTab}`;
 
   const tableAction =
     activeTab === "deliveries" ? (
       <DashboardButton
-        disabled
-        title="A criação de entregas será habilitada após a integração."
+        onClick={() => setShowDeliveryForm(!showDeliveryForm)}
+        aria-expanded={showDeliveryForm}
       >
-        <DashboardIcon name="plus" size={18} />
-        Nova entrega
+        {showDeliveryForm ? "Fechar formulário" : "Nova entrega"}
       </DashboardButton>
     ) : undefined;
 
@@ -34,12 +34,12 @@ export function DeliveriesDashboard() {
     <div className="deliveries-page">
       <DashboardHeader
         action={<StatusBadge variant="success">Depois</StatusBadge>}
-        description="Depois do desastre · dados demonstrativos do vendaval de 08/12"
+        description="Distribuição de materiais e acompanhamento das entregas"
         title="Entregas de recursos"
       />
       <p className="map-demo-notice">
-        Demonstração visual: equipes, estoque e entregas não representam dados
-        operacionais nem estão conectados a fornecedores ou órgãos públicos.
+        As entregas registradas usam o banco e atualizam o estoque. Equipes,
+        órgãos e fornecedores ainda apresentam dados demonstrativos.
       </p>
       <div aria-label="Seções de entregas" className="delivery-tabs" role="tablist">
         {deliveryTabs.map((tab) => {
@@ -67,13 +67,15 @@ export function DeliveriesDashboard() {
         id="delivery-tab-panel"
         role="tabpanel"
       >
-        <ResourceTable
-          action={tableAction}
+        {activeTab === "deliveries" ? <>
+          {tableAction}
+          <StockDashboard deliveries showForm={showDeliveryForm} />
+        </> : <ResourceTable
           headers={selectedTable.headers}
           labelledBy="delivery-table-title"
           rows={selectedTable.rows}
           title={selectedTable.title}
-        />
+        />}
       </section>
       <DeliveriesOverview />
     </div>
