@@ -60,7 +60,7 @@ export interface LocalClima {
   cep?: string;
   lat: number;
   lng: number;
-  origem: 'padrao' | 'cep' | 'gps';
+  origem: 'padrao' | 'manual' | 'cep' | 'gps';
 }
 
 export interface ClimaAtual {
@@ -172,6 +172,7 @@ export interface Responsavel {
 
 /** Rascunho do pedido de laudo, salvo a cada alteração. */
 export interface RascunhoLaudo {
+  substituiPedidoId?: string;
   situacao?: SituacaoMoradia;
   endereco: Endereco;
   responsavel: Responsavel;
@@ -180,7 +181,7 @@ export interface RascunhoLaudo {
 }
 
 /** Estado de envio no aparelho (fila offline). */
-export type EstadoEnvio = 'pendente' | 'enviando' | 'enviado';
+export type EstadoEnvio = 'pendente' | 'enviando' | 'enviado' | 'rejeitado';
 
 /** Etapas mostradas na linha do tempo (SolicitacaoLaudo + Vistoria + DocumentoEmitido). */
 export type EtapaPedido = 'recebido' | 'em_analise' | 'vistoria' | 'laudo_emitido' | 'concluido';
@@ -196,6 +197,7 @@ export interface Pedido {
   criadoEm: string;
   enviadoEm?: string;
   estado: EstadoEnvio;
+  erroEnvio?: string;
   etapa: EtapaPedido;
   etapaDesde?: string;
   /** Pedido de exemplo, só para a demonstração. */

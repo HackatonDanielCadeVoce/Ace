@@ -4,16 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#18386b" />
-    <meta name="description" content="Alertas, abrigos, mapa de riscos e pedido de laudo da Defesa Civil de Pelotas. Funciona sem internet." />
+    <meta name="description" content="Alertas, abrigos, mapa de riscos e pedido de laudo da Defesa Civil. Funciona sem internet." />
     <link rel="icon" href="./icone.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <title>NEXO · Defesa Civil de Pelotas</title>
+    <style>
+      #abertura { position: fixed; inset: 0; z-index: 2000; display: grid; place-content: center; justify-items: center; gap: 28px; background: #0b2a3c; color: #fff; }
+      #abertura img { width: min(68vw, 290px); height: auto; }
+      #abertura::after { content: ''; width: 26px; height: 26px; box-sizing: border-box; border: 3px solid #567283; border-top-color: #fff; border-radius: 50%; animation: carregar .85s linear infinite; }
+      @keyframes carregar { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { #abertura::after { animation: none; } }
+    </style>
+    <title>Minuano · Proteção e alertas</title>
   </head>
   <body>
     <div id="app"></div>
+    <div id="abertura" role="status" aria-label="Carregando Minuano">
+      <img src="./identity/minuano-logo-light.svg" alt="" width="290" height="59" />
+    </div>
     <noscript>
+      <style>#abertura { display: none; }</style>
       <p style="font-family: system-ui, sans-serif; padding: 20px; font-size: 18px">
-        Para usar o NEXO, ative o JavaScript. Em emergência, ligue 199 (Defesa Civil) ou 193 (Bombeiros).
+        Para usar o Minuano, ative o JavaScript. Em emergência, ligue 199 (Defesa Civil) ou 193 (Bombeiros).
       </p>
     </noscript>
     <script type="module" src="./src/main.tsx"></script>

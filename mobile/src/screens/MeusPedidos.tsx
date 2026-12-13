@@ -5,8 +5,8 @@ import { avisar } from '../components/Avisos';
 import { CabecalhoSimples, NavInferior } from '../components/Estrutura';
 import { linkWhatsApp } from '../config';
 import { dia, diaHora } from '../lib/formato';
-import { atualizarStatusPedidos, sincronizarFila, usePedidos } from '../pedidos';
-import { href } from '../rotas';
+import { atualizarStatusPedidos, revisarPedidoRejeitado, sincronizarFila, usePedidos } from '../pedidos';
+import { href, navegar } from '../rotas';
 import type { EtapaPedido, Pedido } from '../tipos';
 import { avisarSemNumero } from './Relatar';
 import { EntregaPorCodigo } from './Remessa';
@@ -138,7 +138,7 @@ function CartaoPedido({ pedido: p }: { pedido: Pedido }) {
     setTentando(true);
     const n = await sincronizarFila();
     setTentando(false);
-    avisar(n > 0 ? 'Pedido enviado para a Defesa Civil.' : 'Ainda sem internet. O pedido continua salvo no celular.');
+    avisar(n > 0 ? 'Pedido enviado para a Defesa Civil.' : 'O envio ainda não foi confirmado. Confira o estado do pedido.');
   }
 
   function falar() {
@@ -166,18 +166,29 @@ function CartaoPedido({ pedido: p }: { pedido: Pedido }) {
         {naFila ? (
           <span class="chip chip--pendente">
             <CloudOff size={16} aria-hidden="true" />
-            {p.estado === 'enviando' ? 'Enviando' : 'Na fila'}
+            {p.estado === 'enviando' ? 'Enviando' : p.estado === 'rejeitado' ? 'Revisar dados' : 'Na fila'}
           </span>
         ) : (
           <span class="chip chip--info">{ROTULO_ETAPA[p.etapa]}</span>
         )}
       </div>
 
-      {naFila && (
+      {p.estado === 'rejeitado' && (
+        <div class="aviso-info aviso-info--neutro secao">
+          <p>{p.erroEnvio}</p>
+          <button type="button" class="btn btn--sec btn--medio" onClick={() => {
+            try {
+              if (revisarPedidoRejeitado(p)) navegar('/laudo/1');
+            } catch (e) {
+              avisar(e instanceof Error ? e.message : 'Não foi possível abrir o rascunho.');
+            }
+          }}>Revisar pedido</button>
+        </div>
+      )}
+      {naFila && p.estado !== 'rejeitado' && (
         <div class="aviso-info aviso-info--neutro" style={{ flexDirection: 'column', gap: '8px' }}>
           <p>
-            <strong>Aguardando conexão.</strong> Salvo no celular em {diaHora(p.criadoEm)}. Será enviado sozinho quando
-            a internet voltar.
+            <strong>{online ? 'Aguardando envio.' : 'Aguardando conexão.'}</strong> Salvo no celular em {diaHora(p.criadoEm)}.
           </p>
           <button
             type="button"

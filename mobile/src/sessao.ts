@@ -5,7 +5,7 @@ import { apagar, gravar, useSalvo } from './armazenamento';
 import { USUARIO_GOVBR_SIMULADO } from './dados/exemplo';
 import type { Consentimento, Usuario } from './tipos';
 
-const CHAVE_USUARIO = 'usuario';
+const CHAVE_USUARIO = 'minuano:usuario';
 const CHAVE_CONSENTIMENTO = 'consentimento';
 
 export const useUsuario = () => useSalvo<Usuario | null>(CHAVE_USUARIO, null);

@@ -60,6 +60,7 @@ export interface DadosMapaPublicoDto {
 }
 
 export interface EntradaLaudoPublico {
+  chaveEnvio?: string;
   situacao: string;
   endereco: {
     cep?: string;
@@ -201,7 +202,7 @@ async function ensurePublicUploadPrivateRoot(): Promise<string> {
 }
 
 export class ValidacaoLaudoError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly status = 400) {
     super(message);
     this.name = "ValidacaoLaudoError";
   }
@@ -522,6 +523,11 @@ const MAPA_TIPO_OCORRENCIA: Record<string, string> = {
 export async function criarSolicitacaoLaudoPublico(
   entrada: EntradaLaudoPublico,
 ): Promise<{ protocolo: string; recebidoEm: string; etapa: EtapaPedidoMobile }> {
+  const chave = entrada.chaveEnvio;
+  if (chave !== undefined && (typeof chave !== "string" || !/^[a-zA-Z0-9_-]{12,80}$/.test(chave))) {
+    throw new ValidacaoLaudoError("Identificador de envio inválido.");
+  }
+  const hashPedido = chave ? createHash("sha256").update(JSON.stringify(entrada)).digest("hex") : null;
   const codigoTipo = MAPA_TIPO_OCORRENCIA[entrada.situacao];
   if (!codigoTipo) {
     throw new ValidacaoLaudoError("Situação da moradia inválida.");
@@ -572,23 +578,40 @@ export async function criarSolicitacaoLaudoPublico(
     foto: FotoValidada;
   }[] = [];
 
-  if (fotos.length > 0) {
-    const privateRoot = await ensurePublicUploadPrivateRoot();
-    const pasta = path.join(privateRoot, "laudo-publico");
-    await mkdir(pasta, { recursive: true, mode: 0o700 });
-    for (const foto of fotos) {
-      const nomeDisco = `${randomUUID()}.${foto.ext}`;
-      const chave = `laudo-publico/${nomeDisco}`;
-      const caminhoAbs = path.join(pasta, nomeDisco);
-      await writeFile(caminhoAbs, foto.bytes, { mode: 0o600 });
-      arquivosGravados.push({ caminhoAbs, chave, foto });
-    }
-  }
-
   try {
     return await withTransaction(
       { reason: "Solicitação de laudo enviada pelo app da população" },
       async (client) => {
+      if (chave && hashPedido) {
+        await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["laudo-publico:" + chave]);
+        const anterior = await client.query<{ numero: string; recebido_em: Date; hash_pedido: string }>(
+          `SELECT p.numero, r.recebido_em, r.hash_pedido
+             FROM dc.reenvio_laudo_publico r JOIN dc.protocolo p ON p.id = r.protocolo_id
+            WHERE r.chave = $1`,
+          [chave],
+        );
+        const envio = anterior.rows[0];
+        if (envio) {
+          if (envio.hash_pedido !== hashPedido) {
+            throw new ValidacaoLaudoError("Este identificador já foi usado para outro pedido.", 409);
+          }
+          return { protocolo: envio.numero, recebidoEm: envio.recebido_em.toISOString(), etapa: "recebido" };
+        }
+      }
+
+      if (fotos.length > 0) {
+        const privateRoot = await ensurePublicUploadPrivateRoot();
+        const pasta = path.join(privateRoot, "laudo-publico");
+        await mkdir(pasta, { recursive: true, mode: 0o700 });
+        for (const foto of fotos) {
+          const nomeDisco = `${randomUUID()}.${foto.ext}`;
+          const chave = `laudo-publico/${nomeDisco}`;
+          const caminhoAbs = path.join(pasta, nomeDisco);
+          await writeFile(caminhoAbs, foto.bytes, { mode: 0o600 });
+          arquivosGravados.push({ caminhoAbs, chave, foto });
+        }
+      }
+
       const tipoRes = await client.query<{ id: string }>(
         "SELECT id FROM dc.tipo_ocorrencia WHERE codigo = $1 LIMIT 1",
         [codigoTipo],
@@ -732,6 +755,13 @@ export async function criarSolicitacaoLaudoPublico(
         );
       }
 
+      if (chave && hashPedido) {
+        await client.query(
+          "INSERT INTO dc.reenvio_laudo_publico (chave, hash_pedido, protocolo_id, recebido_em) VALUES ($1, $2, $3, $4)",
+          [chave, hashPedido, protocoloId, recebidoEm],
+        );
+      }
+
       return { protocolo: numero, recebidoEm, etapa: "recebido" };
     },
   );
@@ -799,6 +829,8 @@ export async function consultarStatusProtocolos(
         } else if (
           row.laudo_situacao === "em_analise" ||
           row.laudo_situacao === "deferida" ||
+          row.protocolo_situacao === "em_analise" ||
+          row.protocolo_situacao === "em_execucao" ||
           row.protocolo_situacao === "em_triagem" ||
           row.protocolo_situacao === "em_andamento"
         ) {

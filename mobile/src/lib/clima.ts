@@ -117,7 +117,8 @@ export async function buscarClimaOpenMeteo(local: LocalClima): Promise<Previsao>
   const json = await obterJsonExterno<RespostaOpenMeteo>(url, { timeoutMs: 8000 });
   const c = json.current;
   const d = json.daily;
-  if (!c || !d || !d.time?.length) {
+  if (!c || !d || !d.time?.length || !c.time || !Number.isFinite(Date.parse(normalizarIsoPelotas(c.time))) ||
+      ![c.wind_speed_10m, c.wind_gusts_10m, c.wind_direction_10m, c.temperature_2m].every(Number.isFinite)) {
     throw new Error('Resposta de clima incompleta.');
   }
 
@@ -149,11 +150,11 @@ export async function buscarClimaOpenMeteo(local: LocalClima): Promise<Previsao>
       .map((em, idx) => ({ em: normalizarIsoPelotas(em), idx }))
       .filter(({ em }) => {
         const ms = Date.parse(em);
-        return Number.isFinite(ms) ? ms >= agoraRefMs - 15 * 60_000 : true;
+        return Number.isFinite(ms) && ms >= agoraRefMs;
       })
       .slice(0, 12);
 
-    const amostras: HoraVento[] = futuras.map(({ em, idx }) => {
+    const amostras: HoraVento[] = futuras.filter(({ idx }) => [json.hourly?.wind_speed_10m?.[idx], json.hourly?.wind_gusts_10m?.[idx], json.hourly?.wind_direction_10m?.[idx]].every(Number.isFinite)).map(({ em, idx }) => {
       const vento = json.hourly?.wind_speed_10m?.[idx] ?? c.wind_speed_10m ?? 0;
       const rajada = json.hourly?.wind_gusts_10m?.[idx] ?? vento;
       const direcao = json.hourly?.wind_direction_10m?.[idx] ?? c.wind_direction_10m ?? 0;
@@ -198,7 +199,7 @@ export async function buscarClimaOpenMeteo(local: LocalClima): Promise<Previsao>
       : 'Sem chuva';
 
   return {
-    atualizadoEm: new Date().toISOString(),
+    atualizadoEm: normalizarIsoPelotas(c.time),
     local,
     fonte: 'open-meteo',
     atual,

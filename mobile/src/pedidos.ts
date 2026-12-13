@@ -5,7 +5,8 @@
  */
 import { consultarPedidos, enviarPedido, SemConexao } from './api';
 import { apagar, gravar, ler, useSalvo } from './armazenamento';
-import { PEDIDOS_EXEMPLO } from './dados/exemplo';
+
+import { ErroHttpExterno } from './lib/http';
 import { estaOnline } from './lib/rede';
 import type { Pedido, RascunhoLaudo, SituacaoMoradia } from './tipos';
 
@@ -27,7 +28,7 @@ export const RASCUNHO_VAZIO: RascunhoLaudo = {
   declaracao: false,
 };
 
-export const usePedidos = () => useSalvo<Pedido[]>(CHAVE_PEDIDOS, PEDIDOS_EXEMPLO);
+export const usePedidos = () => useSalvo<Pedido[]>(CHAVE_PEDIDOS, []).filter(p => !p.exemplo);
 export const useRascunho = () => useSalvo<RascunhoLaudo>(CHAVE_RASCUNHO, RASCUNHO_VAZIO);
 
 export function lerRascunho(): RascunhoLaudo {
@@ -44,7 +45,7 @@ export function descartarRascunho(): void {
 }
 
 function lerPedidos(): Pedido[] {
-  return ler<Pedido[]>(CHAVE_PEDIDOS, PEDIDOS_EXEMPLO);
+  return ler<Pedido[]>(CHAVE_PEDIDOS, []).filter(p => !p.exemplo);
 }
 
 function atualizarPedido(id: string, mudanca: Partial<Pedido>): void {
@@ -65,7 +66,7 @@ function novoProtocolo(): string {
 }
 
 function novoId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return crypto.randomUUID();
 }
 
 /** Cria o pedido a partir do rascunho, coloca na fila e tenta enviar. */
@@ -84,20 +85,35 @@ export async function criarPedido(r: RascunhoLaudo): Promise<Pedido> {
     estado: 'pendente',
     etapa: 'recebido',
   };
-  let ok = gravar(CHAVE_PEDIDOS, [pedido, ...lerPedidos()]);
-  if (!ok) {
-    // Sem espaço para as fotos: guarda o pedido sem elas para não perder os dados.
-    pedido.fotos = [];
-    ok = gravar(CHAVE_PEDIDOS, [pedido, ...lerPedidos()]);
+  const anteriores = lerPedidos().filter(p => p.id !== r.substituiPedidoId);
+  if (!gravar(CHAVE_PEDIDOS, [pedido, ...anteriores])) {
+    throw new Error('Sem espaço para salvar o pedido. O rascunho foi mantido. Libere espaço ou remova uma foto.');
   }
   descartarRascunho();
   await enviarUm(pedido.id);
   return lerPedidos().find((p) => p.id === pedido.id) ?? pedido;
 }
 
+const emEnvio = new Set<string>();
+
+export function revisarPedidoRejeitado(p: Pedido): boolean {
+  if (p.estado !== 'rejeitado') return false;
+  const rascunho = lerRascunho();
+  if (rascunho.substituiPedidoId === p.id) return true;
+  if (rascunho.situacao || rascunho.endereco.logradouro || rascunho.responsavel.nome || rascunho.fotos.length) {
+    throw new Error('Você já tem um rascunho. Conclua ou cancele esse rascunho antes de revisar o pedido.');
+  }
+  if (!salvarRascunho({
+    substituiPedidoId: p.id, situacao: p.situacao === 'arvore' ? 'outra' : p.situacao,
+    endereco: p.endereco, responsavel: p.responsavel, fotos: p.fotos, declaracao: false,
+  })) throw new Error('Sem espaço para copiar o pedido ao rascunho. O pedido foi mantido.');
+  return true;
+}
+
 async function enviarUm(id: string): Promise<boolean> {
   const p = lerPedidos().find((x) => x.id === id);
-  if (!p || p.estado === 'enviado') return true;
+  if (!p || p.estado === 'enviado' || p.estado === 'rejeitado' || emEnvio.has(id)) return false;
+  emEnvio.add(id);
   atualizarPedido(id, { estado: 'enviando' });
   try {
     const r = await enviarPedido(p);
@@ -110,9 +126,17 @@ async function enviarUm(id: string): Promise<boolean> {
     });
     return true;
   } catch (e) {
-    atualizarPedido(id, { estado: 'pendente' });
-    if (!(e instanceof SemConexao)) console.warn('Falha ao enviar pedido', e);
+    if (e instanceof ErroHttpExterno && [400, 409, 413, 422].includes(e.status)) {
+      const erroEnvio = e.status === 413 ? 'As fotos excedem o tamanho aceito. Revise os anexos.' :
+        'O servidor recusou os dados do pedido. Revise os campos e tente novamente.';
+      atualizarPedido(id, { estado: 'rejeitado', erroEnvio });
+    } else {
+      atualizarPedido(id, { estado: 'pendente' });
+      if (!(e instanceof SemConexao)) console.warn('Falha ao enviar pedido', e);
+    }
     return false;
+  } finally {
+    emEnvio.delete(id);
   }
 }
 
@@ -125,7 +149,7 @@ export async function sincronizarFila(): Promise<number> {
   let enviados = 0;
   try {
     // Pedidos que ficaram "enviando" (app fechado no meio) voltam para a fila.
-    for (const p of lerPedidos().filter((x) => x.estado !== 'enviado')) {
+    for (const p of lerPedidos().filter((x) => x.estado === 'pendente' || x.estado === 'enviando')) {
       if (await enviarUm(p.id)) enviados++;
     }
   } finally {
@@ -154,7 +178,7 @@ export async function atualizarStatusPedidos(): Promise<number> {
 }
 
 export function pendentes(lista: Pedido[]): Pedido[] {
-  return lista.filter((p) => p.estado !== 'enviado');
+  return lista.filter((p) => p.estado === 'pendente' || p.estado === 'enviando');
 }
 
 export function emAndamento(lista: Pedido[]): Pedido[] {

@@ -55,7 +55,7 @@ function Lua({ x = 22, y = 14, escala = 1 }: { x?: number; y?: number; escala?: 
     <g transform={`translate(${x}, ${y}) scale(${escala})`}>
       <path
         d="M15 2C8.4 2 3 7.4 3 14s5.4 12 12 12c3.8 0 7.2-1.8 9.4-4.5-1.1.3-2.2.5-3.4.5-6.1 0-11-4.9-11-11 0-3.4 1.5-6.5 4-8.5C14.3 2.2 14.7 2 15 2Z"
-        fill="#1E3A8A"
+        fill="var(--clima-lua, #1E3A8A)"
       />
       <circle cx="24" cy="6" r="1.5" fill="#F59E0B" />
       <circle cx="27" cy="12" r="1.1" fill="#F59E0B" />
@@ -87,7 +87,7 @@ function Nuvem({
 function Gotas({ quantidade }: { quantidade: 2 | 3 | 4 }) {
   const xs = quantidade === 2 ? [25, 37] : quantidade === 3 ? [22, 32, 42] : [20, 28, 36, 44];
   return (
-    <g stroke="#0B4F9C" stroke-width="2.8" stroke-linecap="round">
+    <g stroke="var(--clima-precipitacao, #0B4F9C)" stroke-width="3.5" stroke-linecap="round">
       {xs.map((x, idx) => (
         <line key={x} x1={x} y1={48} x2={x - 2} y2={idx % 2 === 0 ? 56 : 54} />
       ))}
@@ -125,7 +125,7 @@ function renderizarCena(condicao: CondicaoClima, ehDia: boolean) {
       return (
         <>
           <Nuvem cor="#E2E8F0" borda="#64748B" y={-4} />
-          <g stroke="#64748B" stroke-width="2.8" stroke-linecap="round">
+          <g stroke="var(--clima-neblina, #64748B)" stroke-width="3.5" stroke-linecap="round">
             <line x1="16" y1="45" x2="48" y2="45" />
             <line x1="20" y1="51" x2="44" y2="51" />
             <line x1="18" y1="57" x2="42" y2="57" />
@@ -137,10 +137,10 @@ function renderizarCena(condicao: CondicaoClima, ehDia: boolean) {
       return (
         <>
           <Nuvem cor="#E2E8F0" borda="#475569" y={-3} />
-          <g fill="#0B4F9C">
-            <circle cx="24" cy="48" r="2" />
-            <circle cx="33" cy="52" r="2" />
-            <circle cx="41" cy="48" r="2" />
+          <g fill="var(--clima-precipitacao, #0B4F9C)">
+            <circle cx="24" cy="48" r="2.5" />
+            <circle cx="33" cy="52" r="2.5" />
+            <circle cx="41" cy="48" r="2.5" />
           </g>
         </>
       );
@@ -164,7 +164,7 @@ function renderizarCena(condicao: CondicaoClima, ehDia: boolean) {
     case 'chuva_forte':
       return (
         <>
-          <Nuvem cor="#94A3B8" borda="#1E293B" y={-3} />
+          <Nuvem cor="var(--clima-nuvem-densa, #94A3B8)" borda="var(--clima-contorno, #1E293B)" y={-3} />
           <Gotas quantidade={4} />
         </>
       );
@@ -172,20 +172,20 @@ function renderizarCena(condicao: CondicaoClima, ehDia: boolean) {
     case 'tempestade':
       return (
         <>
-          <Nuvem cor="#94A3B8" borda="#1E293B" y={-4} />
+          <Nuvem cor="var(--clima-nuvem-densa, #94A3B8)" borda="var(--clima-contorno, #1E293B)" y={-4} />
           <polygon points="34,37 26,49 32,49 29,59 41,45 35,45" fill="#F59E0B" stroke="#B45309" stroke-width="1" />
-          <line x1="21" y1="45" x2="19" y2="53" stroke="#0B4F9C" stroke-width="2.6" stroke-linecap="round" />
-          <line x1="44" y1="45" x2="42" y2="53" stroke="#0B4F9C" stroke-width="2.6" stroke-linecap="round" />
+          <line x1="21" y1="45" x2="19" y2="53" stroke="var(--clima-precipitacao, #0B4F9C)" stroke-width="3.5" stroke-linecap="round" />
+          <line x1="44" y1="45" x2="42" y2="53" stroke="var(--clima-precipitacao, #0B4F9C)" stroke-width="3.5" stroke-linecap="round" />
         </>
       );
 
     case 'granizo':
       return (
         <>
-          <Nuvem cor="#94A3B8" borda="#1E293B" y={-4} />
+          <Nuvem cor="var(--clima-nuvem-densa, #94A3B8)" borda="var(--clima-contorno, #1E293B)" y={-4} />
           <polygon points="34,37 27,48 32,48 30,57 40,45 35,45" fill="#F59E0B" stroke="#B45309" stroke-width="1" />
-          <circle cx="21" cy="50" r="2.8" fill="#BAE6FD" stroke="#0B4F9C" stroke-width="1.5" />
-          <circle cx="43" cy="50" r="2.8" fill="#BAE6FD" stroke="#0B4F9C" stroke-width="1.5" />
+          <circle cx="21" cy="50" r="2.8" fill="#BAE6FD" stroke="var(--clima-precipitacao, #0B4F9C)" stroke-width="1.5" />
+          <circle cx="43" cy="50" r="2.8" fill="#BAE6FD" stroke="var(--clima-precipitacao, #0B4F9C)" stroke-width="1.5" />
         </>
       );
 
@@ -193,7 +193,7 @@ function renderizarCena(condicao: CondicaoClima, ehDia: boolean) {
       return (
         <>
           <Nuvem cor="#E2E8F0" borda="#475569" y={-3} />
-          <g stroke="#0B4F9C" stroke-width="2" stroke-linecap="round">
+          <g stroke="var(--clima-precipitacao, #0B4F9C)" stroke-width="2" stroke-linecap="round">
             <path d="M23 47v6m-3-3h6" />
             <path d="M33 50v6m-3-3h6" />
             <path d="M42 47v6m-3-3h6" />

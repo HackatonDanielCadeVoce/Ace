@@ -52,16 +52,10 @@ body { background: #e9ebf0; }
 .cab__linha--voltar,
 .cab__linha--alerta { min-height: 58px; padding: 8px 16px 8px 6px; }
 .cab__marca { flex-direction: row; align-items: center; gap: 12px; min-width: 0; }
-.cab__logo-municipal { width: 108px; height: 34px; object-fit: contain; flex-shrink: 0; }
 .cab__identidade { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 1px solid #d2d4dd; min-width: 0; }
 .cab__marca-nome { font-size: 16px; font-weight: 800; letter-spacing: 0.04em; color: var(--tinta); }
 .cab__marca-sub { color: var(--texto-2); font-size: 11px; max-width: 112px; line-height: 1.25; }
 .cab__direita { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-.cab__motivo { display: grid; grid-template-columns: repeat(2, 10px); flex-shrink: 0; }
-.cab__motivo i { display: block; width: 10px; height: 10px; background: var(--pelotas-ciano); border-radius: 0 100% 0 0; }
-.cab__motivo i:nth-child(2) { background: var(--pelotas-amarelo); transform: rotate(90deg); }
-.cab__motivo i:nth-child(3) { background: var(--pelotas-vermelho); transform: rotate(270deg); }
-.cab__motivo i:nth-child(4) { background: var(--pelotas-laranja); transform: rotate(180deg); }
 .cab__titulo { font-weight: 800; letter-spacing: -0.03em; overflow-wrap: anywhere; min-width: 0; color: var(--tinta); }
 .cab__meta { color: var(--texto-2); font-size: 13px; font-weight: 600; }
 .cab__voltar,
@@ -403,9 +397,7 @@ textarea { border-radius: 10px; }
 .remessa-mobile button { white-space: normal; }
 
 @media (max-width: 359px) {
-  .cab__motivo { display: none; }
   .cab__marca { gap: 8px; }
-  .cab__logo-municipal { width: 84px; }
   .cab__identidade { padding-left: 8px; }
   .cab__marca-sub { font-size: 10px; max-width: 84px; }
   .camada { font-size: 11.5px; padding: 6px 4px; }
@@ -438,7 +430,6 @@ textarea { border-radius: 10px; }
 }
 :root[data-tema='escuro'] body { background: #02050a; color: var(--tinta); }
 :root[data-tema='escuro'] .cab { background: var(--azul-900); color: var(--tinta); border-bottom-color: var(--borda); box-shadow: inset 0 6px 0 var(--azul-700); }
-:root[data-tema='escuro'] .cab__logo-municipal { background: #ffffff; padding: 3px 6px; border-radius: 6px; }
 :root[data-tema='escuro'] .cab__identidade { border-left-color: var(--borda); }
 :root[data-tema='escuro'] .cab__marca-nome,
 :root[data-tema='escuro'] .cab__titulo,
@@ -501,7 +492,6 @@ textarea { border-radius: 10px; }
 :root[data-tema='alto-contraste'] body { background: #000000; color: #ffffff; }
 :root[data-tema='alto-contraste'] .cab { background: #000000; color: #ffffff; border-bottom: 2px solid #ffffff; box-shadow: inset 0 6px 0 #f7c948; }
 :root[data-tema='alto-contraste'] .cab:not(:has(.progresso, .faixa-nivel))::after { background: #f7c948; }
-:root[data-tema='alto-contraste'] .cab__logo-municipal { background: #ffffff; padding: 3px 6px; border-radius: 6px; }
 :root[data-tema='alto-contraste'] .cab__identidade { border-left-color: #ffffff; }
 :root[data-tema='alto-contraste'] .cab__marca-nome,
 :root[data-tema='alto-contraste'] .cab__titulo,
@@ -544,3 +534,125 @@ textarea { border-radius: 10px; }
 :root[data-tema='alto-contraste'] .nav-inferior a[aria-current='page'] { background: #111111; color: #f7c948; border-top: 3px solid #f7c948; }
 :root[data-tema='alto-contraste'] .cartao { box-shadow: none; border: 2px solid #ffffff; }
 :root[data-tema='alto-contraste'] .titulo-secao::before { background: #f7c948; }
+
+/* O atalho flutuante do VLibras ocupa a borda direita. */
+.mapa-opcoes { padding-right: max(var(--margem), 52px); }
+.mapa-opcoes select { font-size: clamp(15px, 4.3vw, 17px); }
+.mapa .leaflet-container .leaflet-control-zoom a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  line-height: 1;
+  background: var(--branco);
+  color: var(--tinta);
+}
+
+:root[data-tema='escuro'] .simbolo-clima {
+  --clima-precipitacao: #70d6ff;
+  --clima-lua: #dbeafe;
+  --clima-neblina: #bacce2;
+  --clima-nuvem-densa: #a9bed6;
+  --clima-contorno: #deebfa;
+}
+:root[data-tema='alto-contraste'] .simbolo-clima {
+  --clima-precipitacao: #71f5ff;
+  --clima-lua: #fff;
+  --clima-neblina: #fff;
+  --clima-nuvem-densa: #cbd5e1;
+  --clima-contorno: #fff;
+}
+:root[data-tema='alto-contraste'] .previsao .previsao__local-nome,
+:root[data-tema='alto-contraste'] .previsao .previsao__temp { color: #fff; }
+
+.cab__identidade { padding: 0; border: 0; }
+.cab__marca-nome { font-size: 22px; letter-spacing: 0; }
+.cab__marca-sub { font-size: 12px; max-width: none; }
+
+.atalho-entrega {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 8px;
+  color: var(--texto-2);
+  font-size: 14px;
+  padding: 6px 2px;
+}
+
+.mapa-painel {
+  margin: 0 var(--margem) 12px;
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--branco);
+}
+.mapa-ajustes summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.mapa-ajustes summary::after { content: '⌄'; margin-left: auto; }
+.mapa-ajustes[open] summary::after { transform: rotate(180deg); }
+.mapa-painel .mapa { --altura-mapa: clamp(290px, 46dvh, 430px); }
+.mapa-interativo { isolation: isolate; position: relative; }
+.mapa-centralizar {
+  position: absolute;
+  z-index: 900;
+  left: 10px;
+  bottom: 24px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--branco);
+  color: var(--tinta);
+  cursor: pointer;
+}
+.mapa-orientacao { padding: 10px 12px; font-size: 13px; color: var(--texto-2); }
+:root[data-tema='alto-contraste'] .tema-btn[aria-pressed='true'] {
+  background: #f7c948;
+  color: #000;
+  border-color: #f7c948;
+}
+
+.cab__logo { display: block; max-width: 100%; height: auto; }
+.cab__logo--escura { display: none; }
+:root:is([data-tema='escuro'], [data-tema='alto-contraste']) .cab__logo--clara { display: none; }
+:root:is([data-tema='escuro'], [data-tema='alto-contraste']) .cab__logo--escura { display: block; }
+
+.guias { display: grid; gap: 14px; }
+.guias .tirinhas__abas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.guias .tirinhas__aba {
+  display: grid; justify-items: center; align-content: center; gap: 6px;
+  min-height: 76px; border-radius: 14px; font-size: 13px; line-height: 1.15;
+}
+.guias .tirinhas__aba[aria-pressed='true'] {
+  background: var(--azul-700); border-color: var(--azul-700); color: #fff;
+}
+.guia-conteudo { display: grid; gap: 12px; padding: 14px; }
+.guia-titulo { font-size: 19px; margin: 0; color: var(--tinta); }
+.guia-ilustracao { width: 100%; border-radius: 12px; display: block; }
+.guia-conteudo .passos { gap: 6px; padding-right: 12px; }
+.guia-conteudo .passos li { padding: 7px 4px; border-bottom: 1px solid var(--borda); }
+.guia-fonte { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+:root[data-tema='alto-contraste'] .guias .tirinhas__aba[aria-pressed='true'] {
+  background: #f7c948; border-color: #f7c948; color: #000;
+}
+
+.mapa .marcador-abrigo { background: #184998; color: #fff; border-color: #fff; }
+.mapa .marcador-abrigo--selecionado {
+  background: #103a79; outline: 3px solid #ffc95a;
+}
+.mapa .marcador-vento {
+  width: 42px; height: 42px; display: grid; place-items: center;
+  background: #075966; color: #fff; border: 2px solid #fff;
+}
+.mapa .marcador-vento svg { width: 24px; height: 24px; }
+.mapa .vento-mapa-rotulo {
+  background: #123943; color: #fff; border: 1px solid #fff;
+  border-radius: 8px; font-size: 13px; font-weight: 700; opacity: 1;
+}

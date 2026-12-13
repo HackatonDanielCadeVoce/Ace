@@ -51,7 +51,28 @@ export async function POST(request: Request) {
 
   let body: EntradaLaudoPublico;
   try {
-    body = (await request.json()) as EntradaLaudoPublico;
+    const leitor = request.body?.getReader();
+    const partes: Uint8Array[] = [];
+    let bytes = 0;
+    if (leitor) {
+      try {
+        while (true) {
+          const { done, value } = await leitor.read();
+          if (done) break;
+          bytes += value.byteLength;
+          if (bytes > 10 * 1024 * 1024) {
+            await leitor.cancel().catch(() => {});
+            return NextResponse.json({ error: "Dados e fotos excedem o limite máximo de 10 MB." }, { status: 413, headers: CORS_HEADERS });
+          }
+          partes.push(value);
+        }
+      } finally {
+        leitor.releaseLock();
+      }
+    }
+    const json: unknown = JSON.parse(Buffer.concat(partes).toString("utf8"));
+    if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error("JSON inválido");
+    body = json as EntradaLaudoPublico;
   } catch {
     return NextResponse.json({ error: "Corpo JSON inválido." }, { status: 400, headers: CORS_HEADERS });
   }
@@ -61,7 +82,7 @@ export async function POST(request: Request) {
     return NextResponse.json(resultado, { status: 201, headers: CORS_HEADERS });
   } catch (error) {
     if (error instanceof ValidacaoLaudoError) {
-      return NextResponse.json({ error: error.message }, { status: 400, headers: CORS_HEADERS });
+      return NextResponse.json({ error: error.message }, { status: error.status, headers: CORS_HEADERS });
     }
     console.error("Erro ao registrar solicitação de laudo:", error);
     return NextResponse.json(

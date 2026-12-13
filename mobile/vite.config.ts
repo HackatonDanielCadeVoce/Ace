@@ -14,10 +14,10 @@ export default defineConfig({
       injectRegister: false, // registramos em src/main.tsx
       includeAssets: ['icone.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'NEXO · Defesa Civil de Pelotas',
-        short_name: 'NEXO',
+        name: 'Minuano · Proteção e alertas',
+        short_name: 'Minuano',
         description:
-          'Alertas, abrigos, mapa de riscos e pedido de laudo da Defesa Civil de Pelotas. Funciona sem internet.',
+          'Alertas, abrigos, mapa de riscos e pedido de laudo da Defesa Civil. Funciona sem internet.',
         lang: 'pt-BR',
         dir: 'ltr',
         start_url: './',
@@ -36,7 +36,7 @@ export default defineConfig({
       },
       workbox: {
         // App shell completo (inclui o código do mapa e a fonte) fica salvo na instalação.
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,ttf}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2,ttf}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [

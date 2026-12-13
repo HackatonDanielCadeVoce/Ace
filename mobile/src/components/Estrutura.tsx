@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { ChevronLeft, CloudOff, FileText, House, Map as IconeMapa, Phone } from 'lucide-preact';
+import { BookOpen, ChevronLeft, CloudOff, FileText, House, Map as IconeMapa, Phone } from 'lucide-preact';
 import { useOnline } from '../armazenamento';
 import { hora } from '../lib/formato';
 import { href } from '../rotas';
@@ -12,19 +12,13 @@ export function CabecalhoInicio() {
     <header class="cab">
       <div class="cab__linha">
         <div class="cab__marca">
-          <img class="cab__logo-municipal" src={`${import.meta.env.BASE_URL}identity/pelotas.svg`} alt="Governo de Pelotas" width={110} height={34} />
           <div class="cab__identidade">
-            <span class="cab__marca-nome">NEXO</span>
-            <span class="cab__marca-sub">Defesa Civil de Pelotas</span>
+            <img class="cab__logo cab__logo--clara" src="./identity/minuano-logo.svg" alt="Minuano" width={148} height={30} />
+            <img class="cab__logo cab__logo--escura" src="./identity/minuano-logo-light.svg" alt="Minuano" width={148} height={30} />
+            <span class="cab__marca-sub">Proteção e alertas</span>
           </div>
         </div>
         <div class="cab__direita">
-          <span class="cab__motivo" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
           <a class="cab__ligar" href={`tel:${TELEFONES.defesaCivil}`} aria-label="Ligar para a Defesa Civil, 199">
             <Phone size={20} aria-hidden="true" />
             199
@@ -102,14 +96,15 @@ export function CabecalhoVoltar({
   );
 }
 
-type Aba = 'inicio' | 'mapa' | 'pedidos';
+type Aba = 'inicio' | 'mapa' | 'guias' | 'pedidos';
 
 /** Navegação inferior: sempre ícone + texto. */
 export function NavInferior({ atual }: { atual: Aba }) {
   const itens: { id: Aba; rotulo: string; caminho: string; Icone: typeof House }[] = [
     { id: 'inicio', rotulo: 'Início', caminho: '/', Icone: House },
     { id: 'mapa', rotulo: 'Mapa', caminho: '/mapa', Icone: IconeMapa },
-    { id: 'pedidos', rotulo: 'Meus pedidos', caminho: '/pedidos', Icone: FileText },
+    { id: 'guias', rotulo: 'Guias', caminho: '/guias', Icone: BookOpen },
+    { id: 'pedidos', rotulo: 'Pedidos', caminho: '/pedidos', Icone: FileText },
   ];
   return (
     <nav class="nav-inferior" aria-label="Navegação principal">

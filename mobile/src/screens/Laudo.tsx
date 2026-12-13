@@ -1,9 +1,9 @@
 import { Capacitor } from '@capacitor/core';
-import { Camera, Check, ChevronRight, CircleAlert, CloudOff, MapPin, Search, X } from 'lucide-preact';
+import { Camera, Check, CircleAlert, CloudOff, MapPin, Search, X } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { gravar, useOnline } from '../armazenamento';
 import { avisar } from '../components/Avisos';
-import { LogoGovBr } from '../components/BotaoGovBr';
+
 import { Campo } from '../components/Campo';
 import { CabecalhoSimples, CabecalhoVoltar } from '../components/Estrutura';
 import { buscarCep, buscarEnderecoPorCoordenadas } from '../lib/cep';
@@ -73,7 +73,7 @@ function Rodape({
 /** A05 · Pedir laudo · 1 de 3: situação da moradia e endereço. */
 export function LaudoSituacao() {
   const r = useRascunho();
-  const usuario = useUsuario();
+
   const [tentou, setTentou] = useState(false);
   const [buscando, setBuscando] = useState(false);
   const [buscandoCep, setBuscandoCep] = useState(false);
@@ -223,28 +223,10 @@ export function LaudoSituacao() {
       <CabecalhoVoltar titulo="Pedir laudo" voltarPara="/" etapa={{ atual: 1, total: 3 }} />
       <main id="conteudo" class="conteudo">
         <p class="texto-2" style={{ fontSize: '16px' }}>
+          {!import.meta.env.VITE_API_URL && <strong>O servidor de laudos não está configurado neste APK. Os dados ficam no celular. </strong>}
           O laudo da Defesa Civil comprova que a moradia está em área de risco ou em local irregular. Ele pode ser usado
           no pedido de programas habitacionais.
         </p>
-
-        {usuario ? (
-          <span class="chip chip--sucesso">
-            <Check size={16} aria-hidden="true" />
-            Você entrou com gov.br
-          </span>
-        ) : (
-          <a
-            class="aviso-info"
-            href={href('/entrar?volta=/laudo/1')}
-            style={{ textDecoration: 'none', alignItems: 'center', gap: '12px' }}
-          >
-            <LogoGovBr variante="colorido" altura={18} />
-            <span style={{ flex: 1, lineHeight: 1.4 }}>
-              <strong>Entre com gov.br</strong> e seus dados já vêm preenchidos.
-            </span>
-            <ChevronRight size={22} aria-hidden="true" />
-          </a>
-        )}
 
         <fieldset
           class="grupo"
@@ -542,6 +524,8 @@ export function LaudoRevisar() {
       const p = await criarPedido(lerRascunho());
       vibrarLeve('sucesso');
       navegar(`/laudo/enviado?id=${p.id}`, true);
+    } catch (e) {
+      avisar(e instanceof Error ? e.message : 'Não foi possível salvar o pedido.');
     } finally {
       setEnviando(false);
     }
@@ -660,7 +644,7 @@ export function LaudoEnviado({ rota }: { rota: Rota }) {
             {enviado ? <Check size={32} stroke-width={3} /> : <CloudOff size={30} />}
           </span>
           <h2 class="titulo-tela" tabIndex={-1} data-foco-principal>
-            {enviado ? 'Pedido enviado' : p.estado === 'enviando' ? 'Enviando pedido…' : 'Pedido salvo no celular'}
+            {enviado ? 'Pedido enviado' : p.estado === 'enviando' ? 'Enviando pedido…' : p.estado === 'rejeitado' ? 'Pedido precisa de revisão' : 'Pedido salvo no celular'}
           </h2>
           <p style={{ fontSize: '17px', lineHeight: 1.45 }}>
             Número do protocolo{enviado ? '' : ' provisório'}: <strong class="protocolo">{p.protocolo}</strong>
@@ -668,7 +652,7 @@ export function LaudoEnviado({ rota }: { rota: Rota }) {
           <p class="texto-2" style={{ fontSize: '16px', lineHeight: 1.45 }}>
             {enviado
               ? 'Guarde este número. Você também recebe a confirmação pelo WhatsApp.'
-              : 'Você está sem internet. O pedido será enviado sozinho quando a conexão voltar. Guarde este número.'}
+              : p.erroEnvio ?? 'O pedido está apenas neste celular. O envio depende de conexão com o servidor da Defesa Civil.'}
           </p>
         </div>
         <section aria-labelledby="t-depois" class="secao" style={{ gap: '12px' }}>

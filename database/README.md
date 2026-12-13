@@ -63,6 +63,17 @@ Configure a senha em um arquivo de senhas do libpq (`%APPDATA%/postgresql/pgpass
 
 As migrações pendentes são executadas em uma única transação e serializadas por advisory lock. Falha provoca rollback. Reexecutar o comando ignora versões já aplicadas e confere seus checksums. Após aplicação, mudanças devem ser feitas em uma **nova migração**, sem editar versões existentes. Quebras de linha CRLF/LF são normalizadas no cálculo do checksum. Não há comando de exclusão ou rollback destrutivo automático.
 
+## Permissões do app e do painel
+
+Após as migrações, aplique os scripts abaixo como proprietário do banco. O papel `nexus_app` deve existir e é o usuário configurado no `DATABASE_URL` do servidor.
+
+```bash
+psql -v ON_ERROR_STOP=1 -f database/grants_publico_mobile.sql
+psql -v ON_ERROR_STOP=1 -f database/grants_web_integracao.sql
+```
+
+O segundo script habilita os caminhos de login local, leitura de abrigos e gestão de protocolos e laudos. A migração 012 registra a chave de reenvio do app na mesma transação do protocolo. Clientes antigos continuam aceitos. A deduplicação só se aplica a envios que carregam essa chave.
+
 ## Escrever dados com integridade
 
 Operações com tabelas associadas devem compartilhar uma transação. Alguns checks são `DEFERRABLE INITIALLY DEFERRED`, permitindo cadastrar família e membros, publicar alerta e áreas ou registrar entrega e saída em conjunto. Para antecipar a validação antes de concluir uma transação:

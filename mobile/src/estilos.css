@@ -364,7 +364,7 @@ img {
   background: var(--branco);
   border-top: 1px solid var(--borda);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .nav-inferior a {
   display: flex;
@@ -1068,14 +1068,15 @@ img {
   font-weight: 600;
   cursor: pointer;
 }
+.mapa-ajustes { flex-shrink: 0; }
 .mapa-opcoes {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 8px;
   padding: 8px var(--margem) 12px;
 }
 .mapa-opcoes label {
-  flex: 1 1 115px;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   display: grid;
   gap: 3px;
@@ -1084,6 +1085,8 @@ img {
 }
 .mapa-opcoes select {
   width: 100%;
+  min-width: 0;
+  color: var(--tinta);
   min-height: 48px;
   padding-inline: 8px;
   border: 1px solid var(--borda-forte);
@@ -1106,7 +1109,7 @@ img {
   background: #eef1f4;
   font-family: var(--fonte);
 }
-.mapa__leaflet--escuro .leaflet-tile-pane {
+.mapa__leaflet[data-base='osm-escuro'] .leaflet-tile-pane {
   filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
 }
 .mapa-padroes {
@@ -1310,6 +1313,7 @@ img {
   font-weight: 600;
   color: var(--texto-2);
 }
+.mapa .leaflet-top.leaflet-right { right: 42px; }
 .mapa .leaflet-control-zoom a {
   width: 48px;
   height: 48px;
@@ -1749,13 +1753,14 @@ img {
   margin-top: 2px;
 }
 .tirinhas__abas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr .72fr;
+  gap: 5px;
 }
 .tirinhas__aba {
   min-height: 48px;
-  padding: 6px 12px;
+  padding: 5px 3px;
+  overflow-wrap: anywhere;
   border-radius: var(--raio-botao);
   border: 2px solid var(--borda-forte);
   background: var(--branco);
@@ -2263,3 +2268,23 @@ img {
   border-color: #ffffff;
   color: #000000;
 }
+
+.abrigo-mini { width: 68px; height: 76px; object-fit: cover; border-radius: 10px; flex: none; }
+.abrigo-foto { display: grid; gap: 8px; min-width: 0; }
+.abrigo-foto .foto-abrigo { display: block; padding: 0; border-radius: 10px; height: auto; }
+.abrigo-foto .legenda-texto { text-decoration: underline; }
+.abrigo-resumo { display: grid; gap: 5px; margin-top: 5px; }
+.abrigo-resumo strong { font-size: 14px; }
+.abrigo-resumo .capacidade__barra { height: 6px; }
+
+.tirinhas .tirinha { gap: 16px; }
+.tirinhas .tirinhas__aba { font-size: clamp(13px, 3.7vw, 16px); }
+.local-atual.aviso-info { align-items: center; gap: 8px; padding: 2px 4px 2px 12px; font-size: 14px; }
+.local-atual > a, .local-atual > span { flex: 1; color: inherit; }
+.local-atual > a { padding-block: 12px; text-decoration: none; }
+.local-fechar, .local-repetir { background: transparent; color: inherit; border: 0; min-height: 44px; }
+.local-fechar { display: grid; place-items: center; min-width: 44px; border-radius: 50%; }
+.local-repetir { text-decoration: underline; font-weight: 700; }
+
+/* Reserva o espaço da borda direita para o atalho flutuante do VLibras. */
+.tirinhas .passos { padding-right: 16px; }

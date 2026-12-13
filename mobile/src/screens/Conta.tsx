@@ -103,7 +103,7 @@ export function Entrar({ rota }: { rota: Rota }) {
         </ul>
         <p class="aviso-info aviso-info--neutro">
           <Lock size={20} aria-hidden="true" />
-          <span>Você entra no site gov.br com seu CPF e senha. O NEXO não vê sua senha.</span>
+          <span>Você entra no site gov.br com seu CPF e senha. O Minuano não vê sua senha.</span>
         </p>
         <SeletorTema />
       </main>

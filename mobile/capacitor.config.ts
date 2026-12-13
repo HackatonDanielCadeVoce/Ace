@@ -4,7 +4,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // O appId é provisório: trocar quando houver um domínio oficial da Prefeitura.
 const config: CapacitorConfig = {
   appId: 'br.ace.nexo',
-  appName: 'NEXO',
+  appName: 'Minuano',
   webDir: 'dist',
   android: {
     backgroundColor: '#0A2E5C',

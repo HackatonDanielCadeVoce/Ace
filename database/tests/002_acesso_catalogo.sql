@@ -4,8 +4,8 @@ DECLARE
     papel text := 'dc_public_test_' || replace(gen_random_uuid()::text,'-','');
     negado boolean := false;
 BEGIN
-    IF (SELECT count(*) FROM information_schema.tables WHERE table_schema='dc' AND table_type='BASE TABLE')<>70 THEN
-        RAISE EXCEPTION 'Esperadas 70 tabelas, incluindo credenciais e remessas';
+    IF (SELECT count(*) FROM information_schema.tables WHERE table_schema='dc' AND table_type='BASE TABLE')<>71 THEN
+        RAISE EXCEPTION 'Esperadas 71 tabelas, incluindo credenciais, remessas e reenvios de laudos';
     END IF;
     IF NOT EXISTS(SELECT 1 FROM pg_extension WHERE extname='postgis') THEN RAISE EXCEPTION 'PostGIS ausente'; END IF;
     IF EXISTS(SELECT 1 FROM dc.perfil_permissao pp JOIN dc.perfil_acesso p ON p.id=pp.perfil_id
@@ -32,6 +32,12 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN negado:=true;
     END;
     IF NOT negado THEN RAISE EXCEPTION 'Papel público teve acesso às migrações'; END IF;
+    negado:=false;
+    BEGIN
+        PERFORM count(*) FROM dc.reenvio_laudo_publico;
+    EXCEPTION WHEN insufficient_privilege THEN negado:=true;
+    END;
+    IF NOT negado THEN RAISE EXCEPTION 'Papel público teve acesso ao controle de reenvios'; END IF;
     RESET ROLE;
     RAISE NOTICE 'Catálogos, extensão e isolamento da leitura pública: OK';
 END $$;

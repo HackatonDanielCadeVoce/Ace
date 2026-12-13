@@ -2,11 +2,10 @@
  * Dados públicos com cache local: o app mostra sempre a última versão salva
  * e tenta atualizar quando há internet.
  */
-import { useMemo } from 'preact/hooks';
 import { buscarAbrigos, buscarAlertas, buscarMapa, buscarPrevisao } from './api';
 import { gravar, ler, useSalvo } from './armazenamento';
-import { ABRIGOS_EXEMPLO, ALERTA_EXEMPLO, MAPA_EXEMPLO, PREVISAO_EXEMPLO } from './dados/exemplo';
-import { lerLocalClima, LOCAL_CLIMA_PADRAO } from './lib/clima';
+import { lerLocalClima } from './lib/clima';
+import { locaisHistoricos } from './dados/locais';
 import type { Abrigo, Alerta, DadosMapa, LocalClima, Previsao } from './tipos';
 
 export interface Cache<T> {
@@ -18,11 +17,12 @@ export interface Cache<T> {
 export type OrigemMapaResolvida = 'api' | 'exemplo' | 'desconhecida';
 
 const CHAVES = {
-  alertas: 'cache:alertas',
-  abrigos: 'cache:abrigos',
-  previsao: 'cache:previsao',
-  ventoPelotas: 'cache:vento-pelotas',
-  mapa: 'cache:mapa',
+  alertas: 'minuano:v2:alertas',
+  estadoAlertas: 'minuano:v2:estado-alertas',
+  abrigos: 'minuano:v2:abrigos',
+  previsao: 'minuano:v2:previsao',
+
+  mapa: 'minuano:v2:mapa',
 } as const;
 
 const TOLERANCIA_COORD = 0.0001;
@@ -38,82 +38,31 @@ function mesmoLocal(
   return Math.abs(a.lat - b.lat) <= TOLERANCIA_COORD && Math.abs(a.lng - b.lng) <= TOLERANCIA_COORD;
 }
 
-function pareceMapaExemploLegado(dados: DadosMapa): boolean {
-  if (!Array.isArray(dados.alagamento) || dados.atualizadoEm !== MAPA_EXEMPLO.atualizadoEm) {
-    return false;
-  }
-  if (dados.alagamento.length !== MAPA_EXEMPLO.alagamento.length) {
-    return false;
-  }
-  const mesmosIds = dados.alagamento.every((area, i) => area.id === MAPA_EXEMPLO.alagamento[i]?.id);
-  return mesmosIds && dados.ventos?.titulo === MAPA_EXEMPLO.ventos.titulo;
-}
-
 export function origemDoMapa(dados: DadosMapa): OrigemMapaResolvida {
-  if (dados.origem === 'api') return 'api';
-  if (dados.origem === 'exemplo' || pareceMapaExemploLegado(dados)) return 'exemplo';
-  return 'desconhecida';
+  return dados.origem === 'api' ? 'api' : 'desconhecida';
 }
 
-// Na primeira abertura sem internet, o app já traz os dados de exemplo embutidos.
-// Com a API real, este valor inicial deve ser vazio (ou o último boletim publicado no build).
 const INICIAL = {
-  alertas: { dados: [ALERTA_EXEMPLO], salvoEm: ALERTA_EXEMPLO.atualizadoEm },
-  abrigos: { dados: ABRIGOS_EXEMPLO, salvoEm: ALERTA_EXEMPLO.atualizadoEm },
-  previsao: { dados: PREVISAO_EXEMPLO, salvoEm: PREVISAO_EXEMPLO.atualizadoEm },
-  ventoPelotas: { dados: PREVISAO_EXEMPLO, salvoEm: PREVISAO_EXEMPLO.atualizadoEm },
-  mapa: { dados: MAPA_EXEMPLO, salvoEm: MAPA_EXEMPLO.atualizadoEm },
+  alertas: { dados: [], salvoEm: '' },
+  abrigos: { dados: locaisHistoricos, salvoEm: '' },
+  previsao: { dados: { atualizadoEm: '', itens: [] }, salvoEm: '' },
+  mapa: { dados: { atualizadoEm: '', alagamento: [], ventos: {
+    titulo: '', descricao: '', rotulo: '', posicaoRotulo: [0, 0], contorno: [],
+  }} as DadosMapa, salvoEm: '' },
 };
 
-function previsaoLegacyPelotas(): Cache<Previsao> | null {
-  const prevSalva = ler<Cache<Previsao> | null>(CHAVES.previsao, null);
-  if (prevSalva?.dados?.fonte === 'open-meteo' && mesmoLocal(prevSalva.dados.local, LOCAL_CLIMA_PADRAO)) {
-    return {
-      dados: { ...prevSalva.dados, local: LOCAL_CLIMA_PADRAO },
-      salvoEm: prevSalva.salvoEm,
-    };
-  }
-  return null;
+type EstadoAlertas = 'carregando' | 'atualizado' | 'indisponivel';
+export function useAlertas() {
+  const cache = useSalvo<Cache<Alerta[]>>(CHAVES.alertas, INICIAL.alertas);
+  const estado = useSalvo<EstadoAlertas>(CHAVES.estadoAlertas, 'carregando');
+  return { ...cache, dados: cache.dados.filter(a => Date.parse(a.validoAte) > Date.now()), estado };
 }
-
-function inicialVentoPelotas(): Cache<Previsao> {
-  return previsaoLegacyPelotas() ?? INICIAL.ventoPelotas;
-}
-
-function migrarCachesLegados(): void {
-  try {
-    const mapaSalvo = ler<Cache<DadosMapa> | null>(CHAVES.mapa, null);
-    if (mapaSalvo?.dados && mapaSalvo.dados.origem === undefined && pareceMapaExemploLegado(mapaSalvo.dados)) {
-      gravar<Cache<DadosMapa>>(CHAVES.mapa, {
-        ...mapaSalvo,
-        dados: { ...mapaSalvo.dados, origem: 'exemplo' },
-      });
-    }
-
-    if (ler<Cache<Previsao> | null>(CHAVES.ventoPelotas, null) === null) {
-      const migrada = previsaoLegacyPelotas();
-      if (migrada) {
-        gravar<Cache<Previsao>>(CHAVES.ventoPelotas, migrada);
-      }
-    }
-  } catch {
-    // Falha ao migrar caches antigos não impede o uso normal do app.
-  }
-}
-
-migrarCachesLegados();
-
-export const useAlertas = () => useSalvo<Cache<Alerta[]>>(CHAVES.alertas, INICIAL.alertas);
 export const useAbrigos = () => useSalvo<Cache<Abrigo[]>>(CHAVES.abrigos, INICIAL.abrigos);
 export const usePrevisao = () => useSalvo<Cache<Previsao>>(CHAVES.previsao, INICIAL.previsao);
-export const useVentoPelotas = () => {
-  const padrao = useMemo(() => inicialVentoPelotas(), []);
-  return useSalvo<Cache<Previsao>>(CHAVES.ventoPelotas, padrao);
-};
 export const useMapa = () => useSalvo<Cache<DadosMapa>>(CHAVES.mapa, INICIAL.mapa);
 
 export function alertaAtual(): Alerta | undefined {
-  return ler<Cache<Alerta[]>>(CHAVES.alertas, INICIAL.alertas).dados[0];
+  return ler<Cache<Alerta[]>>(CHAVES.alertas, INICIAL.alertas).dados.find(a => Date.parse(a.validoAte) > Date.now());
 }
 
 async function atualizarUm<T>(chave: string, buscar: () => Promise<T>): Promise<boolean> {
@@ -134,54 +83,32 @@ export async function atualizarPrevisao(local?: LocalClima): Promise<boolean> {
     const okPrevisao = mesmoLocal(lerLocalClima(), alvo)
       ? gravar<Cache<Previsao>>(CHAVES.previsao, { dados, salvoEm })
       : false;
-    const okPelotas = mesmoLocal(alvo, LOCAL_CLIMA_PADRAO)
-      ? gravar<Cache<Previsao>>(CHAVES.ventoPelotas, {
-          dados: { ...dados, local: LOCAL_CLIMA_PADRAO },
-          salvoEm,
-        })
-      : false;
-    return okPrevisao || okPelotas;
+    return okPrevisao;
   } catch {
     return false;
   }
 }
 
-/** Atualiza a previsão de vento exclusiva das coordenadas fixas de Pelotas (para o mapa). */
-export async function atualizarVentoPelotas(): Promise<boolean> {
-  return atualizarUm(CHAVES.ventoPelotas, () => buscarPrevisao(LOCAL_CLIMA_PADRAO));
+let recargaAlertas: Promise<boolean> | undefined;
+function atualizarAlertas(): Promise<boolean> {
+  if (!recargaAlertas) {
+    gravar<EstadoAlertas>(CHAVES.estadoAlertas, 'carregando');
+    recargaAlertas = atualizarUm(CHAVES.alertas, buscarAlertas).then(ok => {
+      gravar<EstadoAlertas>(CHAVES.estadoAlertas, ok ? 'atualizado' : 'indisponivel');
+      return ok;
+    }).finally(() => { recargaAlertas = undefined; });
+  }
+  return recargaAlertas;
 }
 
-/** Atualiza as camadas públicas do mapa; retorna true somente quando a resposta veio do servidor e foi salva. */
-export async function atualizarMapa(): Promise<boolean> {
-  try {
-    const dados = await buscarMapa();
-    if (dados.origem !== 'api') {
-      const atual = ler<Cache<DadosMapa> | null>(CHAVES.mapa, null);
-      if (!atual || origemDoMapa(atual.dados) === 'exemplo') {
-        gravar<Cache<DadosMapa>>(CHAVES.mapa, { dados, salvoEm: new Date().toISOString() });
-      }
-      return false;
-    }
-    return gravar<Cache<DadosMapa>>(CHAVES.mapa, { dados, salvoEm: new Date().toISOString() });
-  } catch {
-    return false;
-  }
-}
+export const atualizarMapa = () => atualizarUm(CHAVES.mapa, buscarMapa);
 
 /** Atualiza tudo em paralelo. Retorna true se ao menos uma fonte respondeu. */
 export async function atualizarDados(): Promise<boolean> {
-  const localUsuario = lerLocalClima();
-  const atualizaClima = mesmoLocal(localUsuario, LOCAL_CLIMA_PADRAO)
-    ? [atualizarPrevisao(localUsuario)]
-    : [
-        atualizarUm(CHAVES.previsao, () => buscarPrevisao(localUsuario)),
-        atualizarVentoPelotas(),
-      ];
-
   const r = await Promise.all([
-    atualizarUm(CHAVES.alertas, buscarAlertas),
+    atualizarAlertas(),
     atualizarUm(CHAVES.abrigos, buscarAbrigos),
-    ...atualizaClima,
+    atualizarPrevisao(),
     atualizarMapa(),
   ]);
   return r.some(Boolean);

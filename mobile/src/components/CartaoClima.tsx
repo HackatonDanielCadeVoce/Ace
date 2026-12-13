@@ -1,8 +1,8 @@
 import { CloudOff, CloudRain, Droplets, LocateFixed, MapPin, RefreshCw, Search, Wifi, Wind } from 'lucide-preact';
-import { useState } from 'preact/hooks';
+import { useState, useEffect } from 'preact/hooks';
 import { gravar, useOnline } from '../armazenamento';
 import { atualizarPrevisao, usePrevisao } from '../dados';
-import { PREVISAO_EXEMPLO } from '../dados/exemplo';
+
 import { buscarCep, buscarEnderecoPorCoordenadas, resolverCoordenadasCep } from '../lib/cep';
 import {
   formatarChuva,
@@ -10,13 +10,12 @@ import {
   formatarVento,
   LOCAL_CLIMA_PADRAO,
   salvarLocalClima,
-  salvarUnidadesClima,
   useLocalClima,
-  useUnidadesClima,
+  UNIDADES_CLIMA_PADRAO,
 } from '../lib/clima';
-import { hora, mascaraCep, soDigitos } from '../lib/formato';
+import { diaHora, mascaraCep, soDigitos } from '../lib/formato';
 import { obterLocalizacao } from '../lib/localizacao';
-import type { LocalClima, UnidadeTemp, UnidadeVento } from '../tipos';
+import type { LocalClima } from '../tipos';
 import { avisar } from './Avisos';
 import { SimboloClima } from './SimboloClima';
 
@@ -24,7 +23,7 @@ export function CartaoClima() {
   const previsao = usePrevisao();
   const online = useOnline();
   const localSalvo = useLocalClima();
-  const unidades = useUnidadesClima();
+  const unidades = UNIDADES_CLIMA_PADRAO;
 
   const [mostrarLocal, setMostrarLocal] = useState(false);
   const [cepInput, setCepInput] = useState(localSalvo.cep ?? '');
@@ -32,10 +31,21 @@ export function CartaoClima() {
   const [atualizando, setAtualizando] = useState(false);
   const [statusLocal, setStatusLocal] = useState('');
 
-  const atual = previsao.dados.atual ?? PREVISAO_EXEMPLO.atual!;
-  const dias = previsao.dados.dias ?? PREVISAO_EXEMPLO.dias!;
+  const [agora, setAgora] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setAgora(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const atual = previsao.dados.atual;
+  if (!atual || previsao.dados.fonte !== 'open-meteo') return (
+    <section class="cartao previsao"><strong>Clima e vento · {localSalvo.nome}</strong>
+      <p>Sem leitura disponível. Aguardando dados da Open-Meteo.</p>
+      <button class="btn btn--sec btn--medio" disabled={atualizando} onClick={() => atualizarAgora()}>Atualizar</button>
+    </section>
+  );
+  const dias = previsao.dados.dias ?? [];
   const localExibido = previsao.dados.local ?? localSalvo;
-  const emTempoReal = previsao.dados.fonte === 'open-meteo' && online;
+  const emTempoReal = previsao.dados.fonte === 'open-meteo' && online && Math.abs(agora - Date.parse(previsao.dados.atualizadoEm)) < 30 * 60000 && localExibido.lat === localSalvo.lat && localExibido.lng === localSalvo.lng;
 
   const tempAtual = formatarTemperatura(atual.temperaturaC, unidades.temp);
   const sensacao = formatarTemperatura(atual.sensacaoC, unidades.temp);
@@ -135,16 +145,14 @@ export function CartaoClima() {
   }
 
   async function voltarPelotas() {
-    salvarLocalClima(LOCAL_CLIMA_PADRAO);
+    const pelotas: LocalClima = { ...LOCAL_CLIMA_PADRAO, origem: 'manual' };
+    salvarLocalClima(pelotas);
     setCepInput('');
     setStatusLocal('');
     setMostrarLocal(false);
-    await atualizarAgora(LOCAL_CLIMA_PADRAO);
+    await atualizarAgora(pelotas);
     avisar('Clima ajustado para Pelotas, RS.');
   }
-
-  const trocarTemp = (temp: UnidadeTemp) => salvarUnidadesClima({ ...unidades, temp });
-  const trocarVento = (ventoUni: UnidadeVento) => salvarUnidadesClima({ ...unidades, vento: ventoUni });
 
   return (
     <section class="cartao previsao" aria-labelledby="t-previsao">
@@ -156,10 +164,10 @@ export function CartaoClima() {
             </h2>
             <span class={`previsao__selo${emTempoReal ? ' previsao__selo--real' : ''}`}>
               {emTempoReal ? <Wifi size={14} aria-hidden="true" /> : <CloudOff size={14} aria-hidden="true" />}
-              {emTempoReal ? 'Tempo real' : 'Dados salvos'}
+              {emTempoReal ? 'Estimativa atual' : 'Dados salvos'}
             </span>
           </div>
-          <span class="legenda-texto">Atualizado às {hora(previsao.dados.atualizadoEm)}</span>
+          <span class="legenda-texto">Open-Meteo · {diaHora(previsao.dados.atualizadoEm)}</span>
         </div>
 
         <div class="previsao__acoes-topo">
@@ -292,44 +300,6 @@ export function CartaoClima() {
         </p>
       )}
 
-      <div class="previsao__unidades" role="group" aria-label="Unidades de medida">
-        <div class="previsao__seg" role="group" aria-label="Unidade de temperatura">
-          {(['C', 'F'] as UnidadeTemp[]).map((u) => (
-            <button
-              key={u}
-              type="button"
-              class="previsao__seg-btn"
-              aria-pressed={unidades.temp === u}
-              aria-label={u === 'C' ? 'Graus Celsius' : 'Graus Fahrenheit'}
-              onClick={() => trocarTemp(u)}
-            >
-              °{u}
-            </button>
-          ))}
-        </div>
-
-        <div class="previsao__seg" role="group" aria-label="Unidade de vento e chuva">
-          {(
-            [
-              { id: 'kmh', rotulo: 'km/h', desc: 'Quilômetros por hora e milímetros' },
-              { id: 'ms', rotulo: 'm/s', desc: 'Metros por segundo e milímetros' },
-              { id: 'mph', rotulo: 'mph', desc: 'Milhas por hora e polegadas' },
-            ] as const
-          ).map((op) => (
-            <button
-              key={op.id}
-              type="button"
-              class="previsao__seg-btn"
-              aria-pressed={unidades.vento === op.id}
-              aria-label={op.desc}
-              onClick={() => trocarVento(op.id)}
-            >
-              {op.rotulo}
-            </button>
-          ))}
-        </div>
-      </div>
-
       <ul class="previsao__dias" aria-label="Previsão para os próximos dias">
         {dias.map((d) => {
           const min = formatarTemperatura(d.tempMinC, unidades.temp);
@@ -338,7 +308,7 @@ export function CartaoClima() {
           return (
             <li key={d.data} class="previsao__dia">
               <span class="previsao__dia-nome">{d.rotulo}</span>
-              <SimboloClima condicao={d.condicao} ehDia tamanho={30} />
+              <SimboloClima condicao={d.condicao} ehDia tamanho={44} />
               <span class="sr-only">{d.descricao}</span>
               <span class="previsao__dia-temps num">
                 <strong>{max.valor}°</strong> / {min.valor}°

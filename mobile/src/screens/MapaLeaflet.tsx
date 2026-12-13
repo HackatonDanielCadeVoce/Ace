@@ -2,6 +2,7 @@
  * Leaflet e as geometrias locais só são carregados ao abrir a tela do mapa.
  */
 import L from 'leaflet';
+import { LocateFixed } from 'lucide-preact';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { origemDoMapa } from '../dados';
@@ -36,13 +37,6 @@ const BASES = {
   },
 } satisfies Record<BaseMapa, { url: string; atribuicao: string; zoom: number }>;
 
-const PONTOS_VENTO_PELOTAS: { id: string; nome: string; pos: [number, number] }[] = [
-  { id: 'laranjal', nome: 'Laranjal', pos: [-31.766, -52.226] },
-  { id: 'z3', nome: 'Colônia Z3', pos: [-31.712, -52.185] },
-  { id: 'sao-goncalo', nome: 'São Gonçalo', pos: [-31.789, -52.326] },
-  { id: 'centro', nome: 'Centro · 3 Vendas', pos: [-31.748, -52.342] },
-];
-
 export interface SelecaoRisco {
   id: string;
   tipo?: 'setor' | 'area';
@@ -60,8 +54,9 @@ interface Props {
   posicao: Posicao;
   selecionado?: string;
   aoSelecionar: (id: string) => void;
+  localVento: Posicao;
   ventoDirecaoGraus?: number;
-  ventoRajadaKmh?: number;
+  ventoVelocidadeKmh?: number;
   unidadeVento: UnidadeVento;
 }
 
@@ -84,8 +79,9 @@ export function MapaLeaflet({
   posicao,
   selecionado,
   aoSelecionar,
+  localVento,
   ventoDirecaoGraus,
-  ventoRajadaKmh = 0,
+  ventoVelocidadeKmh = 0,
   unidadeVento,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
@@ -112,7 +108,7 @@ export function MapaLeaflet({
       minZoom: 9,
       maxZoom: 18,
     });
-    L.control.zoom({ position: 'topright', zoomInTitle: 'Aproximar o mapa', zoomOutTitle: 'Afastar o mapa' }).addTo(m);
+    L.control.zoom({ position: 'topleft', zoomInTitle: 'Aproximar o mapa', zoomOutTitle: 'Afastar o mapa' }).addTo(m);
     L.control.attribution({ prefix: false }).addTo(m);
 
     L.geoJSON(limitePelotas, {
@@ -133,7 +129,10 @@ export function MapaLeaflet({
       'Mapa de Pelotas. Use dois dedos ou as teclas de seta para mover. A lista abaixo traz os dados do mapa.',
     );
 
+    const observer = new ResizeObserver(() => m.invalidateSize({ pan: false }));
+    observer.observe(c);
     return () => {
+      observer.disconnect();
       m.remove();
       mapaRef.current = null;
       areasPublicadasRef.current = null;
@@ -141,33 +140,36 @@ export function MapaLeaflet({
     };
   }, []);
 
+  // O tema escuro só muda o filtro CSS. Preserve os tiles e as classes criadas pelo Leaflet.
+  const provedor = base === 'osm-escuro' ? 'osm' : base;
   useEffect(() => {
     const m = mapaRef.current;
     if (!m) return;
     if (!navigator.onLine) setSemFundo(true);
-    const { url, atribuicao, zoom } = BASES[base];
+    const { url, atribuicao, zoom } = BASES[provedor];
     const tiles = L.tileLayer(url, {
       attribution: atribuicao,
       maxNativeZoom: zoom,
       maxZoom: 19,
-      crossOrigin: base === 'osm' || base === 'osm-escuro',
+      crossOrigin: provedor === 'osm',
     });
-    let carregados = 0;
-    tiles.on('loading', () => {
-      carregados = 0;
-    });
-    tiles.on('tileerror', () => {
-      if (carregados === 0) setSemFundo(true);
-    });
-    tiles.on('tileload', () => {
-      carregados++;
-      setSemFundo(false);
-    });
+    const aoCarregar = () => setSemFundo(false);
+    const aoTerminar = () => {
+      const imagens = tiles.getContainer()?.querySelectorAll<HTMLImageElement>('img.leaflet-tile');
+      if (imagens?.length) setSemFundo(!Array.from(imagens).some(img => img.naturalWidth > 0));
+    };
+    const recarregar = () => tiles.redraw();
+    tiles.on('tileload', aoCarregar);
+    tiles.on('load', aoTerminar);
     tiles.addTo(m);
+    window.addEventListener('online', recarregar);
     return () => {
+      window.removeEventListener('online', recarregar);
+      tiles.off('tileload', aoCarregar);
+      tiles.off('load', aoTerminar);
       tiles.remove();
     };
-  }, [base]);
+  }, [provedor]);
 
   // Camada dos setores SGB sincronizada com filtroRisco.
   useEffect(() => {
@@ -328,7 +330,7 @@ export function MapaLeaflet({
     if (!m) return;
     voceRef.current?.remove();
     voceRef.current = null;
-    if (modo === 'setores' && !posicao.real) return;
+    if (!posicao.real) return;
     voceRef.current = L.marker([posicao.lat, posicao.lng], {
       icon: L.divIcon({
         className: '',
@@ -338,9 +340,9 @@ export function MapaLeaflet({
       }),
       keyboard: false,
       interactive: false,
-      zIndexOffset: 1000,
+      zIndexOffset: modo === 'ventos' ? 0 : 1000,
     })
-      .bindTooltip(posicao.real ? 'Você está aqui' : 'Você está aqui (exemplo)', {
+      .bindTooltip('Você está aqui', {
         permanent: true,
         direction: 'bottom',
         offset: [0, 10],
@@ -356,7 +358,8 @@ export function MapaLeaflet({
     if (!m || !g) return;
     g.clearLayers();
     if (modo === 'setores') return;
-    const limites = L.latLngBounds([[posicao.lat, posicao.lng]]);
+    const limites = L.latLngBounds([]);
+    if (modo === 'abrigos' && posicao.real) limites.extend([posicao.lat, posicao.lng]);
 
     if (modo === 'abrigos') {
       for (const a of abrigos) {
@@ -370,6 +373,7 @@ export function MapaLeaflet({
           }),
           // A lista equivalente abaixo do mapa é o caminho por teclado; evita dezenas de paradas no Tab.
           keyboard: false,
+          zIndexOffset: sel ? 1400 : 1100,
           title: a.nome,
           alt: a.nome,
         })
@@ -407,45 +411,47 @@ export function MapaLeaflet({
       if (typeof ventoDirecaoGraus === 'number' && Number.isFinite(ventoDirecaoGraus)) {
         const rosa = rosaDosVentos(ventoDirecaoGraus);
         const setaHtml = svgSetaVento(rosa.grausFluxo);
-        const rajadaFmt = ventoRajadaKmh > 0 ? formatarVento(ventoRajadaKmh, unidadeVento) : null;
-        const picoTxt = rajadaFmt ? ` · rajadas de até ${rajadaFmt.valor} ${rajadaFmt.unidade}` : '';
+        const velocidade = formatarVento(ventoVelocidadeKmh, unidadeVento);
+        const rotulo = document.createElement('span');
+        rotulo.textContent = `${velocidade.valor} ${velocidade.unidade} · ${rosa.sigla}`;
 
-        for (const ponto of PONTOS_VENTO_PELOTAS) {
-          const tip = document.createElement('span');
-          tip.textContent = `${ponto.nome} · vento de ${rosa.nome} (${rosa.sigla}) rumo a ${rosa.paraOnde}${picoTxt}`;
-          L.marker(ponto.pos, {
-            icon: L.divIcon({
-              className: '',
-              html: `<div class="marcador-vento" title="${tip.textContent}"><span class="marcador-vento__seta">${setaHtml}</span></div>`,
-              iconSize: [32, 32],
-              iconAnchor: [16, 16],
-            }),
-            keyboard: false,
-            alt: `${ponto.nome}, direção do vento ${rosa.nome}`,
-          })
-            .bindTooltip(tip, { className: 'mapa-tooltip' })
-            .addTo(g);
-          limites.extend(ponto.pos);
-        }
+        L.marker([localVento.lat, localVento.lng], {
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="marcador-vento">${setaHtml}</div>`,
+            iconSize: [42, 42],
+            iconAnchor: [21, 42],
+          }),
+          zIndexOffset: 1200,
+          keyboard: false,
+          title: `Vento de ${rosa.nome} em direção a ${rosa.paraOnde}`,
+        })
+          .bindTooltip(rotulo, { permanent: true, direction: 'top', offset: [0, -45], className: 'vento-mapa-rotulo' })
+          .addTo(g);
       }
 
-      limites.extend([
-        [-31.81, -52.37],
-        [-31.69, -52.17],
-      ]);
+      limites.extend([localVento.lat, localVento.lng]);
     }
 
     const alvo = modo === 'abrigos' && selecionado ? abrigos.find((a) => a.id === selecionado) : undefined;
     if (alvo) {
       m.setView([alvo.lat, alvo.lng], 14);
     } else {
-      m.fitBounds(limites, { padding: [24, 24], maxZoom: 13 });
+      if (limites.isValid()) m.fitBounds(limites, { padding: [24, 24], maxZoom: 13 });
     }
-  }, [modo, abrigos, mapa, selecionado, posicao.lat, posicao.lng, ventoDirecaoGraus, ventoRajadaKmh, unidadeVento, semFundo]);
+  }, [modo, abrigos, mapa, selecionado, posicao.lat, posicao.lng, localVento.lat, localVento.lng, ventoDirecaoGraus, ventoVelocidadeKmh, unidadeVento, semFundo]);
 
   return (
     <>
-      <div id="mapa-pelotas" ref={ref} class={`mapa__leaflet${base === 'osm-escuro' ? ' mapa__leaflet--escuro' : ''}`} />
+      <div class="mapa-interativo">
+        <div id="mapa-pelotas" ref={ref} class="mapa__leaflet" data-base={base} />
+        {posicao.real && (
+          <button type="button" class="mapa-centralizar" aria-label="Centralizar na minha localização"
+            onClick={() => mapaRef.current?.setView([posicao.lat, posicao.lng], 14)}>
+            <LocateFixed size={20} aria-hidden="true" />
+          </button>
+        )}
+      </div>
       {semFundo && <p class="mapa__aviso" role="status">O fundo do mapa está indisponível. As áreas e os pontos continuam visíveis.</p>}
     </>
   );

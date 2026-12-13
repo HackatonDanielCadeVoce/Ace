@@ -7,7 +7,8 @@ import { iniciarTema } from './lib/tema';
 import { atualizarStatusPedidos, sincronizarFila } from './pedidos';
 import { useRota } from './rotas';
 import { Alerta } from './screens/Alerta';
-import { CadUnico, Entrar } from './screens/Conta';
+import { acompanhar } from './lib/acompanhar';
+import { Guias } from './components/TirinhasDefesaCivil';
 import { Inicio } from './screens/Inicio';
 import { LaudoDados, LaudoEnviado, LaudoRevisar, LaudoSituacao } from './screens/Laudo';
 import { Mapa } from './screens/Mapa';
@@ -19,6 +20,7 @@ const TITULOS: Record<string, string> = {
   '/remessa': 'Realizar entrega',
   '/': 'Início',
   '/alerta': 'Alerta',
+  '/guias': 'Guias de proteção',
   '/mapa': 'Mapa de riscos e abrigos',
   '/relatar': 'Relatar perda ou dano',
   '/laudo/1': 'Pedir laudo, etapa 1 de 3',
@@ -37,14 +39,15 @@ export function App() {
   // Atualiza os dados e envia a fila ao abrir e sempre que a internet voltar.
   useEffect(() => {
     iniciarTema();
+    const pararGps = acompanhar();
     iniciarMonitorConexao();
     const sincronizar = async () => {
-      await atualizarDados();
+      void atualizarDados();
       const n = await sincronizarFila();
       await atualizarStatusPedidos();
       if (n > 0)
         avisar(
-          n === 1 ? 'A internet voltou. Seu pedido foi enviado.' : `A internet voltou. ${n} pedidos foram enviados.`,
+          n === 1 ? 'Seu pedido foi enviado.' : `${n} pedidos foram enviados.`,
         );
     };
     const pararNativo = iniciarIntegracaoNativa(sincronizar);
@@ -55,6 +58,7 @@ export function App() {
     return () => {
       pararNativo();
       pararRede();
+      pararGps();
     };
   }, []);
 
@@ -73,7 +77,7 @@ export function App() {
 
   // Ao trocar de tela: título da aba e foco no título (leitor de tela).
   useEffect(() => {
-    document.title = `${TITULOS[rota.caminho] ?? 'NEXO'} · NEXO Defesa Civil de Pelotas`;
+    document.title = `${TITULOS[rota.caminho] ?? 'Minuano'} · Minuano`;
     if (primeira.current) {
       primeira.current = false;
       return;
@@ -116,6 +120,8 @@ function Tela({ caminho, rota }: { caminho: string; rota: ReturnType<typeof useR
       return <Inicio />;
     case '/alerta':
       return <Alerta />;
+    case '/guias':
+      return <Guias tema={rota.params.get('tema')} />;
     case '/mapa':
       return <Mapa rota={rota} />;
     case '/relatar':
@@ -131,9 +137,9 @@ function Tela({ caminho, rota }: { caminho: string; rota: ReturnType<typeof useR
     case '/pedidos':
       return <MeusPedidos />;
     case '/entrar':
-      return <Entrar rota={rota} />;
+      return <Inicio />;
     case '/cadunico':
-      return <CadUnico rota={rota} />;
+      return <Inicio />;
     default:
       return <Inicio />;
   }

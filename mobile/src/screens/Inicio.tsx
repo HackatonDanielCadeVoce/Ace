@@ -1,7 +1,7 @@
 import { ChevronRight, Clock, CloudOff, FileText, Info, Map as IconeMapa, MessageCircle, User } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { gravar, ler } from '../armazenamento';
-import { BotaoGovBr } from '../components/BotaoGovBr';
+import { LocalAtual } from '../lib/acompanhar';
 import { CartaoClima } from '../components/CartaoClima';
 import { CabecalhoInicio, NavInferior } from '../components/Estrutura';
 import { IconeLibras } from '../components/IconeLibras';
@@ -67,11 +67,13 @@ export function Inicio() {
         ) : (
           <section class="cartao vazio" aria-label="Alertas">
             <Info size={32} aria-hidden="true" />
-            <p style={{ color: 'var(--tinta)', fontWeight: 700 }}>Nenhum alerta para Pelotas agora.</p>
-            <p>Atualizado às {hora(alertas.salvoEm)}. Em emergência, ligue 199.</p>
+            <p style={{ color: 'var(--tinta)', fontWeight: 700 }}>{alertas.estado === 'indisponivel' ? 'Boletim indisponível' :
+              alertas.estado === 'carregando' ? 'Consultando alertas' : 'Sem alertas'}</p>
+            <p>{alertas.salvoEm && 'Último boletim às ' + hora(alertas.salvoEm) + '.'} Em emergência, ligue 199.</p>
           </section>
         )}
 
+        <LocalAtual />
         <CartaoClima />
 
         {naFila > 0 && (
@@ -80,19 +82,18 @@ export function Inicio() {
             <span style={{ flex: 1 }}>
               <strong>{naFila === 1 ? '1 pedido aguardando conexão' : `${naFila} pedidos aguardando conexão`}</strong>
               <br />
-              Ele será enviado sozinho quando a internet voltar.
+              O envio depende de conexão com o servidor da Defesa Civil.
             </span>
           </a>
         )}
 
         <nav aria-label="O que você pode fazer">
           <ul class="cartao lista-acoes">
-            <ItemAcao caminho="/remessa" Icone={ChevronRight} titulo="Realizar entrega" sub="Informe o código recebido pelo WhatsApp" />
             <ItemAcao
               caminho="/mapa"
               Icone={IconeMapa}
               titulo="Mapa de riscos e abrigos"
-              sub="Áreas de risco, abrigos e ventos fortes"
+              sub="Áreas de risco, abrigos e vento"
             />
             <ItemAcao
               caminho="/relatar"
@@ -125,16 +126,11 @@ export function Inicio() {
           </ul>
         </nav>
 
-        {!usuario && (
-          <section class="cartao govbr-atalho" aria-label="Entrar com gov.br">
-            <BotaoGovBr variante="secundario" href={href('/entrar')} />
-            <p class="legenda-texto" style={{ textAlign: 'center' }}>
-              Opcional · agiliza seus pedidos e o Cadastro Único
-            </p>
-          </section>
-        )}
-
         <SeletorTema />
+        <a class="atalho-entrega" href={href('/remessa')}>
+          Realizar entrega com código do WhatsApp
+          <ChevronRight size={18} aria-hidden="true" />
+        </a>
       </main>
       <NavInferior atual="inicio" />
     </div>

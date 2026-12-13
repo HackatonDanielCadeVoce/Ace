@@ -1,3 +1,4 @@
+import { FotoAbrigo, Lotacao, ocupacao } from '../components/AbrigoInfo';
 import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import {
@@ -10,14 +11,14 @@ import {
   Navigation,
   Share2,
   ShieldCheck,
-  TriangleAlert,
+
 } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { avisar } from '../components/Avisos';
 import { BotoesLigar, IndicadorConexao } from '../components/Estrutura';
 import { FaixaNivel, ROTULO_NIVEL } from '../components/Nivel';
-import { TirinhasDefesaCivil } from '../components/TirinhasDefesaCivil';
+import { guiaDoAlerta } from '../components/TirinhasDefesaCivil';
 import { POSICAO_PADRAO, SMS_ALERTAS } from '../config';
 import { useAbrigos, useAlertas } from '../dados';
 import { diaHora, distancia, hora, kmEntre, minutosAPe } from '../lib/formato';
@@ -30,7 +31,7 @@ import type { Abrigo, Alerta as TAlerta } from '../tipos';
 export function Alerta() {
   const alertas = useAlertas();
   const abrigos = useAbrigos();
-  const posicao = useSalvo('posicao', POSICAO_PADRAO);
+  const posicao = useSalvo('posicao', { ...POSICAO_PADRAO, real: false });
   const alerta = alertas.dados[0];
   const [mostrarOficial, setMostrarOficial] = useState(false);
   const [statusNotif, setStatusNotif] = useState('');
@@ -41,9 +42,9 @@ export function Alerta() {
         <CabecalhoAlerta />
         <main id="conteudo" class="conteudo">
           <h1 class="titulo-tela" tabIndex={-1} data-foco>
-            Nenhum alerta agora
+            Boletim de alertas
           </h1>
-          <p>Não há alerta da Defesa Civil para Pelotas neste momento.</p>
+          <p>{alertas.estado === 'atualizado' ? 'Sem alertas.' : alertas.estado === 'indisponivel' ? 'Boletim indisponível. Tente mais tarde.' : 'Consultando alertas…'}</p>
           <a class="btn btn--sec" href={href('/')}>
             Voltar ao início
           </a>
@@ -52,7 +53,7 @@ export function Alerta() {
     );
   }
 
-  const abrigo = abrigoMaisProximo(abrigos.dados, posicao);
+  const abrigo = posicao.real ? abrigoMaisProximo(abrigos.dados, posicao) : undefined;
 
   return (
     <div class="tela">
@@ -90,7 +91,7 @@ export function Alerta() {
             </ol>
           </section>
 
-          <TirinhasDefesaCivil tituloAlerta={alerta.titulo} />
+          <a class="btn btn--sec btn--medio" href={href(`/guias?tema=${guiaDoAlerta(alerta.titulo)}`)}>Ver guia de proteção</a>
 
           <section
             aria-label="Quem está acompanhando"
@@ -221,33 +222,20 @@ function IconeAPe() {
 
 export function abrigoMaisProximo(lista: Abrigo[], pos: { lat: number; lng: number }) {
   const abertos = lista
-    .filter((a) => a.aberto && a.ocupadas < a.capacidade)
+    .filter((a) => (ocupacao(a)?.livres ?? 0) > 0)
     .map((a) => ({ abrigo: a, km: kmEntre(pos, a) }))
     .sort((x, y) => x.km - y.km);
   return abertos[0];
 }
 
 function CartaoAbrigo({ abrigo, km }: { abrigo: Abrigo; km: number }) {
-  const livres = Math.max(0, abrigo.capacidade - abrigo.ocupadas);
-  const proporcao = abrigo.capacidade > 0 ? abrigo.ocupadas / abrigo.capacidade : 0;
-  const pct = Math.min(100, Math.round(proporcao * 100));
-  const quaseLotado = livres > 0 && proporcao >= 0.9;
-  const atualizadoMs = Date.parse(abrigo.ocupacaoAtualizadaEm);
-  const desatualizado = Number.isFinite(atualizadoMs) && Date.now() - atualizadoMs > 2 * 60 * 60 * 1000;
   return (
     <section
       aria-labelledby="t-abrigo"
       class="cartao"
       style={{ overflow: 'hidden', background: 'var(--superficie)', display: 'flex', flexDirection: 'column' }}
     >
-      {abrigo.foto ? (
-        <img class="foto-abrigo" src={abrigo.foto} alt={`Fachada do abrigo ${abrigo.nomeCurto}`} />
-      ) : (
-        // Espaço reservado para a foto real do abrigo (pendente no HANDOFF).
-        <div class="foto-abrigo" role="img" aria-label={`Espaço para a foto do abrigo ${abrigo.nomeCurto}`}>
-          Foto da {abrigo.nomeCurto}
-        </div>
-      )}
+      <FotoAbrigo a={abrigo} />
       <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <h2 id="t-abrigo" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--texto-2)' }}>
           Se precisar sair de casa
@@ -258,40 +246,12 @@ function CartaoAbrigo({ abrigo, km }: { abrigo: Abrigo; km: number }) {
             {abrigo.endereco} · {abrigo.bairro}
           </span>
         </div>
-        <div class="capacidade">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px' }}>
-            <span style={{ fontSize: '16px', fontWeight: 700 }}>Capacidade</span>
-            <span class="num" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--sucesso)' }}>
-              {livres} vagas livres
-            </span>
-          </div>
-          <span
-            class="capacidade__barra"
-            role="img"
-            aria-label={`${abrigo.ocupadas} de ${abrigo.capacidade} vagas ocupadas`}
-          >
-            <span style={{ width: `${pct}%` }} />
-          </span>
-          <span class="num legenda-texto">
-            {abrigo.ocupadas} de {abrigo.capacidade} ocupadas · atualizado às {hora(abrigo.ocupacaoAtualizadaEm)}
-          </span>
-          {desatualizado && (
-            <p class="legenda-texto" style={{ color: 'var(--fase-durante-fg)', fontWeight: 600 }}>
-              Atualizado há mais de 2 horas. Confirme as vagas pelo 199.
-            </p>
-          )}
-        </div>
+        <Lotacao a={abrigo} />
         <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }} aria-label="Informações do abrigo">
           <li class="chip chip--contorno">
             <IconeAPe />
             {minutosAPe(km)} min a pé · {distancia(km)}
           </li>
-          {quaseLotado && (
-            <li class="chip chip--alto">
-              <TriangleAlert size={16} aria-hidden="true" />
-              Quase lotado
-            </li>
-          )}
           {abrigo.aberto && (
             <li class="chip chip--contorno">
               <Check size={16} aria-hidden="true" />

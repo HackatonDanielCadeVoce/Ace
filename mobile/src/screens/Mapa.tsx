@@ -20,8 +20,9 @@ import { gravar, useOnline, useSalvo } from '../armazenamento';
 import { avisar } from '../components/Avisos';
 import { CabecalhoSimples, NavInferior } from '../components/Estrutura';
 import { POSICAO_PADRAO } from '../config';
-import { atualizarMapa, atualizarVentoPelotas, origemDoMapa, useAbrigos, useMapa, useVentoPelotas } from '../dados';
-import { PREVISAO_EXEMPLO } from '../dados/exemplo';
+import { atualizarMapa, atualizarPrevisao, origemDoMapa, useAbrigos, useMapa, usePrevisao } from '../dados';
+import { FotoAbrigo, Lotacao, ocupacao } from '../components/AbrigoInfo';
+import { useLocalClima } from '../lib/clima';
 import type { LenteMapa } from '../dados/mapaPelotas';
 import {
   classificarVento,
@@ -43,7 +44,7 @@ type PropsMapa = Parameters<typeof import('./MapaLeaflet').MapaLeaflet>[0];
 const MODOS: { id: Modo; rotulo: string; Icone: typeof House }[] = [
   { id: 'setores', rotulo: 'Áreas de risco', Icone: Layers },
   { id: 'abrigos', rotulo: 'Abrigos', Icone: House },
-  { id: 'ventos', rotulo: 'Ventos fortes', Icone: Wind },
+  { id: 'ventos', rotulo: 'Vento', Icone: Wind },
 ];
 
 const UNIDADES_VENTO: { id: UnidadeVento; rotulo: string; desc: string }[] = [
@@ -52,7 +53,7 @@ const UNIDADES_VENTO: { id: UnidadeVento; rotulo: string; desc: string }[] = [
   { id: 'mph', rotulo: 'mph', desc: 'Milhas por hora' },
 ];
 
-const VALIDADE_VENTO_MS = 45 * 60 * 1000;
+const VALIDADE_VENTO_MS = 30 * 60 * 1000;
 const VALIDADE_ABRIGO_MS = 2 * 60 * 60 * 1000;
 
 function formatarHoraCurta(iso: string): string {
@@ -65,7 +66,7 @@ function formatarHoraCurta(iso: string): string {
 export function Mapa({ rota }: { rota: Rota }) {
   const abrigos = useAbrigos();
   const mapa = useMapa();
-  const ventoPelotas = useVentoPelotas();
+  const climaLocal = usePrevisao();
   const online = useOnline();
   const unidades = useUnidadesClima();
   const posicao = useSalvo<Posicao>('posicao', POSICAO_PADRAO);
@@ -87,7 +88,7 @@ export function Mapa({ rota }: { rota: Rota }) {
 
   useEffect(() => {
     setAgoraMs(Date.now());
-  }, [modo, online, selecionado, ventoPelotas.dados.atualizadoEm, abrigos.salvoEm]);
+  }, [modo, online, selecionado, climaLocal.dados.atualizadoEm, abrigos.salvoEm]);
 
   useEffect(() => {
     const aoMudarVisibilidade = () => {
@@ -101,12 +102,12 @@ export function Mapa({ rota }: { rota: Rota }) {
     const agora = Date.now();
     const marcos: number[] = [];
 
-    if (modo === 'ventos' && ventoPelotas.dados.fonte === 'open-meteo') {
-      const atualizadoMs = Date.parse(ventoPelotas.dados.atualizadoEm);
+    if (modo === 'ventos' && climaLocal.dados.fonte === 'open-meteo') {
+      const atualizadoMs = Date.parse(climaLocal.dados.atualizadoEm);
       if (Number.isFinite(atualizadoMs)) {
         marcos.push(atualizadoMs + VALIDADE_VENTO_MS + 100);
       }
-      for (const h of ventoPelotas.dados.proximasHorasVento ?? []) {
+      for (const h of climaLocal.dados.proximasHorasVento ?? []) {
         const ms = Date.parse(h.em);
         if (Number.isFinite(ms)) {
           marcos.push(ms + VALIDADE_VENTO_MS + 100);
@@ -135,9 +136,9 @@ export function Mapa({ rota }: { rota: Rota }) {
   }, [
     modo,
     abrigos.dados,
-    ventoPelotas.dados.fonte,
-    ventoPelotas.dados.atualizadoEm,
-    ventoPelotas.dados.proximasHorasVento,
+    climaLocal.dados.fonte,
+    climaLocal.dados.atualizadoEm,
+    climaLocal.dados.proximasHorasVento,
     agoraMs,
   ]);
 
@@ -152,13 +153,13 @@ export function Mapa({ rota }: { rota: Rota }) {
     setSelecao({ id, tipo });
   }, []);
 
-  function focarElemento(id: string) {
+  const focarElemento = useCallback((id: string) => {
     requestAnimationFrame(() => {
       const el = document.getElementById(id);
       el?.scrollIntoView({ block: 'nearest' });
       el?.focus({ preventScroll: true });
     });
-  }
+  }, []);
 
   function mostrarSetor(id: string) {
     selecionarArea(id, 'setor');
@@ -169,6 +170,11 @@ export function Mapa({ rota }: { rota: Rota }) {
     selecionarArea(id, 'area');
     focarElemento('dossie-area-titulo');
   }
+
+  const selecionarNoMapa = useCallback((id: string, tipo: 'setor' | 'area' = 'setor') => {
+    selecionarArea(id, tipo);
+    focarElemento(tipo === 'area' ? 'dossie-area-titulo' : 'dossie-setor-titulo');
+  }, [selecionarArea, focarElemento]);
 
   function limparSetor() {
     setSelecao(undefined);
@@ -211,23 +217,14 @@ export function Mapa({ rota }: { rota: Rota }) {
 
   async function atualizarClimaMapa() {
     setAtualizandoVento(true);
-    const [okVento, okMapa] = await Promise.all([atualizarVentoPelotas(), atualizarMapa()]);
+    void atualizarMapa();
+    const ok = await atualizarPrevisao();
     setAtualizandoVento(false);
-    if (!okVento && !okMapa) {
-      avisar(
-        online
-          ? 'Não foi possível atualizar os dados de vento de Pelotas agora.'
-          : 'Sem internet. Mostrando o último registro salvo para Pelotas.',
-      );
-    } else if (!okVento) {
-      avisar('A faixa da Defesa Civil foi atualizada, mas a previsão de vento de Pelotas falhou agora.');
-    } else if (!okMapa) {
-      avisar('O vento de Pelotas foi atualizado, mas a faixa publicada pela Defesa Civil não pôde ser atualizada agora.');
-    }
+    if (!ok) avisar('Não foi possível consultar o vento agora.');
   }
 
   const listaAbrigos = abrigos.dados
-    .map((a) => ({ a, km: kmEntre(posicao, a), livres: Math.max(0, a.capacidade - a.ocupadas) }))
+    .map((a) => ({ a, km: posicao.real ? kmEntre(posicao, a) : 0 }))
     .sort((x, y) => x.km - y.km);
 
   const setoresTodos = referencia?.setoresPelotas ?? [];
@@ -252,34 +249,30 @@ export function Mapa({ rota }: { rota: Rota }) {
             livres: Math.max(0, a.capacidade - a.ocupadas),
           }))
           .sort((x, y) => x.km - y.km);
-        return candidatos.find((c) => c.a.aberto && c.livres > 0) ?? candidatos[0];
+        return candidatos.find((c) => (ocupacao(c.a, agoraMs)?.livres ?? 0) > 0);
       })()
     : undefined;
 
-  const atualClima = ventoPelotas.dados.atual ?? PREVISAO_EXEMPLO.atual!;
-  const ventoKmh = Math.round(atualClima.ventoKmh ?? 0);
-  const rajadaKmh = Math.round(Math.max(atualClima.rajadaKmh ?? 0, ventoKmh));
-  const direcaoGraus =
-    typeof atualClima.direcaoVentoGraus === 'number' && Number.isFinite(atualClima.direcaoVentoGraus)
-      ? atualClima.direcaoVentoGraus
-      : undefined;
-
-  const ehExemploVento = ventoPelotas.dados.fonte !== 'open-meteo';
-  const atualizadoVentoMs = Date.parse(ventoPelotas.dados.atualizadoEm);
+  const local = useLocalClima();
+  const fonte = climaLocal.dados;
+  const semVento = fonte.fonte !== 'open-meteo' || !fonte.atual ||
+    fonte.local?.lat !== local.lat || fonte.local?.lng !== local.lng;
+  const ventoKmh = Math.round(fonte.atual?.ventoKmh ?? 0);
+  const rajadaKmh = Math.round(fonte.atual?.rajadaKmh ?? 0);
+  const direcaoGraus = semVento ? undefined : fonte.atual?.direcaoVentoGraus;
+  const atualizadoVentoMs = Date.parse(climaLocal.dados.atualizadoEm);
   const frescoVento =
-    !ehExemploVento && Number.isFinite(atualizadoVentoMs) && agoraMs - atualizadoVentoMs <= VALIDADE_VENTO_MS;
+    !semVento && Number.isFinite(atualizadoVentoMs) && Math.abs(agoraMs - atualizadoVentoMs) <= VALIDADE_VENTO_MS;
   const aoVivoVento = frescoVento && online;
-  const desatualizadoVento = !ehExemploVento && !aoVivoVento;
+  const desatualizadoVento = !semVento && !aoVivoVento;
 
   const rosa = direcaoGraus !== undefined ? rosaDosVentos(direcaoGraus) : null;
   const classifVento = classificarVento(ventoKmh, rajadaKmh);
   const impactoLagoa =
-    !ehExemploVento && direcaoGraus !== undefined && ventoEmpurraLagoa(direcaoGraus, rajadaKmh);
+    aoVivoVento && Math.abs(local.lat + 31.76) < .15 && Math.abs(local.lng + 52.32) < .2 && direcaoGraus !== undefined && ventoEmpurraLagoa(direcaoGraus, rajadaKmh);
 
   const agoraLimiteMs = agoraMs - VALIDADE_VENTO_MS;
-  const horasVento = ehExemploVento
-    ? (ventoPelotas.dados.proximasHorasVento ?? PREVISAO_EXEMPLO.proximasHorasVento ?? [])
-    : (ventoPelotas.dados.proximasHorasVento ?? []).filter((h) => {
+  const horasVento = (climaLocal.dados.proximasHorasVento ?? []).filter((h) => {
         const ms = Date.parse(h.em);
         return Number.isFinite(ms) && ms >= agoraLimiteMs;
       });
@@ -298,7 +291,7 @@ export function Mapa({ rota }: { rota: Rota }) {
   const mapaEhApi = origemMapa === 'api';
   const mapaEhExemplo = origemMapa === 'exemplo';
   const temFaixaVento = mapa.dados.ventos.contorno.length >= 3;
-  const metaMapa = modo === 'setores' ? 'Pelotas · SGB' : `Atualizado às ${hora(mapa.dados.atualizadoEm)}`;
+  const metaMapa = modo === 'setores' ? 'Pelotas · SGB' : modo === 'ventos' ? local.nome : 'Pelotas, RS';
 
   return (
     <div class="tela tela--cinza">
@@ -315,56 +308,64 @@ export function Mapa({ rota }: { rota: Rota }) {
           ))}
         </div>
 
-        <details class="mapa-ajustes">
-          <summary>Opções do mapa</summary>
-          <div class="mapa-opcoes">
-            {modo === 'setores' && (
+        <div class="mapa-painel">
+          <details class="mapa-ajustes">
+            <summary><Layers size={16} aria-hidden="true" /> Opções do mapa</summary>
+            <div class="mapa-opcoes">
+              {modo === 'setores' && (
+                <label>
+                  O que ver no mapa
+                  <select value={lente} onChange={(e) => setLente(e.currentTarget.value as LenteMapa)}>
+                    <option value="risco">Risco de inundação</option>
+                    <option value="recorrencia">Histórico de ocorrências</option>
+                    <option value="populacao">Pessoas na área</option>
+                  </select>
+                </label>
+              )}
               <label>
-                O que ver no mapa
-                <select value={lente} onChange={(e) => setLente(e.currentTarget.value as LenteMapa)}>
-                  <option value="risco">Risco de inundação</option>
-                  <option value="recorrencia">Histórico de ocorrências</option>
-                  <option value="populacao">Pessoas na área</option>
+                Tipo de mapa
+                <select value={base} onChange={(e) => setBase(e.currentTarget.value as BaseMapa)}>
+                  <option value="osm">Ruas</option>
+                  <option value="osm-escuro">Ruas em fundo escuro</option>
+                  <option value="satelite">Foto de satélite</option>
+                  <option value="relevo">Relevo</option>
                 </select>
               </label>
-            )}
-            <label>
-              Tipo de mapa
-              <select value={base} onChange={(e) => setBase(e.currentTarget.value as BaseMapa)}>
-                <option value="osm">Ruas</option>
-                <option value="osm-escuro">Ruas em fundo escuro</option>
-                <option value="satelite">Foto de satélite</option>
-                <option value="relevo">Relevo</option>
-              </select>
-            </label>
-          </div>
-        </details>
+            </div>
+          </details>
 
-        <div class="mapa">
-          {MapaLeaflet ? (
-            <MapaLeaflet
-              modo={modo}
-              base={base}
-              lente={lente}
-              filtroRisco={filtroRisco}
-              selecao={selecao}
-              aoSelecionarSetor={selecionarArea}
-              abrigos={abrigos.dados}
-              mapa={mapa.dados}
-              posicao={posicao}
-              selecionado={selecionado}
-              aoSelecionar={selecionarAbrigo}
-              ventoDirecaoGraus={direcaoGraus}
-              ventoRajadaKmh={rajadaKmh}
-              unidadeVento={unidades.vento}
-            />
-          ) : (
-            <p class="mapa__carregando">
-              {erroMapa
-                ? 'O mapa não pôde ser carregado. A lista abaixo tem as mesmas informações.'
-                : 'Carregando o mapa…'}
-            </p>
-          )}
+          <div class="mapa">
+            {MapaLeaflet ? (
+              <MapaLeaflet
+                modo={modo}
+                base={base}
+                lente={lente}
+                filtroRisco={filtroRisco}
+                selecao={selecao}
+                aoSelecionarSetor={selecionarNoMapa}
+                abrigos={abrigos.dados}
+                mapa={mapa.dados}
+                posicao={posicao}
+                selecionado={selecionado}
+                aoSelecionar={selecionarAbrigo}
+                localVento={local} ventoDirecaoGraus={direcaoGraus}
+                ventoVelocidadeKmh={ventoKmh}
+                unidadeVento={unidades.vento}
+              />
+            ) : (
+              <p class="mapa__carregando">
+                {erroMapa
+                  ? 'O mapa não pôde ser carregado. A lista abaixo tem as mesmas informações.'
+                  : 'Carregando o mapa…'}
+              </p>
+            )}
+          </div>
+
+          <div class="mapa-orientacao">
+            {modo === 'setores' ? 'Toque em uma área colorida para ver os detalhes.' :
+              modo === 'abrigos' ? 'Toque em uma casa para ver a foto e os dados do local.' :
+              rosa ? 'A sigla indica de onde vem o vento. A seta mostra para onde ele sopra.' : 'Sem dados de vento neste local.'}
+          </div>
         </div>
 
         {modo === 'setores' && (
@@ -388,11 +389,11 @@ export function Mapa({ rota }: { rota: Rota }) {
               </div>
               <div class="mapa-resumo-card">
                 <span class="mapa-resumo-card__rotulo">
-                  {mapaEhApi ? 'Áreas publicadas' : mapaEhExemplo ? 'Áreas de exemplo' : 'Áreas salvas'}
+                  {mapaEhApi ? 'Áreas publicadas' : 'Áreas publicadas'}
                 </span>
-                <strong class="mapa-resumo-card__valor num">{mapa.dados.alagamento.length}</strong>
+                <strong class="mapa-resumo-card__valor num">{mapaEhApi ? mapa.dados.alagamento.length : '—'}</strong>
                 <span class="mapa-resumo-card__sub">
-                  {mapaEhApi ? 'Defesa Civil' : mapaEhExemplo ? 'Modo offline' : 'Origem não verificada'}
+                  {mapaEhApi ? 'Defesa Civil' : 'Sem boletim'}
                 </span>
               </div>
             </div>
@@ -503,18 +504,18 @@ export function Mapa({ rota }: { rota: Rota }) {
                         <Navigation size={18} aria-hidden="true" />
                         Ver abrigo
                       </a>
-                      <a class="btn btn--sec btn--medio" href={href('/alerta')}>
+                      <a class="btn btn--sec btn--medio" href={href('/guias?tema=alagamento')}>
                         Guia de proteção
                       </a>
                     </div>
                   </div>
                 ) : (
                   <div class="setor-dossie__acoes">
-                    <a class="btn btn--sec btn--medio" href={href('/alerta')}>
+                    <a class="btn btn--sec btn--medio" href={href('/guias?tema=alagamento')}>
                       Guia de proteção
                     </a>
                     <a class="btn btn--sec btn--medio" href={href('/mapa?modo=ventos')}>
-                      Ver ventos fortes
+                      Ver vento
                     </a>
                   </div>
                 )}
@@ -559,7 +560,7 @@ export function Mapa({ rota }: { rota: Rota }) {
                     Ver alertas ativos
                   </a>
                   <a class="btn btn--sec btn--medio" href={href('/mapa?modo=abrigos')}>
-                    Abrigos abertos
+                    Locais de abrigo
                   </a>
                 </div>
               </section>
@@ -677,14 +678,11 @@ export function Mapa({ rota }: { rota: Rota }) {
 
         <div class="conteudo conteudo--mapa" hidden={modo === 'setores'}>
           <ul class="legenda" aria-label="Legenda do mapa">
-            <li>
-              <span class="amostra amostra--voce" aria-hidden="true" />
-              Você
-            </li>
+            {posicao.real && <li><span class="amostra amostra--voce" aria-hidden="true" />Você</li>}
             {modo === 'abrigos' ? (
               <li>
                 <span class="amostra amostra--abrigo" aria-hidden="true" />
-                Abrigo aberto
+                Local de abrigo
               </li>
             ) : (
               <>
@@ -708,27 +706,24 @@ export function Mapa({ rota }: { rota: Rota }) {
 
           <p class="sr-only" role="status">
             {modo === 'abrigos'
-              ? `Mostrando ${listaAbrigos.length} abrigos abertos no mapa e na lista.`
-              : `Condição do vento para Pelotas: ${ehExemploVento ? 'cenário de demonstração' : classifVento.rotulo}, rajadas de ${rajadaFmt.textoAcessivel}.`}
+              ? `Mostrando ${listaAbrigos.length} locais de abrigo no mapa e na lista.`
+              : semVento ? 'Vento indisponível' : `Vento: ${classifVento.rotulo}, rajadas de ${rajadaFmt.textoAcessivel}.`}
           </p>
 
           {modo === 'abrigos' && (
             <>
-              <h2 class="titulo-secao">Abrigos abertos</h2>
+              <h2 class="titulo-secao">Locais de abrigo</h2>
+              {!abrigos.salvoEm && <p class="aviso-info">Locais utilizados em 2024. Confirme a abertura e as vagas pelo 199 antes de sair.</p>}
               <section class="cartao mapa-lista-cartao">
                 {listaAbrigos.length === 0 ? (
                   <div class="vazio">
                     <House size={28} aria-hidden="true" />
-                    <p style={{ color: 'var(--tinta)', fontWeight: 700 }}>Nenhum abrigo aberto neste momento.</p>
+                    <p style={{ color: 'var(--tinta)', fontWeight: 700 }}>Nenhuma abertura confirmada.</p>
                     <p>Em emergência ou necessidade de acolhimento, ligue 199 (Defesa Civil) ou 193 (Bombeiros).</p>
                   </div>
                 ) : (
-                  <ul class="lista-mapa" aria-label="Abrigos abertos">
-                    {listaAbrigos.map(({ a, km, livres }) => {
-                      const quaseLotado = livres > 0 && a.capacidade > 0 && a.ocupadas / a.capacidade >= 0.9;
-                      const atualizadoMs = Date.parse(a.ocupacaoAtualizadaEm);
-                      const desatualizado =
-                        Number.isFinite(atualizadoMs) && agoraMs - atualizadoMs > VALIDADE_ABRIGO_MS;
+                  <ul class="lista-mapa" aria-label="Locais de abrigo">
+                    {listaAbrigos.map(({ a, km }) => {
                       return (
                         <li key={a.id}>
                           <a
@@ -742,29 +737,20 @@ export function Mapa({ rota }: { rota: Rota }) {
                               selecionarAbrigo(a.id);
                             }}
                           >
-                            <House size={24} aria-hidden="true" style={{ color: 'var(--azul-700)', flexShrink: 0 }} />
+                            <FotoAbrigo a={a} mini />
                             <span class="lista-mapa__nome">
                               <strong>{a.nome}</strong>
-                              <span>{a.bairro}</span>
-                            </span>
-                            <span class="lista-mapa__dados">
-                              <span class="lista-mapa__dist">{distancia(km)}</span>
-                              <span class={`vagas${quaseLotado || livres === 0 ? ' vagas--poucas' : ''}`}>
-                                {livres === 0
-                                  ? 'Lotado'
-                                  : quaseLotado
-                                    ? `Quase lotado · ${livres} vagas`
-                                    : `${livres} vagas livres`}
-                              </span>
+                              <span>{a.bairro}{posicao.real && ' · ' + distancia(km)}</span>
+                              <Lotacao a={a} mini agora={agoraMs} />
                             </span>
                           </a>
                           {a.id === selecionado && (
-                            <DetalheAbrigo
-                              lat={a.lat}
-                              lng={a.lng}
-                              endereco={`${a.endereco} · ${a.bairro}`}
-                              desatualizado={desatualizado}
-                            />
+                            <div class="secao" style={{ padding: '10px 0' }}>
+                              <FotoAbrigo a={a} />
+                              <span>{a.endereco} · {a.bairro}</span>
+                              <Lotacao a={a} agora={agoraMs} />
+                              {a.aberto && <a class="btn btn--medio" href={'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(a.endereco + ', Pelotas RS')} target="_blank" rel="noopener">Ver rota</a>}
+                            </div>
                           )}
                         </li>
                       );
@@ -775,7 +761,7 @@ export function Mapa({ rota }: { rota: Rota }) {
               <p class="legenda-texto" style={{ marginTop: '4px' }}>
                 {posicao.real
                   ? 'Distâncias em linha reta a partir da sua localização.'
-                  : 'Distâncias em linha reta a partir de um ponto de exemplo no Laranjal.'}
+                  : 'Ative a localização para ver as distâncias.'}
               </p>
               <button
                 type="button"
@@ -789,8 +775,12 @@ export function Mapa({ rota }: { rota: Rota }) {
             </>
           )}
 
-          {modo === 'ventos' && (
-            <div class="secao" style={{ gap: '12px' }}>
+          {modo === 'ventos' && semVento && <section class="cartao vento-painel">
+            <h2>Vento · {local.nome}</h2><p>Sem dados para este local.</p>
+            <button class="btn btn--medio" onClick={atualizarClimaMapa} disabled={atualizandoVento}>Atualizar vento</button>
+          </section>}
+          {modo === 'ventos' && !semVento && (
+            <div class="secao"  style={{ gap: '12px' }}>
               <section class="cartao vento-painel" aria-labelledby="t-vento-condicao">
                 <div class="vento-painel__topo">
                   <div>
@@ -800,20 +790,14 @@ export function Mapa({ rota }: { rota: Rota }) {
                     <div class="vento-painel__meta">
                       <span class={`previsao__selo${aoVivoVento ? ' previsao__selo--real' : ''}`}>
                         {aoVivoVento ? <Wifi size={14} aria-hidden="true" /> : <CloudOff size={14} aria-hidden="true" />}
-                        {aoVivoVento ? 'Tempo real' : ehExemploVento ? 'Demonstração' : 'Cache salvo'}
+                        {aoVivoVento ? 'Estimativa atual' : 'Dados salvos'}
                       </span>
                       <span class="legenda-texto">
-                        Pelotas, RS · {diaHora(ventoPelotas.dados.atualizadoEm)}
+                        Open-Meteo · {local.nome} · {diaHora(climaLocal.dados.atualizadoEm)}
                       </span>
                     </div>
                   </div>
                   <div class="vento-painel__acoes">
-                    {ehExemploVento ? (
-                      <span class="chip chip--info">
-                        <Wind size={14} aria-hidden="true" />
-                        Cenário de exemplo
-                      </span>
-                    ) : (
                       <span class={`chip ${classifVento.chipClass}`}>
                         {classifVento.nivel === 'normal' ? (
                           <Wind size={14} aria-hidden="true" />
@@ -822,7 +806,6 @@ export function Mapa({ rota }: { rota: Rota }) {
                         )}
                         {classifVento.rotulo}
                       </span>
-                    )}
                     <button
                       type="button"
                       class="previsao__atualizar"
@@ -835,22 +818,12 @@ export function Mapa({ rota }: { rota: Rota }) {
                   </div>
                 </div>
 
-                {ehExemploVento && (
-                  <p class="aviso-info aviso-info--neutro">
-                    <CircleAlert size={18} aria-hidden="true" />
-                    <span>
-                      Valores de exemplo para demonstração (não são medições atuais). Toque em atualizar quando houver
-                      conexão para consultar o vento real de Pelotas.
-                    </span>
-                  </p>
-                )}
-
                 {desatualizadoVento && (
                   <p class="aviso-info aviso-info--neutro">
                     <CloudOff size={18} aria-hidden="true" />
                     <span>
                       Não foi possível confirmar o vento atual. Exibindo o registro salvo de{' '}
-                      <strong>{diaHora(ventoPelotas.dados.atualizadoEm)}</strong>.
+                      <strong>{diaHora(climaLocal.dados.atualizadoEm)}</strong>.
                     </span>
                   </p>
                 )}
@@ -890,7 +863,7 @@ export function Mapa({ rota }: { rota: Rota }) {
                   </div>
                 </dl>
 
-                {!ehExemploVento && <p style={{ fontSize: '15px', lineHeight: 1.45 }}>{classifVento.resumo}</p>}
+                {!semVento && <p style={{ fontSize: '15px', lineHeight: 1.45 }}>{classifVento.resumo}</p>}
 
                 {impactoLagoa && rosa && (
                   <p class="aviso-info">
@@ -931,7 +904,7 @@ export function Mapa({ rota }: { rota: Rota }) {
                       const vFmt = formatarVento(h.ventoKmh, unidades.vento);
                       const rFmt = formatarVento(h.rajadaKmh, unidades.vento);
                       const dir = rosaDosVentos(h.direcaoGraus);
-                      const ePico = !ehExemploVento && picoRajadaHoras >= 35 && h.rajadaKmh === picoRajadaHoras;
+                      const ePico = !semVento && picoRajadaHoras >= 35 && h.rajadaKmh === picoRajadaHoras;
                       const larguraPct = Math.max(8, Math.min(100, Math.round(h.rajadaKmh)));
                       const nivelBarra =
                         h.rajadaKmh >= 90 ? 'extremo' : h.rajadaKmh >= 60 ? 'severo' : h.rajadaKmh >= 35 ? 'atencao' : 'normal';
@@ -966,12 +939,12 @@ export function Mapa({ rota }: { rota: Rota }) {
                 ) : (
                   <p class="legenda-texto">
                     As horas salvas anteriores já expiraram ou ainda não foram baixadas. Toque no botão de atualizar
-                    acima para carregar a previsão de vento de Pelotas.
+                    acima para carregar a previsão de vento.
                   </p>
                 )}
               </section>
 
-              <section class="cartao vento-boletim" aria-labelledby="t-vento-faixa">
+              {mapaEhApi && <section class="cartao vento-boletim" aria-labelledby="t-vento-faixa">
                 <div class="vento-boletim__cab">
                   <CircleAlert size={20} aria-hidden="true" style={{ color: 'var(--azul-700)', flexShrink: 0 }} />
                   <h3 id="t-vento-faixa" class="titulo-secao">
@@ -994,47 +967,19 @@ export function Mapa({ rota }: { rota: Rota }) {
                   Setores com maior exposição a rajadas: Orla do Laranjal, Colônia Z3, São Gonçalo e áreas abertas.
                 </p>
                 <div class="setor-dossie__acoes">
-                  <a class="btn btn--medio" href={href('/alerta')}>
-                    O que fazer durante o vendaval
+                  <a class="btn btn--medio" href={href('/guias?tema=ventos')}>
+                    Guia de vento e granizo
                   </a>
                   <a class="btn btn--sec btn--medio" href={href('/mapa?modo=abrigos')}>
-                    Ver abrigos abertos
+                    Ver locais de abrigo
                   </a>
                 </div>
-              </section>
+              </section>}
             </div>
           )}
         </div>
       </main>
       <NavInferior atual="mapa" />
-    </div>
-  );
-}
-
-function DetalheAbrigo({
-  lat,
-  lng,
-  endereco,
-  desatualizado = false,
-}: {
-  lat: number;
-  lng: number;
-  endereco: string;
-  desatualizado?: boolean;
-}) {
-  const rota = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
-  return (
-    <div style={{ padding: '0 0 12px 36px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <span class="legenda-texto">{endereco}</span>
-      {desatualizado && (
-        <span class="legenda-texto" style={{ color: 'var(--fase-durante-fg)', fontWeight: 600 }}>
-          Ocupação atualizada há mais de 2 horas. Confirme as vagas pelo 199.
-        </span>
-      )}
-      <a class="btn btn--medio btn--auto" href={rota} target="_blank" rel="noopener">
-        Abrir rota no app de mapas
-        <span class="sr-only"> (abre outro aplicativo; precisa de internet)</span>
-      </a>
     </div>
   );
 }
