@@ -1,12 +1,27 @@
-import { Check, ChevronLeft, FileText, House, Navigation, Share2, ShieldCheck } from 'lucide-preact';
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
+import {
+  Bell,
+  Check,
+  ChevronLeft,
+  FileText,
+  House,
+  MessageSquare,
+  Navigation,
+  Share2,
+  ShieldCheck,
+  TriangleAlert,
+} from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { avisar } from '../components/Avisos';
 import { BotoesLigar, IndicadorConexao } from '../components/Estrutura';
 import { FaixaNivel, ROTULO_NIVEL } from '../components/Nivel';
-import { POSICAO_PADRAO } from '../config';
+import { TirinhasDefesaCivil } from '../components/TirinhasDefesaCivil';
+import { POSICAO_PADRAO, SMS_ALERTAS } from '../config';
 import { useAbrigos, useAlertas } from '../dados';
 import { diaHora, distancia, hora, kmEntre, minutosAPe } from '../lib/formato';
+import { pedirNotificacaoAlerta } from '../lib/nativo';
 import { useSalvo } from '../armazenamento';
 import { href } from '../rotas';
 import type { Abrigo, Alerta as TAlerta } from '../tipos';
@@ -18,6 +33,7 @@ export function Alerta() {
   const posicao = useSalvo('posicao', POSICAO_PADRAO);
   const alerta = alertas.dados[0];
   const [mostrarOficial, setMostrarOficial] = useState(false);
+  const [statusNotif, setStatusNotif] = useState('');
 
   if (!alerta) {
     return (
@@ -74,6 +90,8 @@ export function Alerta() {
             </ol>
           </section>
 
+          <TirinhasDefesaCivil tituloAlerta={alerta.titulo} />
+
           <section
             aria-label="Quem está acompanhando"
             class="aviso-info"
@@ -107,12 +125,43 @@ export function Alerta() {
           </div>
 
           <div id="aviso-oficial" class="oficial" hidden={!mostrarOficial}>
-            <strong>Texto oficial, igual ao SMS 40199</strong>
+            <strong>Texto oficial, igual ao SMS {SMS_ALERTAS}</strong>
             <blockquote>{alerta.textoOficial}</blockquote>
             <span class="legenda-texto">
               {alerta.fonte} · emitido em {diaHora(alerta.emitidoEm)}
             </span>
           </div>
+
+          <section class="cartao sms-caixa" aria-labelledby="t-sms">
+            <div class="sms-caixa__cab">
+              <MessageSquare size={22} aria-hidden="true" />
+              <div>
+                <h2 id="t-sms" style={{ fontSize: '17px', fontWeight: 700 }}>
+                  Receba alertas sem internet (SMS {SMS_ALERTAS})
+                </h2>
+                <p style={{ fontSize: '15px', color: 'var(--texto-2)', lineHeight: 1.45 }}>
+                  Sem dados móveis, envie seu CEP por SMS para <strong>{SMS_ALERTAS}</strong> para receber os avisos
+                  oficiais da Defesa Civil de graça.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn btn--sec btn--medio btn--auto"
+              onClick={async () => {
+                const msg = await pedirNotificacaoAlerta(alerta);
+                setStatusNotif(msg);
+              }}
+            >
+              <Bell size={18} aria-hidden="true" />
+              Ativar alerta neste celular
+            </button>
+            {statusNotif && (
+              <p class="legenda-texto" role="status">
+                {statusNotif}
+              </p>
+            )}
+          </section>
 
           {abrigo && <CartaoAbrigo abrigo={abrigo.abrigo} km={abrigo.km} />}
         </main>
@@ -180,7 +229,11 @@ export function abrigoMaisProximo(lista: Abrigo[], pos: { lat: number; lng: numb
 
 function CartaoAbrigo({ abrigo, km }: { abrigo: Abrigo; km: number }) {
   const livres = Math.max(0, abrigo.capacidade - abrigo.ocupadas);
-  const pct = Math.min(100, Math.round((abrigo.ocupadas / abrigo.capacidade) * 100));
+  const proporcao = abrigo.capacidade > 0 ? abrigo.ocupadas / abrigo.capacidade : 0;
+  const pct = Math.min(100, Math.round(proporcao * 100));
+  const quaseLotado = livres > 0 && proporcao >= 0.9;
+  const atualizadoMs = Date.parse(abrigo.ocupacaoAtualizadaEm);
+  const desatualizado = Number.isFinite(atualizadoMs) && Date.now() - atualizadoMs > 2 * 60 * 60 * 1000;
   return (
     <section
       aria-labelledby="t-abrigo"
@@ -222,12 +275,23 @@ function CartaoAbrigo({ abrigo, km }: { abrigo: Abrigo; km: number }) {
           <span class="num legenda-texto">
             {abrigo.ocupadas} de {abrigo.capacidade} ocupadas · atualizado às {hora(abrigo.ocupacaoAtualizadaEm)}
           </span>
+          {desatualizado && (
+            <p class="legenda-texto" style={{ color: 'var(--fase-durante-fg)', fontWeight: 600 }}>
+              Atualizado há mais de 2 horas. Confirme as vagas pelo 199.
+            </p>
+          )}
         </div>
         <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }} aria-label="Informações do abrigo">
           <li class="chip chip--contorno">
             <IconeAPe />
             {minutosAPe(km)} min a pé · {distancia(km)}
           </li>
+          {quaseLotado && (
+            <li class="chip chip--alto">
+              <TriangleAlert size={16} aria-hidden="true" />
+              Quase lotado
+            </li>
+          )}
           {abrigo.aberto && (
             <li class="chip chip--contorno">
               <Check size={16} aria-hidden="true" />
@@ -251,16 +315,26 @@ function CartaoAbrigo({ abrigo, km }: { abrigo: Abrigo; km: number }) {
   );
 }
 
-/** "Avisar a família": Web Share API; sem ela, copia o texto; sem cópia, abre o WhatsApp. */
+/** "Avisar a família": Share nativo no Android, Web Share API no navegador, cópia ou WhatsApp como fallback. */
 async function avisarFamilia(alerta: TAlerta) {
   const texto =
     `${ROTULO_NIVEL[alerta.nivel]} da ${alerta.fonte}: ${alerta.titulo}. ` +
     `${alerta.quando}, ${alerta.onde} O que fazer: ${alerta.acoes.join(' ')} ` +
     `Emergência: 199 (Defesa Civil) ou 193 (Bombeiros).`;
   const url = location.href.split('#')[0];
+  const titulo = `${ROTULO_NIVEL[alerta.nivel]}: ${alerta.titulo}`;
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await Share.share({ title: titulo, text: texto, url, dialogTitle: 'Avisar a família' });
+      return;
+    } catch (e) {
+      const msg = String((e as { message?: string })?.message ?? '').toLowerCase();
+      if (msg.includes('cancel')) return;
+    }
+  }
   if (navigator.share) {
     try {
-      await navigator.share({ title: `${ROTULO_NIVEL[alerta.nivel]}: ${alerta.titulo}`, text: texto, url });
+      await navigator.share({ title: titulo, text: texto, url });
       return;
     } catch (e) {
       if ((e as DOMException).name === 'AbortError') return; // a pessoa cancelou

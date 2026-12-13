@@ -1,12 +1,14 @@
 import { ChevronRight, Clock, CloudOff, FileText, Info, Map as IconeMapa, MessageCircle, User } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { gravar, ler } from '../armazenamento';
+import { BotaoGovBr } from '../components/BotaoGovBr';
+import { CartaoClima } from '../components/CartaoClima';
 import { CabecalhoInicio, NavInferior } from '../components/Estrutura';
 import { IconeLibras } from '../components/IconeLibras';
 import { FaixaNivel, ROTULO_NIVEL } from '../components/Nivel';
+import { SeletorTema } from '../components/SeletorTema';
 import { CENTRAL_LIBRAS } from '../config';
 import { useAlertas } from '../dados';
-import { CondicoesTempo } from '../components/CondicoesTempo';
 import { hora } from '../lib/formato';
 import { emAndamento, pendentes, usePedidos } from '../pedidos';
 import { href } from '../rotas';
@@ -70,7 +72,7 @@ export function Inicio() {
           </section>
         )}
 
-        <CondicoesTempo />
+        <CartaoClima />
 
         {naFila > 0 && (
           <a class="aviso-info aviso-info--neutro cartao" href={href('/pedidos')} style={{ textDecoration: 'none' }}>
@@ -111,23 +113,27 @@ export function Inicio() {
               sub={`WhatsApp · ${CENTRAL_LIBRAS.telefone} · abre em outra janela`}
             />
             <ItemAcao caminho="/pedidos" Icone={Clock} titulo="Acompanhar meus pedidos" sub={textoPedidos} />
-            {usuario ? (
+            {usuario && (
               <ItemAcao
                 caminho="/entrar"
                 Icone={User}
                 titulo={`Olá, ${usuario.primeiroNome}`}
                 sub="Você entrou com gov.br"
               />
-            ) : (
-              <ItemAcao
-                caminho="/entrar"
-                Icone={User}
-                titulo="Entrar com gov.br"
-                sub="Opcional · agiliza seus pedidos"
-              />
             )}
           </ul>
         </nav>
+
+        {!usuario && (
+          <section class="cartao govbr-atalho" aria-label="Entrar com gov.br">
+            <BotaoGovBr variante="secundario" href={href('/entrar')} />
+            <p class="legenda-texto" style={{ textAlign: 'center' }}>
+              Opcional · agiliza seus pedidos e o Cadastro Único
+            </p>
+          </section>
+        )}
+
+        <SeletorTema />
       </main>
       <NavInferior atual="inicio" />
     </div>

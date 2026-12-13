@@ -278,7 +278,12 @@ export function Mapa({ rota }: { rota: Rota }) {
               <>
                 <h2 class="sr-only">Abrigos abertos, do mais perto ao mais longe</h2>
                 <ul class="lista-mapa" aria-label="Abrigos abertos">
-                  {lista.map(({ a, km, livres }) => (
+                  {lista.map(({ a, km, livres }) => {
+                    const quaseLotado = livres > 0 && a.capacidade > 0 && a.ocupadas / a.capacidade >= 0.9;
+                    const atualizadoMs = Date.parse(a.ocupacaoAtualizadaEm);
+                    const desatualizado =
+                      Number.isFinite(atualizadoMs) && Date.now() - atualizadoMs > 2 * 60 * 60 * 1000;
+                    return (
                     <li key={a.id}>
                       <a
                         id={`abrigo-${a.id}`}
@@ -298,16 +303,26 @@ export function Mapa({ rota }: { rota: Rota }) {
                         </span>
                         <span class="lista-mapa__dados">
                           <span class="lista-mapa__dist">{distancia(km)}</span>
-                          <span class={`vagas${livres / a.capacidade < 0.1 ? ' vagas--poucas' : ''}`}>
-                            {livres === 0 ? 'Lotado' : `${livres} vagas livres`}
+                          <span class={`vagas${quaseLotado || livres === 0 ? ' vagas--poucas' : ''}`}>
+                            {livres === 0
+                              ? 'Lotado'
+                              : quaseLotado
+                                ? `Quase lotado · ${livres} vagas`
+                                : `${livres} vagas livres`}
                           </span>
                         </span>
                       </a>
                       {a.id === selecionado && (
-                        <DetalheAbrigo lat={a.lat} lng={a.lng} endereco={`${a.endereco} · ${a.bairro}`} />
+                        <DetalheAbrigo
+                          lat={a.lat}
+                          lng={a.lng}
+                          endereco={`${a.endereco} · ${a.bairro}`}
+                          desatualizado={desatualizado}
+                        />
                       )}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
                 <p class="legenda-texto" style={{ marginTop: '4px' }}>
                   {posicao.real
@@ -352,11 +367,26 @@ export function Mapa({ rota }: { rota: Rota }) {
   );
 }
 
-function DetalheAbrigo({ lat, lng, endereco }: { lat: number; lng: number; endereco: string }) {
+function DetalheAbrigo({
+  lat,
+  lng,
+  endereco,
+  desatualizado = false,
+}: {
+  lat: number;
+  lng: number;
+  endereco: string;
+  desatualizado?: boolean;
+}) {
   const rota = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
   return (
     <div style={{ padding: '0 0 12px 36px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
       <span class="legenda-texto">{endereco}</span>
+      {desatualizado && (
+        <span class="legenda-texto" style={{ color: 'var(--fase-durante-fg)', fontWeight: 600 }}>
+          Ocupação atualizada há mais de 2 horas. Confirme as vagas pelo 199.
+        </span>
+      )}
       <a class="btn btn--medio btn--auto" href={rota} target="_blank" rel="noopener">
         Abrir rota no app de mapas
         <span class="sr-only"> (abre outro aplicativo; precisa de internet)</span>

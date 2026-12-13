@@ -1,8 +1,11 @@
 import { Check, CircleAlert, FileText, Lock, User } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { avisar } from '../components/Avisos';
+import { BotaoGovBr } from '../components/BotaoGovBr';
 import { CabecalhoVoltar } from '../components/Estrutura';
+import { SeletorTema } from '../components/SeletorTema';
 import { diaHora } from '../lib/formato';
+import { abrirLinkExterno } from '../lib/nativo';
 import { href, navegar, type Rota } from '../rotas';
 import {
   cancelarConsentimento,
@@ -51,6 +54,7 @@ export function Entrar({ rota }: { rota: Rota }) {
           <a class="btn btn--sec" href={href(`/cadunico?volta=${encodeURIComponent(volta)}`)}>
             Cadastro Único
           </a>
+          <SeletorTema />
         </main>
         <footer class="barra-acoes">
           <button
@@ -101,11 +105,10 @@ export function Entrar({ rota }: { rota: Rota }) {
           <Lock size={20} aria-hidden="true" />
           <span>Você entra no site gov.br com seu CPF e senha. O NEXO não vê sua senha.</span>
         </p>
+        <SeletorTema />
       </main>
       <footer class="barra-acoes">
-        <button type="button" class="btn" onClick={entrar} disabled={entrando}>
-          {entrando ? 'Entrando…' : 'Entrar com gov.br'}
-        </button>
+        <BotaoGovBr variante="primario" onClick={entrar} carregando={entrando} disabled={entrando} />
         <a class="btn btn--sec" href={href(volta)}>
           Continuar sem entrar
         </a>
@@ -225,6 +228,10 @@ export function CadUnico({ rota }: { rota: Rota }) {
             target="_blank"
             rel="noopener"
             style={{ fontWeight: 700 }}
+            onClick={(e) => {
+              e.preventDefault();
+              abrirLinkExterno('https://www.gov.br/mds/pt-br/acoes-e-programas/cadastro-unico');
+            }}
           >
             Veja como se inscrever no CRAS
           </a>

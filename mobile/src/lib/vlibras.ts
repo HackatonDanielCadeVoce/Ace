@@ -1,7 +1,9 @@
+import { aoMudarConexao, estaOnline } from './rede';
+
 /** Widget oficial, único por documento e independente das rotas do app. */
 export function iniciarVLibras() {
   const carregar = () => {
-    if (!navigator.onLine || document.querySelector('script[data-vlibras-widget]')) return;
+    if (!estaOnline() || document.querySelector('script[data-vlibras-widget]')) return;
     const script = document.createElement('script');
     script.dataset.vlibrasWidget = 'true';
     script.src = 'https://vlibras.gov.br/app/vlibras-plugin.js';
@@ -12,5 +14,7 @@ export function iniciarVLibras() {
     document.body.appendChild(script);
   };
   carregar();
-  window.addEventListener('online', carregar);
+  aoMudarConexao((online) => {
+    if (online) carregar();
+  });
 }

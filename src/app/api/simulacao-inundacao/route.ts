@@ -1,10 +1,23 @@
 ﻿import { spawn } from "node:child_process";
-import { NextResponse } from "next/server";
+import fs from "node:fs";
 import path from "node:path";
+import { NextResponse } from "next/server";
+import { getEngineBaseUrl, simularInundacaoViaEngine } from "@/lib/engine-client";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 let running = false;
+
+function resolvePythonBinary(): string {
+  if (process.env.NEXO_PYTHON?.trim()) return process.env.NEXO_PYTHON.trim();
+  const venvBin =
+    process.platform === "win32"
+      ? path.join(process.cwd(), ".venv", "Scripts", "python.exe")
+      : path.join(process.cwd(), ".venv", "bin", "python");
+  if (fs.existsSync(venvBin)) return venvBin;
+  return process.platform === "win32" ? "python" : "python3";
+}
+
 export async function POST(request: Request) {
   if (Number(request.headers.get("content-length") || 0) > 2048) return NextResponse.json({ error: "Dados muito grandes." }, { status: 413 });
   let input: Record<string, unknown>;
@@ -19,11 +32,27 @@ export async function POST(request: Request) {
     const value = input[key];
     if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max || (key === "horizon" && !Number.isInteger(value))) return NextResponse.json({ error: "Condições fora dos limites permitidos." }, { status: 400 });
   }
+  const simInput = {
+    water: Number(input.water),
+    rain: Number(input.rain),
+    wind: Number(input.wind),
+    horizon: Number(input.horizon),
+  };
+
+  if (getEngineBaseUrl()) {
+    const engineResult = await simularInundacaoViaEngine(simInput);
+    if (engineResult) {
+      return NextResponse.json(engineResult, {
+        headers: { "Cache-Control": "no-store", "X-Nexo-Engine": "fastapi" },
+      });
+    }
+  }
+
   if (running) return NextResponse.json({ error: "Outra simulação está em andamento. Tente novamente." }, { status: 429 });
   running = true;
   try {
     const output = await new Promise<string>((resolve, reject) => {
-      const python = process.env.NEXO_PYTHON || (process.platform === "win32" ? "python" : "python3");
+      const python = resolvePythonBinary();
       const child = spawn(python, [path.join(process.cwd(), "scripts", "simular_inundacao.py")], { cwd: process.cwd(), env: { ...process.env, PYTHONIOENCODING: "utf-8" }, windowsHide: true });
       let data = "", stderr = "";
       const timer = setTimeout(() => { child.kill(); reject(new Error("timeout")); }, 60000);
@@ -33,9 +62,9 @@ export async function POST(request: Request) {
       child.on("error", error => { clearTimeout(timer); reject(error); });
       child.on("close", code => { clearTimeout(timer); if (code === 0) resolve(data); else reject(new Error(stderr || "motor indisponível")); });
       child.stdin.on("error", () => {});
-      child.stdin.end(JSON.stringify({ water: input.water, rain: input.rain, wind: input.wind, horizon: input.horizon }));
+      child.stdin.end(JSON.stringify(simInput));
     });
-    return NextResponse.json(JSON.parse(output), { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(JSON.parse(output), { headers: { "Cache-Control": "no-store", "X-Nexo-Engine": "python-spawn" } });
   } catch (error) {
     console.error("Falha no motor de simulação:", error);
     return NextResponse.json({ error: "Não foi possível executar a simulação. Verifique o motor e suas dependências." }, { status: 503 });

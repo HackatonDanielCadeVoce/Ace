@@ -1,44 +1,44 @@
 /**
- * Ponto único de contato com o backend.
- *
- * Hoje todas as funções são simuladas com os dados de src/dados/exemplo.ts.
- * Quando a API existir, defina VITE_API_URL (ex.: https://nexo.pelotas.rs.gov.br/api)
- * e ajuste o corpo de cada função. As telas não precisam mudar.
- *
- * Fontes previstas no banco (database/migrations/004_abrigos_publicacao.sql):
- *   publico.alertas, publico.alertas_areas, publico.areas e publico.abrigos.
+ * Ponto único de contato com o backend PostgreSQL (/api/publico/*) e previsões reais.
+ * Quando VITE_API_URL não está configurado e o servidor estático não possui /api (ex.: vite preview),
+ * usa dados locais de exemplo para preservar o modo de demonstração e offline.
  */
-import { ABRIGOS_EXEMPLO, ALERTA_EXEMPLO, MAPA_EXEMPLO, PREVISAO_EXEMPLO } from './dados/exemplo';
-import type { Abrigo, Alerta, DadosMapa, EtapaPedido, NivelAlerta, Pedido, Previsao } from './tipos';
+import { Capacitor } from '@capacitor/core';
+import { ABRIGOS_EXEMPLO, ALERTA_EXEMPLO, MAPA_EXEMPLO } from './dados/exemplo';
+import { buscarClimaOpenMeteo, lerLocalClima } from './lib/clima';
+import { enviarJsonExterno, obterJsonExterno } from './lib/http';
+import { estaOnline, SemConexao } from './lib/rede';
+import type { Abrigo, Alerta, DadosMapa, EtapaPedido, LocalClima, NivelAlerta, Pedido, Previsao } from './tipos';
 
-const API_URL: string = import.meta.env.VITE_API_URL ?? '';
+export { SemConexao };
 
-export class SemConexao extends Error {
-  constructor() {
-    super('Sem conexão com a internet');
-    this.name = 'SemConexao';
-  }
+const API_URL_EXPLICITA: string = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
+
+function baseApi(): string {
+  if (API_URL_EXPLICITA) return API_URL_EXPLICITA;
+  return Capacitor.isNativePlatform() ? '' : '/api';
 }
 
 function esperar(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-/** Simula a rede: falha sem internet e demora um pouco com internet. */
-async function redeSimulada<T>(valor: T, ms = 400): Promise<T> {
-  if (!navigator.onLine) throw new SemConexao();
+async function redeSimulada<T>(valor: T, ms = 250): Promise<T> {
+  if (!estaOnline()) throw new SemConexao();
   await esperar(ms);
   return JSON.parse(JSON.stringify(valor)) as T;
 }
 
-async function obterJson<T>(caminho: string, init?: RequestInit): Promise<T> {
-  if (!navigator.onLine) throw new SemConexao();
-  const r = await fetch(`${API_URL}${caminho}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-  });
-  if (!r.ok) throw new Error(`Erro ${r.status} em ${caminho}`);
-  return (await r.json()) as T;
+async function buscarPublico<T>(caminho: string, fallback: T): Promise<T> {
+  const base = baseApi();
+  if (!base) return redeSimulada(fallback);
+  try {
+    return await obterJsonExterno<T>(`${base}${caminho}`, { timeoutMs: 6000 });
+  } catch (e) {
+    if (e instanceof SemConexao) throw e;
+    if (!API_URL_EXPLICITA) return redeSimulada(fallback);
+    throw e;
+  }
 }
 
 /** O banco usa "alerta" e "emergencia"; as telas usam "severo" e "extremo" (design.md). */
@@ -54,25 +54,21 @@ export function nivelDoBanco(severidade: string): NivelAlerta {
 
 /** Alertas publicados e válidos agora para Pelotas. */
 export async function buscarAlertas(): Promise<Alerta[]> {
-  if (API_URL) return obterJson<Alerta[]>('/publico/alertas');
-  return redeSimulada([ALERTA_EXEMPLO]);
+  return buscarPublico<Alerta[]>('/publico/alertas', [ALERTA_EXEMPLO]);
 }
 
 /** Abrigos com operação aberta, capacidade e ocupação. */
 export async function buscarAbrigos(): Promise<Abrigo[]> {
-  if (API_URL) return obterJson<Abrigo[]>('/publico/abrigos');
-  return redeSimulada(ABRIGOS_EXEMPLO);
+  return buscarPublico<Abrigo[]>('/publico/abrigos', ABRIGOS_EXEMPLO);
 }
 
-export async function buscarPrevisao(): Promise<Previsao> {
-  if (API_URL) return obterJson<Previsao>('/publico/previsao');
-  return redeSimulada(PREVISAO_EXEMPLO);
+export async function buscarPrevisao(local?: LocalClima): Promise<Previsao> {
+  return buscarClimaOpenMeteo(local ?? lerLocalClima());
 }
 
 /** Camadas públicas do mapa (áreas de alagamento e faixa de vento). */
 export async function buscarMapa(): Promise<DadosMapa> {
-  if (API_URL) return obterJson<DadosMapa>('/publico/mapa');
-  return redeSimulada(MAPA_EXEMPLO);
+  return buscarPublico<DadosMapa>('/publico/mapa', MAPA_EXEMPLO);
 }
 
 export interface RespostaEnvio {
@@ -82,15 +78,46 @@ export interface RespostaEnvio {
 }
 
 /**
- * Envia um pedido de laudo. Lança SemConexao quando não há internet:
- * quem chama deixa o pedido na fila (src/fila.ts).
- * As fotos já vêm comprimidas no aparelho.
+ * Envia um pedido de laudo ao backend (/publico/laudos).
+ * Lança SemConexao quando não há internet para manter o pedido na fila offline.
  */
 export async function enviarPedido(pedido: Pedido): Promise<RespostaEnvio> {
-  if (API_URL) {
-    return obterJson<RespostaEnvio>('/laudos', { method: 'POST', body: JSON.stringify(pedido) });
+  const base = baseApi();
+  if (base) {
+    try {
+      return await enviarJsonExterno<RespostaEnvio>(`${base}/publico/laudos`, {
+        situacao: pedido.situacao,
+        endereco: pedido.endereco,
+        responsavel: pedido.responsavel,
+        fotos: (pedido.fotos ?? []).slice(0, 3).map((dataUrl, idx) => ({
+          nome: `foto-${idx + 1}.jpg`,
+          dataUrl,
+        })),
+      });
+    } catch (e) {
+      if (e instanceof SemConexao) throw e;
+      if (API_URL_EXPLICITA) throw e;
+    }
   }
-  await redeSimulada(null, 900);
-  // O backend real confirma o protocolo gerado no aparelho ou devolve outro.
+  await redeSimulada(null, 500);
   return { protocolo: pedido.protocolo, recebidoEm: new Date().toISOString(), etapa: 'em_analise' };
+}
+
+export interface StatusProtocoloRemoto {
+  protocolo: string;
+  etapa: EtapaPedido;
+  etapaDesde?: string;
+}
+
+export async function consultarPedidos(protocolos: string[]): Promise<StatusProtocoloRemoto[]> {
+  const base = baseApi();
+  if (!base || protocolos.length === 0) return [];
+  try {
+    const query = encodeURIComponent(protocolos.join(','));
+    return await obterJsonExterno<StatusProtocoloRemoto[]>(`${base}/publico/laudos?protocolos=${query}`, {
+      timeoutMs: 6000,
+    });
+  } catch {
+    return [];
+  }
 }

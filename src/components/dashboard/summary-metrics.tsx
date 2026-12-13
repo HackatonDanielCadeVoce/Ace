@@ -7,14 +7,15 @@ export interface SummaryMetric {
 
 interface SummaryMetricsProps {
   metrics: readonly SummaryMetric[];
+  ariaLabel?: string;
 }
 
-export function SummaryMetrics({ metrics }: SummaryMetricsProps) {
+export function SummaryMetrics({
+  metrics,
+  ariaLabel = "Indicadores operacionais",
+}: SummaryMetricsProps) {
   return (
-    <section
-      aria-label="Indicadores de demonstração"
-      className="dashboard-metrics"
-    >
+    <section aria-label={ariaLabel} className="dashboard-metrics">
       {metrics.map((metric) => (
         <article className="dashboard-metric" key={metric.label}>
           <h2>{metric.label}</h2>
